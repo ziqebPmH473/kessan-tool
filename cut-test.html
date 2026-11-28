@@ -443,7 +443,7 @@ $('btn-render').onclick=async()=>{
   const ab=new ArrayBuffer(44+out.length*2),v=new DataView(ab),w=(q,str)=>{for(let i=0;i<str.length;i++)v.setUint8(q+i,str.charCodeAt(i));};
   w(0,'RIFF');v.setUint32(4,36+out.length*2,true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,S.sr,true);v.setUint32(28,S.sr*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,out.length*2,true);
   for(let i=0,q=44;i<out.length;i++,q+=2){const x=Math.max(-1,Math.min(1,out[i]));v.setInt16(q,x<0?x*0x8000:x*0x7FFF,true);}
-  const el=$('edited');el.src=URL.createObjectURL(new Blob([ab],{type:'audio/wav'}));el.style.display='';
+  const el=$('edited');if(el.src.startsWith('blob:'))URL.revokeObjectURL(el.src);el.src=URL.createObjectURL(new Blob([ab],{type:'audio/wav'}));el.style.display='';
 };
 
 // ---------- AI判定 ----------
@@ -547,7 +547,7 @@ $('btn-svpz').onclick=async()=>{
     zip.file('slides/slide-0.jpg',jpg);
     zip.file('narration.'+ext,await S.file.arrayBuffer());
     const blob=await zip.generateAsync({type:'blob',compression:'DEFLATE',compressionOptions:{level:3}});
-    const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='cut-test.svpz';a.click();
+    const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='cut-test.svpz';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
     $('st-svpz').textContent=`✅ 出力しました（カット ${cuts.length}か所、字幕 ${subs.length}件）`;
   }catch(e){$('st-svpz').innerHTML=`<span class="err">❌ ${esc(e.message)}</span>`;}
 };

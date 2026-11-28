@@ -176,7 +176,9 @@ $('go').onclick=async()=>{
     $('status').textContent='連結中…';
     const cat=await concatWavs(b64,+$('gap').value||0);
     const url=URL.createObjectURL(toWav(cat.samples,cat.sampleRate));
+    const previous=$('full').src;
     $('full').src=url;$('dl').href=url;
+    if(previous.startsWith('blob:'))URL.revokeObjectURL(previous);
     $('total').textContent=`全体 ${tc(cat.samples.length/cat.sampleRate)} ／ ${chunks.length}回で生成`;
     renderTable(chunks,cat.ranges);
     $('status').textContent='✅ 完了。「▶ 4秒前から」でつなぎ目を確認できます';

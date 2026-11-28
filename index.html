@@ -7614,18 +7614,24 @@ async function renderToBlob(slide){
   const el=ct.querySelector('.slide');
   const c=await html2canvas(el,{width:SLIDE_W,height:SLIDE_H,scale:2,useCORS:true,allowTaint:true,backgroundColor:'#f8fafc',logging:false});
   ct.innerHTML='';
-  return new Promise(res=>c.toBlob(res,'image/png'));
+  return releaseCanvasBlob(c,'image/png');
 }
 
+function showDownloadPreview(url){
+  const img=document.getElementById('mob-img');
+  if(!img){setTimeout(()=>URL.revokeObjectURL(url),5000);return;}
+  const previous=img.getAttribute('src');
+  img.src=url;
+  document.getElementById('mob-prev').style.display='block';
+  if(previous?.startsWith('blob:'))setTimeout(()=>URL.revokeObjectURL(previous),5000);
+}
 async function dlSingle(slide){
   setStatus(`${slide.name} をレンダリング中...`);
   try{
     const blob=await renderToBlob(slide);
     const url=URL.createObjectURL(blob);
     const a=document.createElement('a');a.href=url;a.download=slide.name+'.png';a.click();
-    URL.revokeObjectURL(url);
-    document.getElementById('mob-img').src=url;
-    document.getElementById('mob-prev').style.display='block';
+    showDownloadPreview(url);
     setStatus(`✓ ${slide.name}.png をダウンロードしました`,3000);
   }catch(e){setStatus('エラー: '+e.message);}
 }
@@ -8514,8 +8520,17 @@ async function vdDbLoad(){
 }
 async function vdClearAllTts(P){window._vdTts[P]={};for(let i=1;i<=5;i++){await vdDbDel(`${P}:${i}`);const p=vdEl(P,'p'+i);if(p)p.textContent='未生成';}const pa=vdEl(P,'p-all');if(pa)pa.innerHTML='';}
 function vdB64ToBuf(b64){const bin=atob(b64);const u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return u.buffer;}
+function releaseAudioPreview(container){
+  const audio=container?.querySelector('audio[src^="blob:"]');
+  if(!audio)return;
+  const url=audio.src;
+  audio.removeAttribute('src');
+  audio.load();
+  URL.revokeObjectURL(url);
+}
 function vdRenderPlayer(P,i){
   const a=window._vdTts[P][i],p=vdEl(P,'p'+i);if(!p)return;
+  releaseAudioPreview(p);
   if(!a){p.textContent='未生成';return;}
   const url=URL.createObjectURL(new Blob([vdB64ToBuf(a.b64)],{type:'audio/wav'}));
   // 標準プレーヤー（再生＋メニューから単品ダウンロードができる）
@@ -8526,7 +8541,7 @@ async function vdGenTts(P,i,btn){
   if(!text){alert('台本'+i+'が空です');return;}
   const voice=vdEl(P,'tts-voice').value,model=vdEl(P,'tts-model').value;
   const old=btn?btn.textContent:'';if(btn){btn.disabled=true;btn.textContent='生成中…';}
-  const p=vdEl(P,'p'+i);if(p)p.textContent='音声を生成中…';
+  const p=vdEl(P,'p'+i);if(p){releaseAudioPreview(p);p.textContent='音声を生成中…';}
   try{
     const res=await fetch('/api/tts',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:vdSpeedHint(P)+text,voice,model})});
     const data=await res.json();
@@ -8716,7 +8731,7 @@ async function vdGenAllTts(P,btn,redo){
         groups.push(todo.slice(start));}
       for(let gi=0;gi<groups.length;gi++){
         const g=groups[gi],label=groups.length>1?`${gi+1}/${groups.length}`:'',gtexts=g.map(i=>vdVal(P,'s'+i));
-        g.forEach(i=>{const p=vdEl(P,'p'+i);if(p)p.textContent='音声を生成中…';});
+        g.forEach(i=>{const p=vdEl(P,'p'+i);if(p){releaseAudioPreview(p);p.textContent='音声を生成中…';}});
         btn.textContent=`生成中… ${label}`;vdTtsStatus(P,`読み上げを作成中… ${label}（スライド${g.map(no).join('・')}）`);
         // 上限に当たったらやり直さない（何度呼んでも同じ）。止めて知らせる。できた分は保存してあるので、次は残りだけ作る
         const res=await fetch('/api/tts',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:vdSpeedHint(P)+gtexts.join('\n\n'),voice,model})});
@@ -8749,8 +8764,9 @@ async function vdGenAllTts(P,btn,redo){
 async function vdConcatWavs(b64list,gapMs){
   const AC=window.AudioContext||window.webkitAudioContext;const ctx=new AC();
   const chans=[];let sr=24000;
-  for(const b of b64list){const d=await ctx.decodeAudioData(vdB64ToBuf(b).slice(0));chans.push(d.getChannelData(0).slice());sr=d.sampleRate;}
-  ctx.close();
+  try {
+    for(const b of b64list){const d=await ctx.decodeAudioData(vdB64ToBuf(b));chans.push(d.getChannelData(0));sr=d.sampleRate;}
+  } finally { await ctx.close(); }
   const thr=0.006,guard=Math.round(sr*0.03);
   const trimmed=chans.map((c,idx)=>{
     let start=0,end=c.length;
@@ -8854,6 +8870,8 @@ async function vdExportAudio(P,btn,playOnly){
     const name=`${VD_CFG[P].audioName()}.${ext}`;
     if(!playOnly){const a=document.createElement('a');a.href=url;a.download=name;a.click();}
     const pa=vdEl(P,'p-all');
+    releaseAudioPreview(pa);
+    if(!pa)setTimeout(()=>URL.revokeObjectURL(url),5000);
     if(pa)pa.innerHTML=`<audio controls src="${url}" style="width:100%;height:30px;"></audio><div style="font-size:11px;color:var(--text-sub);">${playOnly?'結合プレビュー':esc(name)} ／ ${fmtTc(cat.samples.length/cat.sampleRate)}</div>`;
     if(playOnly){const au=pa&&pa.querySelector('audio');if(au)au.play().catch(()=>{});}
     vdEl(P,'timing').value=vdTimingText(P,slots,idx,cat,gapMs);
@@ -9374,16 +9392,21 @@ function renderVideoPrev(P){
 }
 window.addEventListener('resize',()=>{['vd','ev'].forEach(P=>{if(vdPrevVisible(P))debouncedVideoPrev(P);});});
 
+async function releaseCanvasBlob(canvas,type,quality){
+  try { return await new Promise(resolve=>canvas.toBlob(resolve,type,quality)); }
+  finally { canvas.width=canvas.height=0; }
+}
 async function renderVideoToBlob(slide){
   const ct=document.getElementById('render-target');
   ct.innerHTML=slide.html;
-  await new Promise(r=>setTimeout(r,150));
-  await vFillDynamic(ct);
-  await new Promise(r=>setTimeout(r,250));
-  const el=ct.querySelector(slide.sel||(slide.thumb?'.vth':'.vslide'));
-  const c=await html2canvas(el,{width:VSLIDE_W,height:VSLIDE_H,scale:2,useCORS:true,allowTaint:true,backgroundColor:slide.sel==='.vqr'?'#fafafa':slide.thumb?'#000000':'#f8fafc',logging:false});
-  ct.innerHTML='';
-  return new Promise(res=>c.toBlob(res,'image/png'));
+  try {
+    await new Promise(r=>setTimeout(r,150));
+    await vFillDynamic(ct);
+    await new Promise(r=>setTimeout(r,250));
+    const el=ct.querySelector(slide.sel||(slide.thumb?'.vth':'.vslide'));
+    const c=await html2canvas(el,{width:VSLIDE_W,height:VSLIDE_H,scale:2,useCORS:true,allowTaint:true,backgroundColor:slide.sel==='.vqr'?'#fafafa':slide.thumb?'#000000':'#f8fafc',logging:false});
+    return await releaseCanvasBlob(c,'image/png');
+  } finally { ct.replaceChildren(); }
 }
 async function dlVideoSingle(slide){
   setStatus(`${slide.name} をレンダリング中...`);
@@ -9391,8 +9414,7 @@ async function dlVideoSingle(slide){
     const blob=await renderVideoToBlob(slide);
     const url=URL.createObjectURL(blob);
     const a=document.createElement('a');a.href=url;a.download=slide.name+'.png';a.click();
-    URL.revokeObjectURL(url);
-    const mi=document.getElementById('mob-img');if(mi){mi.src=url;document.getElementById('mob-prev').style.display='block';}
+    showDownloadPreview(url);
     setStatus(`✓ ${slide.name}.png をダウンロードしました`,3000);
   }catch(e){setStatus('エラー: '+e.message);}
 }
@@ -9416,7 +9438,7 @@ async function downloadVideoSlides(P){
     const thumbSlide=(!vdThumbOn(P)&&slides[0]&&slides[0].thumb)?slides.shift():null;   // サムネは動画に入れず、別のファイルで保存
     let thumbPng=null;
     if(thumbSlide){say('サムネ レンダリング中...');thumbPng=await renderVideoToBlob(thumbSlide);}
-    const saveThumb=()=>{if(!thumbPng)return;setTimeout(()=>{const a=document.createElement('a');a.href=URL.createObjectURL(thumbPng);a.download=thumbSlide.name+'.png';a.click();},800);};   // 2つ目のダウンロードは少しあとに（同時だと止められることがある）
+    const saveThumb=()=>{if(!thumbPng)return;setTimeout(()=>{const a=document.createElement('a');a.href=URL.createObjectURL(thumbPng);a.download=thumbSlide.name+'.png';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);},800);};   // 2つ目のダウンロードは少しあとに（同時だと止められることがある）
     const zip=new JSZip();
     const pngs=[];
     for(let i=0;i<slides.length;i++){
@@ -9430,7 +9452,7 @@ async function downloadVideoSlides(P){
       if(timing)zip.file('スライド切替タイミング.txt',timing);
       say('ZIPを作成中...');
       const zb=await zip.generateAsync({type:'blob'});
-      const a=document.createElement('a');a.href=URL.createObjectURL(zb);a.download=`${VD_CFG[P].zipName()}.zip`;a.click();
+      const a=document.createElement('a');a.href=URL.createObjectURL(zb);a.download=`${VD_CFG[P].zipName()}.zip`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
       saveThumb();
       say(`✓ ダウンロード完了！（音声なしのZIP${thumbPng?'＋サムネの画像':''}）`);setStatus('✓ ダウンロード完了！',3000);
       return;
@@ -9462,7 +9484,7 @@ async function downloadVideoSlides(P){
     zip.file(narName,blob);
     say('.svpz を作成中...');
     const zb=await zip.generateAsync({type:'blob',compression:'DEFLATE',compressionOptions:{level:3}});
-    const a=document.createElement('a');a.href=URL.createObjectURL(zb);a.download=`${VD_CFG[P].audioName()}_縦_ナレスラ.svpz`;a.click();
+    const a=document.createElement('a');a.href=URL.createObjectURL(zb);a.download=`${VD_CFG[P].audioName()}_縦_ナレスラ.svpz`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
     saveThumb();
     say(`✓ 書き出しました（スライド${outSlides.length}枚・切り替え${switchPoints.length}・音声 ${fmtTc(cat.samples.length/cat.sampleRate)}${thumbPng?'／サムネは別の画像で保存':''}）`);setStatus('✓ ダウンロード完了！',3000);
   }catch(e){say('エラー: '+e.message);}
@@ -9761,7 +9783,7 @@ function ygNeed(report){
 function ygReportDownload(btn){
   try{ygNeed(true);}catch(e){ytStatus('❌ '+e.message,'error');return;}
   const blob=new Blob([ygReport()+'\n'],{type:'text/markdown'});   // 貼ったレポートをそのまま。見出しなどを足すと、④修正で全文を出し直させたときに貼り戻され、保存のたびに増えていく
-  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=YG_REPORT_FILE;a.click();
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=YG_REPORT_FILE;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
   ytStatus(`✅ 「${YG_REPORT_FILE}」を保存しました。ChatGPTに、プロンプトと一緒に添付してください`,'ok');
 }
 // 3. レポートのファクトチェック
@@ -10416,7 +10438,7 @@ async function ytDownloadSlideZip(btn){
     zip.file('02_音声の文字起こし.txt',parts.tr);
     zip.file('03_レポート・動画資料.txt',parts.report);
     const blob=await zip.generateAsync({type:'blob'});
-    const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`${ytFileBase('code','name')}_スライド作成一式.zip`;a.click();
+    const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`${ytFileBase('code','name')}_スライド作成一式.zip`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
     ytStatus('✅ ZIPを保存しました（音声の文字起こし・レポート）。ChatGPTには、この2つを添付し、プロンプトを貼り付けてください','ok','slide-status2');
   }catch(e){ytStatus('❌ '+e.message,'error','slide-status2');}
   finally{if(btn)btn.disabled=false;}
@@ -10774,7 +10796,7 @@ function ytUpdateFreeInfo(){
 function ytDownloadSource(){
   try{
     const blob=new Blob([ytNotebookSource()],{type:'text/markdown'});
-    const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`${ytFileBase('code','name')}_YouTube資料.md`;a.click();
+    const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`${ytFileBase('code','name')}_YouTube資料.md`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
     ytStatus('✅ NotebookLM用のソースを保存しました','ok');
   }catch(e){ytStatus('❌ '+e.message,'error');}
 }
@@ -12789,7 +12811,7 @@ async function yaDownloadCut(btn){
   try{
     const r=yaRenderCut(),fmt=yaVal('fmt')||'mp3';
     const out=await vdProcessAudio(r,0,fmt);
-    const a=document.createElement('a');a.href=URL.createObjectURL(out.blob);a.download=`${ytFileBase('code','name')}_音声_カット済み.${out.ext}`;a.click();
+    const a=document.createElement('a');a.href=URL.createObjectURL(out.blob);a.download=`${ytFileBase('code','name')}_音声_カット済み.${out.ext}`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
     yaStatus('st-out',`✅ カット後の音声を保存しました（${yaTc(r.samples.length/r.sampleRate)}）`,'ok');
   }catch(e){yaStatus('st-out','❌ '+esc(e.message),'error');}
   finally{if(btn)btn.disabled=false;}
@@ -12799,7 +12821,7 @@ function yaDownloadText(){
   if(!YA.sents.length){alert('文字起こしがありません');return;}
   const m=yaMerged();const inCut=(s,e)=>m.some(c=>s>=c.start-0.05&&e<=c.end+0.05);
   const L=YA.sents.map((s,i)=>`${inCut(s.s,s.e)?'✂ ':''}[${yaTc(s.s)}] ${s.sp?(s.sp===1?'A':'B')+': ':''}${s.text}`);
-  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([L.join('\n')],{type:'text/plain'}));a.download=`${ytFileBase('code','name')}_文字起こし.txt`;a.click();
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([L.join('\n')],{type:'text/plain'}));a.download=`${ytFileBase('code','name')}_文字起こし.txt`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
 }
 
 // ---- 右ペインの一覧 ----
@@ -13193,6 +13215,7 @@ function ytOpedTimesGuess(role,rec){
 }
 function ytOpedRenderAudio(role,rec){
   const el=document.getElementById('yt-oped-'+role+'-audio');if(!el)return;
+  releaseAudioPreview(el);
   if(!rec||!rec.b64){el.textContent='音声：未生成';return;}
   const url=URL.createObjectURL(new Blob([vdB64ToBuf(rec.b64)],{type:'audio/wav'}));
   const times=role==='op'
@@ -13398,13 +13421,14 @@ function ynParseVision(raw){
 }
 async function ynBlobToPart(blob,max){
   const img=await createImageBitmap(blob);
-  const sc=Math.min(1,max/Math.max(img.width,img.height));
+  const {width:w,height:h}=img;
+  const sc=Math.min(1,max/Math.max(w,h));
   const cv=document.createElement('canvas');cv.width=Math.round(img.width*sc);cv.height=Math.round(img.height*sc);
-  cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);
-  const b=await new Promise(r=>cv.toBlob(r,'image/jpeg',0.88));
+  try { cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height); } finally { img.close(); }
+  const b=await releaseCanvasBlob(cv,'image/jpeg',0.88);
   const buf=new Uint8Array(await b.arrayBuffer());let bin='';
   for(let i=0;i<buf.length;i+=0x8000)bin+=String.fromCharCode.apply(null,buf.subarray(i,i+0x8000));
-  return{name:'slide.jpg',mimeType:'image/jpeg',data:btoa(bin),w:img.width,h:img.height};
+  return{name:'slide.jpg',mimeType:'image/jpeg',data:btoa(bin),w,h};
 }
 // 読み取り済みの枚は飛ばす（エラーで止まったら、もう一度押すと続きの枚から読む）。only を渡すと、その1枚だけ読み直す
 async function ynReadZones(btn,only){
@@ -13675,8 +13699,9 @@ function ynSnapSlide(img,slide){
 }
 async function ynImgData(blob){
   const bm=await createImageBitmap(blob);const cv=document.createElement('canvas');cv.width=bm.width;cv.height=bm.height;
-  const cx=cv.getContext('2d',{willReadFrequently:true});cx.drawImage(bm,0,0);
-  return{w:cv.width,h:cv.height,d:cx.getImageData(0,0,cv.width,cv.height).data};
+  const cx=cv.getContext('2d',{willReadFrequently:true});
+  try { cx.drawImage(bm,0,0); return{w:cv.width,h:cv.height,d:cx.getImageData(0,0,cv.width,cv.height).data}; }
+  finally { bm.close();cv.width=cv.height=0; }
 }
 // i枚目を補正する（補正の前の状態を控える）
 async function ynSnapApply(i,why){
@@ -13743,10 +13768,13 @@ function ynReadLabel(){
 }
 // いちばん近い、縦に動かせる入れ物（無ければページ）
 function ynScrollBox(el){for(let p=el.parentElement;p;p=p.parentElement){const o=getComputedStyle(p).overflowY;if((o==='auto'||o==='scroll')&&p.scrollHeight>p.clientHeight)return p;}return document.scrollingElement;}
+const ynPreviewUrls=new Map();
 function ynRender(){
   ynReadLabel();
   [...YN.sel].forEach(n=>{if(!YN.slides.some(s=>s.name===n))YN.sel.delete(n);});ynSelInfo();
   const area=document.getElementById('yn-prev');if(!area)return;
+  const previousUrls=new Map(ynPreviewUrls);
+  ynPreviewUrls.clear();
   // 描き直すと画像が読めるまで高さ0になり、下の行が上へ詰まって見ていた位置がずれる。前の位置と、スライドごとの画像の高さを覚えておく
   const sc=ynScrollBox(area),top0=sc?sc.scrollTop:0,hs={};
   const fk=ynFocusKey(area);
@@ -13841,13 +13869,15 @@ ${si===0?ynOpCoverLine():''}${rows.map(r=>r[1]).join('')}
   ynPos();
   order.forEach((o,p)=>{
     const s=YN.slides[o.i],box=document.getElementById('yn-img-'+p);if(!box||!s)return;
-    const url=URL.createObjectURL(s.blob);
+    const url=ynPreviewUrls.get(s.blob)||previousUrls.get(s.blob)||URL.createObjectURL(s.blob);
+    ynPreviewUrls.set(s.blob,url);
     box.innerHTML=`<div class="yn-fit"><img src="${url}">`+
       (s.zones||[]).map((z,k)=>{const [y0,x0,y1,x1]=z.box.map(v=>v/10);
         return `<div class="yn-zone" style="left:${x0}%;top:${y0}%;width:${Math.max(0,x1-x0)}%;height:${Math.max(0,y1-y0)}%;" title="${esc(z.label)}"><span>${k+1}</span></div>`;}).join('')+
       (s.texts||[]).map((q,k)=>q.lines.map((l,j)=>{const b=ynBox({box:l});
         return `<div class="yn-tline${b.x1>0.96?' edge':''}" style="left:${b.x0*100}%;top:${b.y0*100}%;width:${(b.x1-b.x0)*100}%;height:${(b.y1-b.y0)*100}%;" title="T${k+1} ${esc(YN_TKIND[q.kind]||'')}：${esc(q.label)}">${j===0?`<span>T${k+1}</span>`:''}</div>`;}).join('')).join('')+`</div>`;
   });
+  for(const [blob,url] of previousUrls)if(!ynPreviewUrls.has(blob))URL.revokeObjectURL(url);
   // 画像の枠は前の高さを仮に保ち（画像が読めたら外す）、目印の行を元の高さへ戻す。画像が読めるたびにもう一度合わせる（自分でスクロールしたあとは合わせない）
   let want=null;
   pickAnchor();
@@ -14249,14 +14279,14 @@ function ynPlanShift(kind,i,edge,d){
 async function ynAnnotated(i,max){
   const s=YN.slides[i],img=await createImageBitmap(s.blob);
   const sc=Math.min(1,(max||1280)/Math.max(img.width,img.height)),W=Math.round(img.width*sc),H=Math.round(img.height*sc);
-  const cv=document.createElement('canvas');cv.width=W;cv.height=H;const g=cv.getContext('2d');g.drawImage(img,0,0,W,H);
+  const cv=document.createElement('canvas');cv.width=W;cv.height=H;const g=cv.getContext('2d');try { g.drawImage(img,0,0,W,H); } finally { img.close(); }
   const fs=Math.max(14,Math.round(H/30));g.font=`bold ${fs}px sans-serif`;g.textBaseline='top';
   const tag=(txt,x,y,col)=>{const tw=g.measureText(txt).width+8;x=Math.max(0,Math.min(W-tw,x));y=Math.max(0,Math.min(H-fs-4,y));g.fillStyle=col;g.fillRect(x,y,tw,fs+4);g.fillStyle='#fff';g.fillText(txt,x+4,y+2);};
   (s.zones||[]).forEach((z,k)=>{const b=ynBox(z);g.setLineDash([]);g.strokeStyle='#1d4ed8';g.lineWidth=Math.max(2,Math.round(H/300));
     g.strokeRect(b.x0*W,b.y0*H,(b.x1-b.x0)*W,(b.y1-b.y0)*H);tag(String(k+1),b.x0*W,b.y0*H,'#1d4ed8');});
   (s.texts||[]).forEach((q,k)=>q.lines.forEach((l,j)=>{const b=ynBox({box:l});g.setLineDash([6,4]);g.strokeStyle='#f97316';g.lineWidth=2;
     g.strokeRect(b.x0*W,b.y0*H,(b.x1-b.x0)*W,(b.y1-b.y0)*H);g.setLineDash([]);if(j===0)tag('T'+(k+1),b.x1*W-40,b.y0*H-fs-4,'#f97316');}));
-  const bl=await new Promise(r=>cv.toBlob(r,'image/jpeg',0.85));
+  const bl=await releaseCanvasBlob(cv,'image/jpeg',0.85);
   const buf=new Uint8Array(await bl.arrayBuffer());let bin='';
   for(let o=0;o<buf.length;o+=0x8000)bin+=String.fromCharCode.apply(null,buf.subarray(o,o+0x8000));
   return{name:`スライド${i+1}.jpg`,mimeType:'image/jpeg',data:btoa(bin),blob:bl};
@@ -14509,7 +14539,7 @@ ${miss.join('、')}
     zip.file('transcript.json',JSON.stringify({trWords:[],trSentenceSplits:[],trKeywords:[],trSelSentences:[],trSelWords:[]}));
     zip.file(nar.name,nar.file);
     const blob=await zip.generateAsync({type:'blob',compression:'DEFLATE',compressionOptions:{level:3}});
-    const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`${ytFileBase('code','name')}_ナレスラ.svpz`;a.click();
+    const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`${ytFileBase('code','name')}_ナレスラ.svpz`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
     ynStatus(`✅ 書き出しました（スライド${slides.length}枚・ズーム${YN.plan.zooms.length}・強調${decorations.filter(d=>d.type!=='image'&&d.type!=='text').length}・チャート${chartPlan.length}・カット${cuts.length}・字幕${subs.length}・出典${srcPlan.length}（画像あり${nGot}））${tpl?`／ひな形：${esc(tpl.name)}`:'／ひな形なし'}${opedNote?`／${opedNote}`:''}${bgmNote?`／${bgmNote}`:''}`,'ok','status3');
   }catch(e){ynStatus('❌ '+e.message,'error','status3');}
   finally{if(btn)btn.disabled=false;}
@@ -14526,11 +14556,15 @@ function ynMediabunny(){return _ynMb||(_ynMb=import('https://cdn.jsdelivr.net/np
 async function ynTrimVideo(blob,L){
   const M=await ynMediabunny();
   const input=new M.Input({formats:M.ALL_FORMATS,source:new M.BlobSource(blob)});
-  const output=new M.Output({format:new M.Mp4OutputFormat(),target:new M.BufferTarget()});
-  const conv=await M.Conversion.init({input,output,trim:{start:0,end:L},audio:{discard:true},video:{forceTranscode:true,bitrate:M.QUALITY_VERY_HIGH}});
-  if(conv.isValid===false)throw new Error('背景動画を切れませんでした（この動画の形式は扱えません。mp4 で作り直してください）');
-  await conv.execute();
-  return new Blob([output.target.buffer],{type:'video/mp4'});
+  try {
+    const output=new M.Output({format:new M.Mp4OutputFormat(),target:new M.BufferTarget()});
+    try {
+      const conv=await M.Conversion.init({input,output,trim:{start:0,end:L},audio:{discard:true},video:{forceTranscode:true,bitrate:M.QUALITY_VERY_HIGH}});
+      if(conv.isValid===false)throw new Error('背景動画を切れませんでした（この動画の形式は扱えません。mp4 で作り直してください）');
+      await conv.execute();
+      return new Blob([output.target.buffer],{type:'video/mp4'});
+    } finally { if(output.state!=='finalized')await output.cancel(); }
+  } finally { input.dispose(); }
 }
 // 切った動画の長さと1コマ目（1コマ目は、ナレスラの一覧に出す画像。これが無いと動画のスライドとして読まれない）。
 // 動画の部品（mediabunny）で直接読む。<video> で読むと、書き出し中に別のタブへ移ったとき読み込みが後回しになり、
@@ -14538,13 +14572,18 @@ async function ynTrimVideo(blob,L){
 async function ynVideoProbe(blob){
   const M=await ynMediabunny();
   const inp=new M.Input({formats:M.ALL_FORMATS,source:new M.BlobSource(blob)});
-  const dur=await inp.computeDuration(),vt=await inp.getPrimaryVideoTrack();
-  if(!vt)throw new Error('背景動画を読めませんでした');
-  const w=await new M.CanvasSink(vt,{poolSize:1}).getCanvas(await vt.getFirstTimestamp());
-  if(!w)throw new Error('動画の1コマ目を取れませんでした');
-  const c=w.canvas,poster=c.convertToBlob?await c.convertToBlob({type:'image/jpeg',quality:0.88}):await new Promise(r=>c.toBlob(r,'image/jpeg',0.88));
-  if(!poster)throw new Error('動画の1コマ目を取れませんでした');
-  return{dur,poster};
+  try {
+    const dur=await inp.computeDuration(),vt=await inp.getPrimaryVideoTrack();
+    if(!vt)throw new Error('背景動画を読めませんでした');
+    const w=await new M.CanvasSink(vt,{poolSize:1}).getCanvas(await vt.getFirstTimestamp());
+    if(!w)throw new Error('動画の1コマ目を取れませんでした');
+    const c=w.canvas;
+    try {
+      const poster=c.convertToBlob?await c.convertToBlob({type:'image/jpeg',quality:0.88}):await new Promise(r=>c.toBlob(r,'image/jpeg',0.88));
+      if(!poster)throw new Error('動画の1コマ目を取れませんでした');
+      return{dur,poster};
+    } finally { c.width=c.height=0; }
+  } finally { inp.dispose(); }
 }
 // 16bit の WAV（チャンネルはそのまま）。つなぐ部品を順に直接書き込む（途中の配列を作らない。長い音声でも使う量を抑える）
 // parts：[{src:[チャンネルごとの Float32Array], from, to}（本編の一部）｜{mono:Float32Array, gain}（全チャンネルに同じ音。gain は音量の倍率）｜{silence:標本数}]
@@ -14658,7 +14697,7 @@ function ynPlaceholder(){
   g.fillStyle='#e2e8f0';g.fillRect(0,0,1200,700);g.strokeStyle='#94a3b8';g.lineWidth=6;g.setLineDash([18,14]);g.strokeRect(20,20,1160,660);
   g.fillStyle='#475569';g.font='bold 54px sans-serif';g.textAlign='center';g.fillText('ここに出典の画像',600,330);
   g.font='34px sans-serif';g.fillText('ナレスラで差し替えてください',600,400);
-  return new Promise(r=>cv.toBlob(r,'image/png'));
+  return releaseCanvasBlob(cv,'image/png');
 }
 // 動画資料の出典一覧（表示用の表記）を読む
 function ytParseSources(){
@@ -14946,7 +14985,7 @@ async function ysGrabAll(btn){
         const blob=await ysFetch(s);
         YS.imgs[s.no]={blob,orig:blob,rect:{x:0,y:0,w:1,h:1},w:0,h:0,name:s.name};
         const im=await createImageBitmap(blob);
-        YS.imgs[s.no].w=im.width;YS.imgs[s.no].h=im.height;
+        YS.imgs[s.no].w=im.width;YS.imgs[s.no].h=im.height;im.close();
         ok++;ysSave();ysRender();
       }catch(e){ng.push(`${s.no}：${e.message}`);}
     }
@@ -15025,18 +15064,22 @@ function ysPdfLib(){
 }
 async function ysPdfPage(blob,pageNo){
   const lib=await ysPdfLib();
-  const doc=await lib.getDocument({data:new Uint8Array(await blob.arrayBuffer())}).promise;
-  const page=await doc.getPage(Math.min(Math.max(1,pageNo),doc.numPages));
-  const v1=page.getViewport({scale:1});
-  const vp=page.getViewport({scale:Math.min(3,1700/v1.width)});
-  const cv=document.createElement('canvas');cv.width=Math.round(vp.width);cv.height=Math.round(vp.height);
-  const g=cv.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,cv.width,cv.height);
-  await page.render({canvasContext:g,viewport:vp,intent:'print'}).promise;   // print 指定：画面が裏にあると止まる描画（rAF待ち）を避ける
-  return await new Promise(r=>cv.toBlob(r,'image/png'));
+  const task=lib.getDocument({data:new Uint8Array(await blob.arrayBuffer())});
+  try {
+    const doc=await task.promise;
+    const page=await doc.getPage(Math.min(Math.max(1,pageNo),doc.numPages));
+    const v1=page.getViewport({scale:1});
+    const vp=page.getViewport({scale:Math.min(3,1700/v1.width)});
+    const cv=document.createElement('canvas');cv.width=Math.round(vp.width);cv.height=Math.round(vp.height);
+    const g=cv.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,cv.width,cv.height);
+    await page.render({canvasContext:g,viewport:vp,intent:'print'}).promise;   // print 指定：画面が裏にあると止まる描画（rAF待ち）を避ける
+    return await releaseCanvasBlob(cv,'image/png');
+  } finally { await task.destroy(); }
 }
 
 // ---- 範囲を選ぶ画面 ----
 function ysOpenCrop(i,blob,title,rect){
+  ysCropClose();
   const url=URL.createObjectURL(blob);
   const ov=document.createElement('div');ov.className='ys-ov';
   ov.innerHTML=`<div class="ys-bar"><div class="ys-title">${esc(title||'')}：使う範囲をドラッグで囲む</div></div>
@@ -15082,8 +15125,8 @@ async function ysCropOk(){
   const sx=Math.round(r.x*im.width),sy=Math.round(r.y*im.height);
   const sw=Math.max(8,Math.round(r.w*im.width)),sh=Math.max(8,Math.round(r.h*im.height));
   const cv=document.createElement('canvas');cv.width=sw;cv.height=sh;
-  cv.getContext('2d').drawImage(im,sx,sy,sw,sh,0,0,sw,sh);
-  const out=await new Promise(x=>cv.toBlob(x,'image/png'));
+  try { cv.getContext('2d').drawImage(im,sx,sy,sw,sh,0,0,sw,sh); } finally { im.close(); }
+  const out=await releaseCanvasBlob(cv,'image/png');
   YS.imgs[s.no]={blob:out,orig:c.blob,rect:r,w:sw,h:sh,name:s.name};
   ysSave();ysCropClose();ysRender();
   ynStatus(`✅ 出典${s.no} の画像を取り込みました（${sw}×${sh}）`,'ok','src-status');
@@ -15136,6 +15179,7 @@ async function yqDetect(blob){
 
 // ---- 位置の確認・調整 ----
 function yqOpen(i,rect){
+  yqClose();
   const s=YN.slides[i],blob=s.qrOrig||s.blob;
   const url=URL.createObjectURL(blob);
   const ov=document.createElement('div');ov.className='ys-ov';
@@ -15175,12 +15219,17 @@ function yqClose(){
 // ---- 色を拾う：貼る場所の地の色と、スライドで使われている濃い色 ----
 function yqPick(g,W,H,r){
   const x=Math.round(r.x*W),y=Math.round(r.y*H),w=Math.max(1,Math.round(r.w*W)),h=Math.max(1,Math.round(r.h*H));
-  const d=g.getImageData(x,y,w,h).data;
-  let R=0,G=0,B=0,n=0;
-  for(let i=0;i<d.length;i+=4){R+=d[i];G+=d[i+1];B+=d[i+2];n++;}
+  const all=g.getImageData(0,0,W,H).data;
+  let R=0,G=0,B=0;
+  // 範囲外は getImageData と同じく透明黒として数える。
+  for(let row=Math.max(0,y);row<Math.min(H,y+h);row++){
+    const end=(row*W+Math.min(W,x+w))*4;
+    for(let i=(row*W+Math.max(0,x))*4;i<end;i+=4){R+=all[i];G+=all[i+1];B+=all[i+2];}
+  }
+  const n=w*h;
   const light=`rgb(${Math.round(R/n)},${Math.round(G/n)},${Math.round(B/n)})`;
   // 濃い色（見出しなどに使われている色）を、画像全体から多数決で拾う
-  const all=g.getImageData(0,0,W,H).data,cnt={};
+  const cnt={};
   for(let i=0;i<all.length;i+=4*13){   // 間引いて走査
     const rr=all[i],gg=all[i+1],bb=all[i+2];
     if((rr*0.299+gg*0.587+bb*0.114)>90)continue;
@@ -15216,15 +15265,15 @@ async function yqApply(btn){
     const s=YN.slides[i],src=s.qrOrig||s.blob;
     const im=await createImageBitmap(src);
     const cv=document.createElement('canvas');cv.width=im.width;cv.height=im.height;
-    const g=cv.getContext('2d');g.drawImage(im,0,0);
-    const col=yqPick(g,im.width,im.height,r);
+    const g=cv.getContext('2d');try { g.drawImage(im,0,0); } finally { im.close(); }
+    const col=yqPick(g,cv.width,cv.height,r);
     // 正方形にそろえる（短い方に合わせ、中心は動かさない）
-    const bw=r.w*im.width,bh=r.h*im.height,side=Math.min(bw,bh);
-    const cx=r.x*im.width+bw/2,cy=r.y*im.height+bh/2;
+    const bw=r.w*cv.width,bh=r.h*cv.height,side=Math.min(bw,bh);
+    const cx=r.x*cv.width+bw/2,cy=r.y*cv.height+bh/2;
     const qr=await yqQr(yqNoteUrl(),Math.max(120,Math.round(side*0.84)),col.dark,col.light);
     g.fillStyle=col.light;g.fillRect(Math.round(cx-side/2),Math.round(cy-side/2),Math.round(side),Math.round(side));
     g.drawImage(qr,Math.round(cx-qr.width/2),Math.round(cy-qr.height/2));
-    const out=await new Promise(x=>cv.toBlob(x,'image/png'));
+    const out=await releaseCanvasBlob(cv,'image/png');
     if(!s.qrOrig)s.qrOrig=src;   // 元の画像は残す（貼り直し・取り消し用）
     s.blob=out;s.qrRect=r;
     await ynSave();yqClose();ynRender();
@@ -16203,18 +16252,33 @@ async function downloadThumbReel(btn,fromVd){
   if(ntUrl)plan.push({kind:'note',sec:secs[2]});else if(!confirm('noteのURLが空です。noteのスライド無しで作りますか？'))return;
   if(plan.length===1)plan[0].sec=7;
   btn.disabled=true;btn.textContent='作成中…';
+  const imgs=[];
   try{
-    const imgs=[];
     for(const p of plan){
       const html=p.kind==='thumb'?thumbVHtml(text):buildReelQr(p.kind,p.kind==='yt'?ytUrl:ntUrl);
       const png=await renderVideoToBlob({html,thumb:true,sel:p.kind==='thumb'?'.vth':'.vqr'});
       imgs.push(await createImageBitmap(png));
     }
     const M=await ynMediabunny();
-    const cv=document.createElement('canvas');cv.width=VSLIDE_W;cv.height=VSLIDE_H;
-    const cx=cv.getContext('2d');cx.imageSmoothingQuality='high';
-    const output=new M.Output({format:new M.Mp4OutputFormat(),target:new M.BufferTarget()});
-    const src=new M.CanvasSource(cv,{codec:'avc',bitrate:M.QUALITY_HIGH});
+    const options={width:VSLIDE_W,height:VSLIDE_H,quality:M.QUALITY_HIGH,frameRate:REEL_FPS,hardwareAcceleration:'prefer-hardware'};
+    let blob;
+    if(await M.canEncodeVideo('avc',options).catch(()=>false)){
+      try { blob=await encodeThumbReel(M,imgs,plan,btn,'prefer-hardware'); }
+      catch(e) { if(!(e instanceof ReelEncodeFailure))throw e; }
+    }
+    blob??=await encodeThumbReel(M,imgs,plan,btn);
+    const d=new Date(),ds=`${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}`;
+    const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=`00_リール_${ds}.mp4`;a.click();setTimeout(()=>URL.revokeObjectURL(url),10000);
+  }catch(e){alert('リール動画を作れませんでした：'+e.message);}
+  finally{imgs.forEach(img=>img.close());btn.disabled=false;btn.textContent=lab;}
+}
+class ReelEncodeFailure extends Error {}
+async function encodeThumbReel(M,imgs,plan,btn,hardwareAcceleration){
+  const cv=document.createElement('canvas');cv.width=VSLIDE_W;cv.height=VSLIDE_H;
+  const cx=cv.getContext('2d');cx.imageSmoothingQuality='high';
+  const output=new M.Output({format:new M.Mp4OutputFormat(),target:new M.BufferTarget()});
+  try {
+    const src=new M.CanvasSource(cv,{codec:'avc',bitrate:M.QUALITY_HIGH,hardwareAcceleration});
     output.addVideoTrack(src,{frameRate:REEL_FPS});
     await output.start();
     // 各スライドの開始・終了の時刻
@@ -16232,15 +16296,15 @@ async function downloadThumbReel(btn,fromVd){
       draw(cur,t,1);
       const nx=seg[cur.i+1];
       if(nx&&t>cur.end-REEL_FADE)draw(nx,t,(t-(cur.end-REEL_FADE))/REEL_FADE);   // 終わりの0.4秒は、次の1枚を重ねていく
-      await src.add(t,1/REEL_FPS);
+      try { await src.add(t,1/REEL_FPS); } catch(e) { throw new ReelEncodeFailure(e.message,{cause:e}); }
       if(i%60===0)btn.textContent=`作成中…${Math.round(i/N*100)}%`;
     }
-    await output.finalize();
-    const blob=new Blob([output.target.buffer],{type:'video/mp4'});
-    const d=new Date(),ds=`${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}`;
-    const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=`00_リール_${ds}.mp4`;a.click();setTimeout(()=>URL.revokeObjectURL(url),10000);
-  }catch(e){alert('リール動画を作れませんでした：'+e.message);}
-  finally{btn.disabled=false;btn.textContent=lab;}
+    try { await output.finalize(); } catch(e) { throw new ReelEncodeFailure(e.message,{cause:e}); }
+    return new Blob([output.target.buffer],{type:'video/mp4'});
+  } finally {
+    try { if(output.state!=='finalized')await output.cancel().catch(()=>{}); }
+    finally { cv.width=cv.height=0; }
+  }
 }
 window.addEventListener('resize',()=>{if(document.getElementById('thumb-view').style.display!=='none')renderThumbPreview();});
 
@@ -16252,7 +16316,7 @@ async function thumbPngBlob(text){
   const el=cont.querySelector('.th-slide');
   try{
     const canvas=await html2canvas(el,{width:SLIDE_W,height:SLIDE_H,scale:2,useCORS:true,allowTaint:true,backgroundColor:'#000000',logging:false});
-    return await new Promise(res=>canvas.toBlob(res,'image/png'));
+    return await releaseCanvasBlob(canvas,'image/png');
   }finally{cont.innerHTML='';}
 }
 // 株価分析のスライドZIPと一緒に出す、note用の横サムネ。サムネの画面が YouTube 用のときも、note用の文言・型で作る
@@ -16694,7 +16758,7 @@ async function tqDownload(kind){
       await new Promise(r=>setTimeout(r,400));
       const canvas=await html2canvas(cont.querySelector('.th-slide'),{width:SLIDE_W,height:SLIDE_H,scale:2,useCORS:true,allowTaint:true,backgroundColor:'#000000',logging:false});
       cont.innerHTML='';
-      blob=await new Promise(res=>canvas.toBlob(res,'image/png'));
+      blob=await releaseCanvasBlob(canvas,'image/png');
     }
     const d=new Date(),ds=`${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}`;
     const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=`00_サムネイル${kind==='v'?'_縦':''}_${ds}.png`;a.click();URL.revokeObjectURL(url);
@@ -18070,7 +18134,7 @@ async function dgThBlob(kind){
   const cont=document.getElementById('th-render-target');
   cont.innerHTML=tqHtmlH(text,'youtube');
   await new Promise(r=>setTimeout(r,400));
-  try{const canvas=await html2canvas(cont.querySelector('.th-slide'),{width:SLIDE_W,height:SLIDE_H,scale:1920/SLIDE_W,useCORS:true,allowTaint:true,backgroundColor:'#000000',logging:false});return await new Promise(res=>canvas.toBlob(res,'image/png'));}
+  try{const canvas=await html2canvas(cont.querySelector('.th-slide'),{width:SLIDE_W,height:SLIDE_H,scale:1920/SLIDE_W,useCORS:true,allowTaint:true,backgroundColor:'#000000',logging:false});return await releaseCanvasBlob(canvas,'image/png');}
   finally{cont.innerHTML='';}
 }
 const dgThFileName=kind=>'digest_'+(dgVal('dg-date')||'thumb')+'_thumb'+(kind==='v'?'_縦':'')+'.png';
@@ -18086,7 +18150,7 @@ async function dgThDownload(btn,kind){
 // MP4 の書き出しのあとに一緒に保存するサムネ（部品の extraFiles。横の MP4 なら横サムネ、縦なら縦サムネ。すみぽん 2026-11-08）。文が空・作れないときは無し
 async function dgThExtraFiles(orientation){
   const kind=orientation==='portrait'?'v':'h';
-  try{const blob=await dgThBlob(kind);if(!blob)return [];return [{name:dgThFileName(kind),href:URL.createObjectURL(blob)}];}
+  try{const blob=await dgThBlob(kind);if(!blob)return [];return [{name:dgThFileName(kind),blob}];}
   catch(e){console.warn('[digest] thumb',e);return [];}
 }
 // ============================================================
@@ -18490,7 +18554,9 @@ let kbCap=null;
 const kbBlobs=new Map();
 (function(){
   const ou=URL.createObjectURL.bind(URL);
-  URL.createObjectURL=function(o){const u=ou(o);if(o instanceof Blob){kbBlobs.set(u,o);if(kbBlobs.size>30)kbBlobs.delete(kbBlobs.keys().next().value);}return u;};
+  URL.createObjectURL=function(o){const u=ou(o);if(kbCap?.wantZip&&o instanceof Blob)kbBlobs.set(u,o);return u;};
+  const revoke=URL.revokeObjectURL.bind(URL);
+  URL.revokeObjectURL=function(u){kbBlobs.delete(u);return revoke(u);};
   const ac=HTMLAnchorElement.prototype.click;
   HTMLAnchorElement.prototype.click=function(){
     if(kbCap&&kbCap.wantZip&&/\.zip$/i.test(this.download||'')&&kbBlobs.has(this.href)){
@@ -18533,7 +18599,7 @@ function kbOnCopy(text,btn){
   if(kbCap&&kbCap.cancel)kbCap.cancel();
   kbCap=cap;
   let to=null;
-  const end=()=>{clearTimeout(to);if(kbCap===cap)kbCap=null;if(ck&&ckWas!=null&&step==='fc'){ck.checked=ckWas;}};
+  const end=()=>{clearTimeout(to);if(kbCap===cap){kbCap=null;kbBlobs.clear();}if(ck&&ckWas!=null&&step==='fc'){ck.checked=ckWas;}};
   cap.gotZip=()=>{end();send();};
   cap.cancel=end;
   to=setTimeout(()=>{end();alert('添付の ZIP を作れなかったので、ChatGPT へは送りません（'+label+'）');},90000);
