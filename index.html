@@ -1802,12 +1802,7 @@ body:not(.kt-yt) #yt-root>.sa-subtabs{position:static;}
                 <label style="font-size:11px;color:#555;font-weight:bold;">テーマ出し 貼付欄</label>
                 <button class="btn-sub" onclick="rkPasteTo('rk-theme-report')" style="padding:3px 10px;font-size:11px;flex:none;background:#e2e8f0;">📋 貼付</button>
               </div>
-              <textarea id="rk-theme-report" placeholder="テーマ出しの答えを貼り付け（CK → FC CK → 修正 を誤りがなくなるまで繰り返す）" style="font-size:11px;height:60px;" oninput="rkChanged(true);rkRenderThemeCands()"></textarea>
-              <div class="input-row" style="margin-top:4px;">
-                <button class="btn-prompt" onclick="rkFcTheme(this)">✅ CK</button>
-                <button class="btn-prompt" onclick="rkFcCk(this)">🔍 FC CK</button>
-                <button class="btn-prompt" onclick="rkFix(this)">🔧 修正</button>
-              </div>
+              <textarea id="rk-theme-report" placeholder="テーマ出しの答えを貼り付け（候補がボタンで出ます）" style="font-size:11px;height:60px;" oninput="rkChanged(true);rkRenderThemeCands()"></textarea>
               <div id="rk-theme-cands" style="display:flex;flex-wrap:wrap;gap:4px;"></div>
             </div>
             <div class="tool-section">
@@ -17905,7 +17900,7 @@ function rkData(){
   const companies=rkRows().filter(r=>r.code||r.name).map(r=>{
     const k=rkPriceKind(r),p=(k&&prices[r.code])||{};
     return {rank:r.rank,name:r.name||r.code,code:r.code,market:r.mkt||(k==='jp'?'東証':k==='us'?'米国':''),country:r.cty||(k==='jp'?'日本':k==='us'?'米国':''),currency:(p&&p.currency)||(k==='us'?'USD':'JPY'),value_label:r.val,
-      image:r.rank===1?null:(_rkImg[rkKey(r)]||null),prices:k&&Array.isArray(p.days)?p.days:[],financial:r.rank<=3&&k?rkFinFor(fin[r.code]):null,
+      image:_rkImg[rkKey(r)]||null,prices:k&&Array.isArray(p.days)?p.days:[],financial:r.rank<=3&&k?rkFinFor(fin[r.code]):null,
       note_url:r.note||null,note_title:null};
   });
   const asof=companies.map(c=>c.prices.length?c.prices[c.prices.length-1].date:'').filter(Boolean).sort().pop()||'';
@@ -18035,11 +18030,6 @@ function rkPickTheme(i){
 function rkFcPrompt(instr,report){
   return `以下のレポートは、以下の指示でAIが生成したものです。\nレポートのファクトチェックを行い、誤っている箇所と指示に沿っていない箇所のみを指摘してください。\n指摘は件数が多くても構わないので、すべて指摘してください。\n指摘がある場合には、指摘箇所、指摘内容、修正後内容を記載してください。\n不明点や確認点があればすべて調査し、レポートに記載できる形式で修正後内容を提示してください。\nレイアウトや出力形式に関する指摘は不要です。\n\n--指示--\n${instr}\n\n--レポート--\n\n${report}`;
 }
-function rkFcTheme(btn){
-  const r=rkV('rk-theme-report').trim();
-  if(!r){alert('テーマ出しの答えを貼り付けてください');return;}
-  copyText(rkFcPrompt(rkThemeIdeasPrompt(),r),btn);
-}
 function rkFcResearch(btn){
   const r=rkV('rk-research').trim();
   if(!r){alert('調査の答えを貼り付けてください');return;}
@@ -18165,8 +18155,34 @@ function rkRenderVerdict(){
 function rkFinTargets(){return [3,2,1].map(r=>rkRow(r)).filter(r=>r&&rkPriceKind(r));}
 async function rkPickFin(code,input){
   const f=input.files&&input.files[0];if(!f)return;
-  try{const [obj]=await readFilesAsBase64([f]);_rkFin[code]=obj;await KT_FILES.put('rk:fin:'+code,obj);rkTouch();}
-  catch(e){alert('読み込めませんでした：'+(e.message||e));}
+  try{
+    // 保存した HTML（8-K のページを Ctrl+S で保存したもの）は、文字に直して渡す（表は「｜」区切り）。印刷 → PDF だと全ページにならないため
+    const obj=/\.html?$/i.test(f.name)||/html/.test(f.type)?rkHtmlFile(f.name,await f.text()):(await readFilesAsBase64([f]))[0];
+    await rkSetFin(code,obj);
+  }catch(e){alert('読み込めませんでした：'+(e.message||e));}
+  rkRenderSide();
+}
+async function rkSetFin(code,obj){_rkFin[code]=obj;await KT_FILES.put('rk:fin:'+code,obj);rkTouch();}
+// HTML → 文字（functions/api/fetch-doc.js と同じ形。表は行ごとに「セル｜セル」）
+function rkHtmlFile(name,html){
+  const doc=new DOMParser().parseFromString(html,'text/html');
+  doc.querySelectorAll('script,style,head').forEach(n=>n.remove());
+  doc.querySelectorAll('td,th').forEach(n=>n.append(' ｜ '));
+  doc.querySelectorAll('tr,p,div,br,li,h1,h2,h3,h4,h5,h6,table').forEach(n=>n.append('\n'));
+  const text=String(doc.body?doc.body.textContent:'').split('\n').map(l=>l.replace(/[ \t\u00a0]+/g,' ').replace(/(\s*｜\s*)+/g,' ｜ ').replace(/^\s*｜\s*|\s*｜\s*$/g,'').trim()).filter(Boolean).join('\n');
+  const bytes=new TextEncoder().encode(text);let bin='';for(let i=0;i<bytes.length;i+=0x8000)bin+=String.fromCharCode(...bytes.subarray(i,i+0x8000));
+  return {name:name.replace(/\.html?$/i,'')+'.txt',mimeType:'text/plain',size:bytes.length,data:btoa(bin)};
+}
+// 🔗 URL：決算資料の URL をツールが取りに行く（PDF はそのまま、HTML は文字に）。SEC は自動の取得を断ることがあるので、そのときは保存した HTML を 📎 添付で
+async function rkFinUrl(code,btn){
+  const u=(prompt('決算資料の URL（PDF か、決算発表のページ）')||'').trim();if(!u)return;
+  if(btn)btn.disabled=true;
+  try{
+    const res=await fetch('/api/fetch-doc?url='+encodeURIComponent(u));const d=await res.json();
+    if(!d.ok)throw new Error(d.reason||'取得できませんでした');
+    await rkSetFin(code,{name:d.name,mimeType:d.mimeType,size:d.size,data:d.data});
+  }catch(e){alert('取れませんでした：'+(e.message||e)+(/sec\.gov/i.test(u)?'\n\nSEC（8-K）は自動の取得を断ることがあります。ページを開いて Ctrl+S で保存した HTML を「📎 添付」で入れてください（全ページ入ります）':''));}
+  finally{if(btn)btn.disabled=false;}
   rkRenderSide();
 }
 async function rkDelFin(code){delete _rkFin[code];try{await KT_FILES.del('rk:fin:'+code);}catch(e){}rkTouch();rkRenderSide();}
@@ -18375,11 +18391,12 @@ function rkRenderSide(){
     const r=rkRow(n);
     if(!r||!(r.code||r.name)){el.innerHTML='';continue;}
     let h='';
-    if(n!==1)h+=imgTools(rkKey(r),'画像');
+    h+=imgTools(rkKey(r),n===1?'画像（動画ではぼかす）':'画像');
     if(n<=3&&rkPriceKind(r)){const f=_rkFin[r.code],c=esc(r.code);
       h+=(h?'<span style="color:var(--border);">｜</span>':'')+'<span style="color:var(--text-sub);">決算</span>'
         +'<button class="btn-sm" onclick="rkOpenIR(\''+c+'\')" title="この会社の決算資料を探す（日本株は決算短信、米国株は 8-K、それ以外は決算発表資料）">🔍 IR</button>'
-        +'<label class="btn-sm" style="cursor:pointer;max-width:12em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;'+(f?'':'color:#d97706;')+'" title="'+esc(f?f.name:'決算資料（PDF）を添付')+'">📎 '+(f?esc(f.name):'添付')+'<input type="file" accept=".pdf,application/pdf,.htm,.html,text/html,.txt" style="display:none;" onchange="rkPickFin(\''+c+'\',this)"></label>'
+        +'<button class="btn-sm" onclick="rkFinUrl(\''+c+'\',this)\" title="決算資料の URL から取り込む（PDF・決算発表のページ）">🔗 URL</button>'
+        +'<label class="btn-sm" style="cursor:pointer;max-width:12em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;'+(f?'':'color:#d97706;')+'" title="'+esc(f?f.name:'決算資料を添付（PDF。8-K などのページは Ctrl+S で保存した HTML でよい）')+'">📎 '+(f?esc(f.name):'添付')+'<input type="file" accept=".pdf,application/pdf,.htm,.html,text/html,.txt" style="display:none;" onchange="rkPickFin(\''+c+'\',this)"></label>'
         +(f?'<button class="btn-sm" onclick="rkDelFin(\''+c+'\')" title="資料を外す">×</button>':'');}
     el.innerHTML=h;
   }
@@ -19265,7 +19282,7 @@ const KB_SECS={
   ytf:{name:'YouTube スライドの直し',key:'yt',make:'copyText(ytFixPrompt()',cont:'yts'},
   ytp:{name:'YouTube 投稿文',key:'yt',make:'copyText(ytPostPrompt()',paste:"ytPaste('post',ytPostApply)"},
   ytps:{name:'YouTube SNS の投稿文',key:'yt',make:'copyText(ytPostPromptSns()',paste:"ytPaste('post',ytPostApply)"},
-  rkt:{name:'ランキング テーマ出し',key:'rk',make:'rkCopyThemeIdeas(',fc:'rkFcTheme(',ck:'rkFcCk(',fix:'rkFix(',paste:"rkPasteTo('rk-theme-report')"},
+  rkt:{name:'ランキング テーマ出し',key:'rk',make:'rkCopyThemeIdeas(',paste:"rkPasteTo('rk-theme-report')"},   // テーマ出しは CK しない（すみぽん 2026-11-29）
   rkr:{name:'ランキング 調査',key:'rk',make:'rkCopyResearch(',fc:'rkFcResearch(',ck:'rkFcCk(',fix:'rkFix(',paste:"rkPasteTo('rk-research')"}
 };
 const KB_STEP_NAME={make:'作成',fc:'FC',ck:'FC CK',fix:'修正'};
