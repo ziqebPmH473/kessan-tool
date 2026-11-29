@@ -1889,8 +1889,6 @@ body:not(.kt-yt) #yt-root>.sa-subtabs{position:static;}
           <div id="rk-pane-script" style="display:none;flex-direction:column;gap:6px;">
             <div class="tool-section">
               <div class="section-heading">4. 台本・投稿文</div>
-              <label style="font-size:11px;color:#555;font-weight:bold;">1位のヒント（2枚目に出します。1行目は大きく）</label>
-              <textarea id="rk-hint" rows="2" placeholder="例：1位は意外な日本企業／世界中の半導体メーカーに届ける" style="font-size:12px;resize:vertical;" oninput="rkChanged()" title="2枚目（ランキングの中身）に出す1位のヒント。社名・コード・ブランド名は入れないでください。空なら台本作成で入ります"></textarea>
               <button class="btn-sub" onclick="rkScript(this)" style="background:#4f46e5;color:#fff;" title="調査・決算をもとに、場面ごとの台本・タイトル・概要欄・コメントを作ります（作り直すと台本は上書きします）">✨ 台本作成</button>
               <details><summary style="font-size:11px;color:var(--text-sub);cursor:pointer;">手で作る（ChatGPT など。APIが混んでいるとき）</summary>
                 <div style="display:flex;flex-direction:column;gap:4px;margin-top:4px;">
@@ -17830,7 +17828,7 @@ async function evVizMount(force){
 // ============================================================
 // ============================================================
 // 🏆 ランキング：根拠のあるランキング（TOP5・1位は伏せる）の縦1分動画（部品は KessanViz.ranking）。設計 docs/design/2026-11-29_ランキング動画.md
-// 欄（PJ に保存）：rk-hook（表紙の題＝引き）・rk-hint（2枚目の1位のヒント）・rk-theme（改行で動画のタイトルも改行）・rk-metric・rk-label（表紙の表記。空なら TOP＋社数）・rk-theme-report・rk-c{1..5}-code/name/val/note/cty/mkt・rk-src-name/year/def/url・rk-research・rk-yt-title・rk-desc・rk-comment
+// 欄（PJ に保存）：rk-hook（表紙の題＝引き）・rk-theme（改行で動画のタイトルも改行）・rk-metric・rk-label（表紙の表記。空なら TOP＋社数）・rk-theme-report・rk-c{1..5}-code/name/val/note/cty/mkt・rk-src-name/year/def/url・rk-research・rk-yt-title・rk-desc・rk-comment
 // 裏の欄（JSON）：rk-prices {コード:{asof,days:[{date,close}]}}・rk-about {コード:{about,strength,urls}}・rk-fin {コード:{period_label,unit,doc_kind,rows}}
 //                 rk-ai（台本作成の答え）・rk-settings（部品の設定。台本・音声の長さ・字幕の時刻）
 // ファイル（KT_FILES・PJ ごと）：rk:img:top／rk:img:about（2枚目）／rk:img:<コード>（画像 data URL）・rk:fin:<コード>（決算資料 {name,mimeType,size,data}）
@@ -17998,7 +17996,7 @@ function rkData(){
       note_url:r.note||null,note_title:null};
   });
   const asof=companies.map(c=>c.prices.length?c.prices[c.prices.length-1].date:'').filter(Boolean).sort().pop()||'';
-  return {theme:rkV('rk-theme').trim(),rank_label:rkV('rk-label').trim()||null,hook:rkV('rk-hook').trim()||null,hint:rkV('rk-hint').trim()||null,about_image:_rkImg.about||null,metric_label:rkV('rk-metric').trim()||'世界シェア',
+  return {theme:rkV('rk-theme').trim(),rank_label:rkV('rk-label').trim()||null,hook:rkV('rk-hook').trim()||null,about_image:_rkImg.about||null,metric_label:rkV('rk-metric').trim()||'世界シェア',
     source:{name:rkV('rk-src-name').trim(),short:rkV('rk-src-short').trim()||null,year:rkV('rk-src-year').trim(),definition:rkV('rk-src-def').trim(),url:rkV('rk-src-url').trim()||null},
     top_image:_rkImg.top||null,price_asof:asof,companies};
 }
@@ -18468,7 +18466,7 @@ ${list}
 - "price:〇" は、材料の株価の動き（上がった・下がった・高値からどれだけ下か）だけを言う。株価が動いた理由は書かない。
 - "financial:〇" と "first" は、すべての数字を読まず、増収増益・減収減益などの今の状態と、目立つ点を言う。
 - "intro" は、表紙の題（「${KV.ranking.introLead(data)}」）をツールが前に付けるので、そのあとの短い1文（約1秒）だけを書く。
-- "about" は、ランキングの中身（${rkThemeFlat()}の${data.metric_label}・出典）→ 1位のヒントの順。1位のヒントの文は「1位は」で始める（画面のヒントがその時に出る）。
+- "about" は、1位のヒントだけ（ランキングの中身は言わない）。「1位は」で始め、国・事業の特徴など材料からわかることを2文で。話す文がそのまま画面の真ん中に大きく出るので、短い文で区切る。
 - 1位（${first?first.name+(first.code?'・'+first.code:''):''}）の社名・略称・コード・ブランド名・その会社だけの製品名を、どの場面の台本にも入れない。1位のヒントは、事業の特徴で言う。
 - "compare" は、株価のある会社だけをくらべる場面（株価が無い会社は出ない）。何社かは場面の一覧の数に合わせる。
 - 材料に無い数字を入れない。
@@ -18479,12 +18477,11 @@ ${list}
 - description：概要欄の本文。ランキングの結果（5位から1位まで。1位の答えも書く）と、1位の会社の概要・強み（2位までの紹介と同じ形）。決算の数字・株価には触れない。出典・note の案内・タグはツールが足すので書かない。
 - comment：固定コメント。「正解は…」で1位の社名とコード、${data.metric_label}を書き、1位の概要・強みを2〜3文で。
 
-## 画面の文字
-- hint：2枚目に出す1位のヒント。2行（「\n」で区切る）。1行目は「1位は」で始める15字以内、2行目は事業の特徴を20字以内。1位の社名・略称・コード・ブランド名は入れない。国・事業の特徴など、材料からわかることだけ。${rkV('rk-hook').trim()?'':`
+${rkV('rk-hook').trim()?'':`## 画面の文字
 - hook：表紙の題（引き）。このランキングを見ると何がわかるか・何の役に立つかが一目でわかる言い方。ランキングの根拠から言えることだけ。「\n」で3行以内、1行12字以内。「TOP5」は付けない。`}
 
 ## 出力（JSON だけ）
-{"narration":{"場面id":"台本"},${rkV('rk-hook').trim()?'':'"hook":"…",'}"hint":"…","yt_title":"…","description":"…","comment":"…"}`;
+{"narration":{"場面id":"台本"},${rkV('rk-hook').trim()?'':'"hook":"…",'}"yt_title":"…","description":"…","comment":"…"}`;
 }
 async function rkCopyScriptPrompt(btn){try{copyText(await rkScriptPrompt(),btn);}catch(e){alert(e.message||e);}}
 async function rkScript(btn){
@@ -18506,7 +18503,6 @@ async function rkApplyScript(text){
   if(!j||!j.narration){rkStatus('❌ 答えの形が違います（narration がありません）','error');return;}
   rkSetJson('rk-ai',j);
   if(j.hook&&!rkV('rk-hook').trim())rkSet('rk-hook',String(j.hook).replace(/／/g,'\n'));
-  if(j.hint&&!rkV('rk-hint').trim())rkSet('rk-hint',String(j.hint).replace(/／/g,'\n'));
   const KV=await evVizLoad();
   const data=rkData();
   const nar=KV.ranking.buildNarration(data,j.narration||{});
@@ -18583,7 +18579,7 @@ function rkRenderSide(){
   const tt=document.getElementById('rk-top-tools');
   if(tt)tt.innerHTML=rkThemeFlat()?imgTools('top','トップ画像'):'';
   const at=document.getElementById('rk-about-tools');
-  if(at)at.innerHTML=rkThemeFlat()?imgTools('about','2枚目の画像（表紙と違う絵）'):'';
+  if(at)at.innerHTML=rkThemeFlat()?imgTools('about','2枚目（1位のヒント）の画像（表紙と違う絵）'):'';
   for(let n=1;n<=5;n++){
     const el=document.getElementById('rk-c'+n+'-tools');if(!el)continue;
     const r=rkRow(n);
