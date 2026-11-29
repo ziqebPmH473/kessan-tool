@@ -18206,13 +18206,17 @@ function rkHtmlFile(name,html){
   return {name:name.replace(/\.html?$/i,'')+'.txt',mimeType:'text/plain',size:bytes.length,data:btoa(bin)};
 }
 // 🔗 URL：決算資料の URL をツールが取りに行く（PDF はそのまま、HTML は文字に）。SEC は自動の取得を断ることがあるので、そのときは保存した HTML を 📎 添付で
-async function rkFinUrl(code,btn){
-  const u=(prompt('決算資料の URL（PDF か、決算発表のページ）')||'').trim();if(!u)return;
+// URL の枠に貼る（onchange）か、「📋 貼付」でクリップボードの URL をそのまま取り込む（入力の窓は出さない。すみぽん 2026-11-30）
+async function rkFinUrl(code,btn,url){
+  let u=String(url||'').trim();
+  if(!u){try{u=String(await navigator.clipboard.readText()||'').trim();}catch(e){alert('クリップボードを読めませんでした。枠に URL を貼ってください。');return;}}
+  if(!/^https:\/\//i.test(u)){alert('URL（https://〜）ではありません：'+u.slice(0,80));return;}
+  const inp=document.getElementById('rk-furl-'+code);if(inp)inp.value=u;
   if(btn)btn.disabled=true;
   try{
     const res=await fetch('/api/fetch-doc?url='+encodeURIComponent(u));const d=await res.json();
     if(!d.ok)throw new Error(d.reason||'取得できませんでした');
-    await rkSetFin(code,{name:d.name,mimeType:d.mimeType,size:d.size,data:d.data});
+    await rkSetFin(code,{name:d.name,mimeType:d.mimeType,size:d.size,data:d.data,url:u});
   }catch(e){alert('取れませんでした：'+(e.message||e)+(/sec\.gov/i.test(u)?'\n\nSEC（8-K）は自動の取得を断ることがあります。ページを開いて Ctrl+S で保存した HTML を「📎 添付」で入れてください（全ページ入ります）':''));}
   finally{if(btn)btn.disabled=false;}
   rkRenderSide();
@@ -18424,11 +18428,12 @@ function rkRenderSide(){
     const r=rkRow(n);
     if(!r||!(r.code||r.name)){el.innerHTML='';continue;}
     let h='';
-    h+=imgTools(rkKey(r),n===1?'画像（動画ではぼかす）':'画像');
+    h+=imgTools(rkKey(r),'画像');
     if(n<=3&&rkPriceKind(r)){const f=_rkFin[r.code],c=esc(r.code);
       h+=(h?'<span style="color:var(--border);">｜</span>':'')+'<span style="color:var(--text-sub);">決算</span>'
         +'<button class="btn-sm" onclick="rkOpenIR(\''+c+'\')" title="この会社の決算資料を探す（日本株は決算短信、米国株は 8-K、それ以外は決算発表資料）">🔍 IR</button>'
-        +'<button class="btn-sm" onclick="rkFinUrl(\''+c+'\',this)\" title="決算資料の URL から取り込む（PDF・決算発表のページ）">🔗 URL</button>'
+        +'<input type="text" id="rk-furl-'+c+'" value="'+esc((f&&f.url)||'')+'" placeholder="資料の URL" style="width:9em;font-size:11px;padding:2px 4px;" onchange="rkFinUrl(\''+c+'\',null,this.value)" title="決算資料の URL（PDF・決算発表のページ）。貼ると取り込みます">'
+        +'<button class="btn-sm" onclick="rkFinUrl(\''+c+'\',this)" title="クリップボードの URL を枠に貼って取り込みます">📋 貼付</button>'
         +'<label class="btn-sm" style="cursor:pointer;max-width:12em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;'+(f?'':'color:#d97706;')+'" title="'+esc(f?f.name:'決算資料を添付（PDF。8-K などのページは Ctrl+S で保存した HTML でよい）')+'">📎 '+(f?esc(f.name):'添付')+'<input type="file" accept=".pdf,application/pdf,.htm,.html,text/html,.txt" style="display:none;" onchange="rkPickFin(\''+c+'\',this)"></label>'
         +(f?'<button class="btn-sm" onclick="rkDelFin(\''+c+'\')" title="資料を外す">×</button>':'');}
     el.innerHTML=h;
