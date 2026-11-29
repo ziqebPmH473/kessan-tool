@@ -1872,7 +1872,12 @@ body:not(.kt-yt) #yt-root>.sa-subtabs{position:static;}
                     <label style="font-size:11px;color:#555;font-weight:bold;">決算の数字 貼付欄</label>
                     <button class="btn-sub" onclick="rkPasteTo('rk-fin-paste').then(()=>rkApplyFin(document.getElementById('rk-fin-paste').value))" style="padding:3px 10px;font-size:11px;flex:none;background:#e2e8f0;">📋 貼付</button>
                   </div>
-                  <textarea id="rk-fin-paste" style="font-size:11px;height:40px;" placeholder="答え（JSON）を貼る" onchange="rkApplyFin(this.value)"></textarea>
+                  <textarea id="rk-fin-paste" style="font-size:11px;height:40px;" placeholder="答え（JSON）を貼る（CK → FC CK → 修正 を誤りがなくなるまで繰り返し、直った全文を貼る）" onchange="rkApplyFin(this.value)"></textarea>
+                  <div class="input-row">
+                    <button class="btn-prompt" onclick="rkFcFin(this)">✅ CK</button>
+                    <button class="btn-prompt" onclick="rkFcCk(this)">🔍 FC CK</button>
+                    <button class="btn-prompt" onclick="rkFix(this)">🔧 修正</button>
+                  </div>
                 </div>
               </details>
               <div id="rk-fin-view" style="font-size:11px;"></div>
@@ -18107,6 +18112,12 @@ function rkFcResearch(btn){
   if(!r){alert('調査の答えを貼り付けてください');return;}
   copyText(rkFcPrompt(rkResearchPrompt(),r),btn);
 }
+// 決算の数字の手動（ChatGPT）の FC：元の指示（手動のプロンプト）と貼った答え
+function rkFcFin(btn){
+  const r=rkV('rk-fin-paste').trim();
+  if(!r){alert('決算の数字の答えを貼り付けてください');return;}
+  copyText(rkFcPrompt(rkFinPrompt(true),r),btn);
+}
 function rkFcCk(btn){copyText('指摘箇所、指摘内容から指摘箇所の修正を行うことが妥当か、修正後内容が正しいか確認してください。\n正しくない場合には、不明点や確認点があればすべて調査し、レポートに記載できる形式で修正後内容を提示してください。\n結果はそのまま読むので、コードブロックには入れないでください。引用・出典・脚注も付けないでください。',btn);}
 function rkFix(btn){copyText('指摘箇所を指示の内容に沿って修正し、全文出力してください。\nただし、指摘していない箇所は一切変更しないでください。',btn);}
 // 🔍 IR：決算資料を探す（決算タブの「🔍 IR検索」と同じく Google 検索を開く）
@@ -18327,7 +18338,10 @@ ${lines}
 - 赤字転落・黒字転換・赤字拡大・赤字縮小は、yoy_text に書き、yoy_pct は null。
 - period_label は「2026年3月期 第2四半期（累計）」「2026年12月期 第3四半期（累計）」「2025年12月期（通期）」のように。四半期だけの数字（3か月）なら「（3か月）」。
 - doc_kind は資料の種類（「決算短信」「決算発表資料（8-K）」「決算発表資料」など）。
-- 資料が決算の発表でないとき（株主総会・自社株買いの報告など）や、項目・前年同期の数字が資料に載っていないときは、その value・yoy_pct を null にし、note に理由を短く書く（例「決算の資料ではない（株主総会の報告）」「営業利益は載っていない。前年同期ではなく前の四半期と比べている」）。
+- 前年同期の数字が資料に載っていないときは、yoy_pct と yoy_text だけを null にする。今回の数字（value）は必ず入れる。
+- 項目そのものが資料に載っていないときは、その項目の value を null にする。
+- 資料が決算の発表でないとき（株主総会・自社株買いの報告など）は、すべての value を null にする。
+- 空にした項目があるときは、note に理由を短く書く（例「決算の資料ではない（株主総会の報告）」「営業利益は載っていない」「前年同期の数字は載っていない（前の四半期と比べている）」）。
 
 ## 出力（JSON だけ）
 {"items":[{"code":"コード","period_label":"…","unit":"億円","doc_kind":"決算短信","note":"","rows":[{"label":"売上高","value":1234.5,"yoy_pct":5.2,"yoy_text":null}]}]}`;
@@ -18434,6 +18448,7 @@ ${list}
 - 1位（${first?first.name+(first.code?'・'+first.code:''):''}）の社名・略称・コード・ブランド名・その会社だけの製品名を、どの場面の台本にも入れない。1位のヒントは、事業の特徴で言う。
 - "compare" は、株価のある会社だけをくらべる場面（株価が無い会社は出ない）。何社かは場面の一覧の数に合わせる。
 - 材料に無い数字を入れない。
+- "promo" は note の案内。材料に「note の株価分析記事：あり」の会社が無ければ、特定の記事ではなく「noteで個別銘柄の分析を発信している（記事一覧へ）」ことを案内する。
 
 ## 投稿文
 - yt_title：YouTube ショートのタイトル（1位を伏せる。40字以内）
@@ -19440,7 +19455,7 @@ const KB_SECS={
   rkt:{name:'ランキング テーマ出し',key:'rk',make:'rkCopyThemeIdeas(',paste:"rkPasteTo('rk-theme-report')"},   // テーマ出しは CK しない（すみぽん 2026-11-29）
   rkr:{name:'ランキング 調査',key:'rk',make:'rkCopyResearch(',fc:'rkFcResearch(',ck:'rkFcCk(',fix:'rkFix(',paste:"rkPasteTo('rk-research')"},
   // 決算：3〜1位の決算資料（PDF・HTML を文字にしたもの）を ChatGPT に添付して送る。貼付は「📋 貼付」と同じ（2026-11-30 すみぽん「ランキングのカテゴリが増えたので、これも動作するように」）
-  rkf:{name:'ランキング 決算',key:'rk',make:'rkCopyFinPrompt(',files:'rk-fin',paste:"rkPasteTo('rk-fin-paste').then(()=>rkApplyFin(document.getElementById('rk-fin-paste').value))"},
+  rkf:{name:'ランキング 決算',key:'rk',make:'rkCopyFinPrompt(',fc:'rkFcFin(',ck:'rkFcCk(',fix:'rkFix(',files:'rk-fin',paste:"rkPasteTo('rk-fin-paste').then(()=>rkApplyFin(document.getElementById('rk-fin-paste').value))"},
   rks:{name:'ランキング 台本',key:'rk',make:'rkCopyScriptPrompt(',paste:"rkPasteTo('rk-script-paste').then(()=>rkApplyScript(document.getElementById('rk-script-paste').value))"}
 };
 const KB_STEP_NAME={make:'作成',fc:'FC',ck:'FC CK',fix:'修正'};
