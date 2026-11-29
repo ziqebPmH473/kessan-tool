@@ -18251,6 +18251,16 @@ async function rkPickFin(code,input){
   }catch(e){alert('読み込めませんでした：'+(e.message||e));}
   rkRenderSide();
 }
+// 「📋 本文」：決算資料のページで Ctrl+A → Ctrl+C した文字を、そのまま決算資料にする（ファイルの保存・添付が要らない。すみぽん 2026-11-30）
+async function rkFinText(code,btn){
+  let t='';
+  try{t=String(await navigator.clipboard.readText()||'').trim();}catch(e){alert('クリップボードを読めませんでした');return;}
+  if(t.length<200){alert('本文が短すぎます（'+t.length+'字）。決算資料のページで Ctrl+A → Ctrl+C してから押してください');return;}
+  if(/enable javascript|javascript を有効|JavaScriptを有効/i.test(t)&&t.length<2000){alert('JavaScript を求めるページの文字です。本文が出ているページ（SEC なら URL に ix?doc= が無いページ）でコピーしてください');return;}
+  const bytes=new TextEncoder().encode(t);let bin='';for(let i=0;i<bytes.length;i+=0x8000)bin+=String.fromCharCode(...bytes.subarray(i,i+0x8000));
+  await rkSetFin(code,{name:code+'_本文.txt',mimeType:'text/plain',size:bytes.length,data:btoa(bin)});
+  rkRenderSide();
+}
 async function rkSetFin(code,obj){_rkFin[code]=obj;await KT_FILES.put('rk:fin:'+code,obj);rkTouch();}
 // HTML → 文字（functions/api/fetch-doc.js と同じ形。表は行ごとに「セル｜セル」）
 function rkHtmlFile(name,html){
@@ -18522,6 +18532,7 @@ function rkRenderSide(){
         +'<button class="btn-sm" onclick="rkOpenIR(\''+c+'\')" title="この会社の決算資料を探す（日本株は決算短信、米国株は 8-K、それ以外は決算発表資料）">🔍 IR</button>'
         +'<input type="text" id="rk-furl-'+c+'" value="'+esc((f&&f.url)||'')+'" placeholder="資料の URL" style="width:9em;font-size:11px;padding:2px 4px;" onchange="rkFinUrl(\''+c+'\',null,this.value)" title="決算資料の URL（PDF・決算発表のページ）。貼ると取り込みます">'
         +'<button class="btn-sm" onclick="rkFinUrl(\''+c+'\',this)" title="クリップボードの URL を枠に貼って取り込みます">📋 貼付</button>'
+        +'<button class="btn-sm" onclick="rkFinText(\''+c+'\',this)" title="決算資料のページで Ctrl+A → Ctrl+C してから押すと、その本文を資料として入れます（ファイルの保存・添付が要りません）">📋 本文</button>'
         +'<label class="btn-sm" style="cursor:pointer;max-width:12em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;'+(f?'':'color:#d97706;')+'" title="'+esc(f?f.name:'決算資料を添付（PDF。8-K などのページは Ctrl+S で保存した HTML でよい）')+'">📎 '+(f?esc(f.name):'添付')+'<input type="file" accept=".pdf,application/pdf,.htm,.html,text/html,.txt" style="display:none;" onchange="rkPickFin(\''+c+'\',this)"></label>'
         +(f?'<button class="btn-sm" onclick="rkDelFin(\''+c+'\')" title="資料を外す">×</button>':'');}
     el.innerHTML=h;
