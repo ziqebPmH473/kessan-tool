@@ -1797,6 +1797,7 @@ body:not(.kt-yt) #yt-root>.sa-subtabs{position:static;}
               </div>
               <textarea id="rk-hook" rows="3" placeholder="表紙の題（引き）。例：なくなると／スマホもAIも／作れなくなる企業（TOP5 は自動で付きます）" style="font-size:13px;resize:vertical;" oninput="rkChanged()" title="表紙に大きく出す題。改行で行を分けます。ランキングの根拠から言えることだけにしてください。空ならテーマ＋比べるものを出します。テーマ出しの候補を選ぶか、台本作成で入ります"></textarea>
               <div class="rk-tools" id="rk-top-tools" style="margin-left:0;"></div>
+              <div class="rk-tools" id="rk-about-tools" style="margin-left:0;"></div>
               <div class="input-row" style="margin-top:4px;">
                 <button class="btn-prompt" onclick="rkCopyThemeIdeas(this)" title="根拠がはっきり公開されているランキングのテーマ候補を出してもらうプロンプト（ChatGPT。Web 検索あり）">💬 テーマ出し</button>
               </div>
@@ -1890,7 +1891,6 @@ body:not(.kt-yt) #yt-root>.sa-subtabs{position:static;}
               <div class="section-heading">4. 台本・投稿文</div>
               <label style="font-size:11px;color:#555;font-weight:bold;">1位のヒント（2枚目に出します。1行目は大きく）</label>
               <textarea id="rk-hint" rows="2" placeholder="例：1位は意外な日本企業／世界中の半導体メーカーに届ける" style="font-size:12px;resize:vertical;" oninput="rkChanged()" title="2枚目（ランキングの中身）に出す1位のヒント。社名・コード・ブランド名は入れないでください。空なら台本作成で入ります"></textarea>
-              <div class="rk-tools" id="rk-about-tools" style="margin-left:0;"></div>
               <button class="btn-sub" onclick="rkScript(this)" style="background:#4f46e5;color:#fff;" title="調査・決算をもとに、場面ごとの台本・タイトル・概要欄・コメントを作ります（作り直すと台本は上書きします）">✨ 台本作成</button>
               <details><summary style="font-size:11px;color:var(--text-sub);cursor:pointer;">手で作る（ChatGPT など。APIが混んでいるとき）</summary>
                 <div style="display:flex;flex-direction:column;gap:4px;margin-top:4px;">
@@ -17842,7 +17842,21 @@ function rkSetJson(id,o){rkSet(id,o==null?'':JSON.stringify(o));}
 // 日本株のコード（7203・285A）か、米国株のティッカーか
 const rkMarket=code=>/^\d{3}[0-9A-Z]$/i.test(String(code||'').trim())?'jp':'us';
 function rkTouch(){try{KTStore.touch('ranking','input');}catch(e){}if(typeof saveState==='function')saveState();}
-function rkStatus(msg,kind){const el=document.getElementById('rk-status');if(!el)return;el.textContent=msg||'';el.style.display=msg?'block':'none';el.style.color=kind==='error'?'#ef4444':kind==='ok'?'#16a34a':'var(--text-sub)';}
+function rkStatus(msg,kind){
+  const color=kind==='error'?'#ef4444':kind==='ok'?'#16a34a':'var(--text-sub)';
+  const el=document.getElementById('rk-status');if(el){el.textContent=msg||'';el.style.display=msg?'block':'none';el.style.color=color;}
+  // 最後に押した API のボタンの下にも同じ文を出す
+  if(_rkNear&&_rkNear.isConnected){let n=_rkNear.nextElementSibling;
+    if(!n||!n.classList.contains('rk-near')){n=document.createElement('div');n.className='rk-near';n.style.cssText='font-size:11px;font-weight:700;white-space:pre-wrap;';_rkNear.after(n);}
+    n.textContent=msg||'';n.style.display=msg?'block':'none';n.style.color=color;}
+}
+// API のボタン：動いている間は押せなくして「⏳ 〜中…」に、終わったら元の文字に戻す
+var _rkNear=null;
+function rkBusy(btn,on,label){
+  if(!btn)return;
+  if(on){_rkNear=btn;btn.dataset.lbl=btn.innerHTML;btn.innerHTML='⏳ '+(label||'処理中')+'…';btn.disabled=true;}
+  else{if(btn.dataset.lbl!=null){btn.innerHTML=btn.dataset.lbl;delete btn.dataset.lbl;}btn.disabled=false;}
+}
 function rkRows(){return [1,2,3,4,5].map(r=>({rank:r,code:rkV('rk-c'+r+'-code').trim().toUpperCase(),name:rkV('rk-c'+r+'-name').trim(),val:rkV('rk-c'+r+'-val').trim(),note:rkV('rk-c'+r+'-note').trim(),cty:rkV('rk-c'+r+'-cty').trim(),mkt:rkV('rk-c'+r+'-mkt').trim()}));}
 // 株価（株探）と決算を出せる市場か：'jp'＝日本・'us'＝米国・null＝非上場や日米以外（株価・決算を出さない）
 function rkPriceKind(r){
@@ -18376,14 +18390,14 @@ async function rkReadFin(btn){
   if(!t.length){alert('③ に3〜1位のコードが入っていません');return;}
   const miss=t.filter(r=>!_rkFin[r.code]);
   if(miss.length){alert('決算資料がありません：'+miss.map(r=>r.rank+'位 '+(r.name||r.code)).join('・'));return;}
-  btn.disabled=true;rkStatus('決算の数字を読んでいます…（'+t.length+'社・1回）','info');
+  rkBusy(btn,true,'決算の数字を読んでいます');rkStatus('決算の数字を読んでいます…（'+t.length+'社・1回。1分ほどかかります）','info');
   try{
     const res=await aiFetch('/api/analyze',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({prompt:rkFinPrompt(false),files:t.map(r=>_rkFin[r.code]),models:saAutoModelChain('high'),json:true,temperature:0.1})});
     const d=await res.json();
     if(!d.ok)throw new Error(d.error||'読み取りに失敗しました');
     rkApplyFin(d.text);
   }catch(e){rkStatus('❌ '+(e.message||e),'error');}
-  finally{btn.disabled=false;}
+  finally{rkBusy(btn,false);}
 }
 function rkApplyFin(text){
   const j=rkParseJson(text);
@@ -18476,14 +18490,14 @@ async function rkScript(btn){
   if(!data.companies.length){alert('② の「欄に入れる」で5社を入れてください');return;}
   const s=rkJson('rk-settings',null);
   if(s&&s.narration&&Object.values(s.narration).some(n=>n&&n.text)&&!confirm('いまの台本を作り直しますか？（手で直した台本も上書きします）'))return;
-  btn.disabled=true;rkStatus('台本を作っています…（1回）','info');
+  rkBusy(btn,true,'台本を作っています');rkStatus('台本を作っています…（1回。1分ほどかかります）','info');
   try{
     const res=await aiFetch('/api/analyze',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({prompt:await rkScriptPrompt(),models:saAutoModelChain('high'),json:true,temperature:0.5})});
     const d=await res.json();
     if(!d.ok)throw new Error(d.error||'台本を作れませんでした');
     await rkApplyScript(d.text);
   }catch(e){rkStatus('❌ '+(e.message||e),'error');}
-  finally{btn.disabled=false;}
+  finally{rkBusy(btn,false);}
 }
 async function rkApplyScript(text){
   const j=rkParseJson(text);
