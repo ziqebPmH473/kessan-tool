@@ -1790,22 +1790,30 @@ body:not(.kt-yt) #yt-root>.sa-subtabs{position:static;}
                 <input type="text" id="rk-theme" placeholder="テーマ（例：HBM）" style="flex:2;min-width:0;" oninput="rkChanged()" title="動画の題になります。1位の社名は入れないでください">
                 <input type="text" id="rk-metric" value="世界シェア" placeholder="比べるもの（例：世界シェア）" style="flex:1;min-width:0;" oninput="rkChanged()">
               </div>
-              <div style="font-size:11px;color:var(--text-sub);" title="テーマ出し：根拠が公開されているランキングのテーマ候補を出してもらいます（テーマ欄に分野を書いておくと、その分野で）。テーマFC：決めたテーマの根拠が、はっきり公開されているかを OK／NG で確かめます">外の AI（Web 検索あり）でテーマを決め、根拠を確かめます</div>
-              <div style="display:flex;gap:6px;">
-                <button class="btn-sm" onclick="rkCopyThemeIdeas(this)" style="flex:1;background:#475569;color:#fff;">💬 テーマ出し</button>
-                <button class="btn-sm" onclick="rkCopyThemeFc(this)" style="flex:1;background:#475569;color:#fff;">💬 テーマFC</button>
+              <div style="font-size:11px;color:var(--text-sub);" title="①テーマ出し：根拠がはっきり公開されているランキングのテーマ候補を出してもらいます（テーマ欄に分野を書いておくと、その分野で）。②〜④は別のチャットで、誤りがなくなるまで繰り返します">▼ ChatGPT テーマ出しプロンプト（Web 検索あり）</div>
+              <div style="display:flex;gap:4px;flex-wrap:nowrap;">
+                <button class="btn-sm" onclick="rkCopyThemeIdeas(this)" style="flex:1.3;min-width:0;background:#475569;color:#fff;">💬 ①テーマ出し</button>
+                <button class="btn-sm" onclick="rkFcTheme(this)" style="flex:1;min-width:0;background:#475569;color:#fff;">✅ ②ファクト</button>
+                <button class="btn-sm" onclick="copyRecheck(this)" style="flex:1;min-width:0;background:#475569;color:#fff;">🔁 ③再CK</button>
+                <button class="btn-sm" onclick="copyCorrection(this)" style="flex:1;min-width:0;background:#475569;color:#fff;">🔧 ④修正</button>
               </div>
+              <textarea id="rk-theme-report" rows="3" placeholder="テーマ出しの答えを貼り付け（②〜④を誤りがなくなるまで繰り返す）" oninput="rkChanged(true)"></textarea>
+              <button class="btn-sm" onclick="rkPasteTo('rk-theme-report')">📋 貼り付け</button>
             </div>
             <div class="tool-section">
               <div class="section-heading">② 根拠と5社（調査・FC）</div>
-              <div style="font-size:11px;color:var(--text-sub);" title="プロンプトを ChatGPT などの外の AI（Web 検索あり）に貼り、答えを下に貼ります。FC は、答えの数字と出典を別の会話で確かめるためのものです">外の AI で調べた答えと、FC（確かめ）の答えを貼ります</div>
-              <div style="display:flex;gap:6px;">
-                <button class="btn-sm" onclick="rkCopyResearch(this)" style="flex:1;background:#475569;color:#fff;">💬 調査プロンプト</button>
-                <button class="btn-sm" onclick="rkCopyFc(this)" style="flex:1;background:#475569;color:#fff;" title="下の「調査の答え」を中に入れたプロンプトです">💬 FCプロンプト</button>
+              <div style="font-size:11px;color:var(--text-sub);" title="①調査：① のテーマの上位5社・数値・出典・根拠の判定を調べてもらいます。②〜④は別のチャットで、誤りがなくなるまで繰り返し、直った全文を貼ります">▼ ChatGPT 調査プロンプト（Web 検索あり）</div>
+              <div style="display:flex;gap:4px;flex-wrap:nowrap;">
+                <button class="btn-sm" onclick="rkCopyResearch(this)" style="flex:1.3;min-width:0;background:#475569;color:#fff;">💬 ①調査</button>
+                <button class="btn-sm" onclick="rkFcResearch(this)" style="flex:1;min-width:0;background:#475569;color:#fff;">✅ ②ファクト</button>
+                <button class="btn-sm" onclick="copyRecheck(this)" style="flex:1;min-width:0;background:#475569;color:#fff;">🔁 ③再CK</button>
+                <button class="btn-sm" onclick="copyCorrection(this)" style="flex:1;min-width:0;background:#475569;color:#fff;">🔧 ④修正</button>
               </div>
-              <textarea id="rk-research" rows="3" placeholder="調査の答えを貼る" oninput="rkChanged()"></textarea>
-              <textarea id="rk-fc" rows="3" placeholder="FC の答えを貼る（直した JSON があれば、そちらを使います）" oninput="rkChanged()"></textarea>
-              <button class="btn-sm" onclick="rkApplyResearch()" style="background:#0d9488;color:#fff;" title="答えの最後の JSON から、5社のコード・数値・出典・各社の概要と強みを欄に入れ、続けて株価と社名を取ります">📋 欄に入れる</button>
+              <textarea id="rk-research" rows="3" placeholder="調査の答えを貼り付け（②〜④を誤りがなくなるまで繰り返し、直った全文を貼る）" oninput="rkChanged(true)"></textarea>
+              <div style="display:flex;gap:4px;">
+                <button class="btn-sm" onclick="rkPasteTo('rk-research')" style="flex:1;">📋 貼り付け</button>
+                <button class="btn-sm" onclick="rkApplyResearch()" style="flex:1;background:#0d9488;color:#fff;" title="貼った答えの最後の JSON から、5社のコード・数値・国・市場・出典・各社の概要と強みを欄に入れ、続けて株価と社名を取ります">📋 欄に入れる</button>
+              </div>
               <div style="display:grid;grid-template-columns:auto 1fr;gap:3px 6px;align-items:center;font-size:11px;">
                 <span>出典名</span><input type="text" id="rk-src-name" placeholder="例：〇〇総研「〇〇市場の動向」" oninput="rkChanged()">
                 <span>調査年</span><input type="text" id="rk-src-year" placeholder="例：2025年調査" oninput="rkChanged()">
@@ -17784,7 +17792,7 @@ async function evVizMount(force){
 // ============================================================
 // ============================================================
 // 🏆 ランキング：根拠のあるランキング（TOP5・1位は伏せる）の縦1分動画（部品は KessanViz.ranking）。設計 docs/design/2026-11-29_ランキング動画.md
-// 欄（PJ に保存）：rk-theme・rk-metric・rk-c{1..5}-code/name/val/note・rk-src-name/year/def/url・rk-research・rk-fc・rk-yt-title・rk-desc・rk-comment
+// 欄（PJ に保存）：rk-theme・rk-metric・rk-theme-report・rk-c{1..5}-code/name/val/note/cty/mkt・rk-src-name/year/def/url・rk-research・rk-yt-title・rk-desc・rk-comment
 // 裏の欄（JSON）：rk-prices {コード:{asof,days:[{date,close}]}}・rk-about {コード:{about,strength,urls}}・rk-fin {コード:{period_label,unit,doc_kind,rows}}
 //                 rk-ai（台本作成の答え）・rk-settings（部品の設定。台本・音声の長さ・字幕の時刻）
 // ファイル（KT_FILES・PJ ごと）：rk:img:top／rk:img:<コード>（画像 data URL）・rk:fin:<コード>（決算資料 {name,mimeType,size,data}）
@@ -17954,9 +17962,10 @@ const RK_JSON_SHAPE=`\`\`\`json
 \`\`\``;
 const rkThemeLine=()=>{const t=rkV('rk-theme').trim(),m=rkV('rk-metric').trim()||'世界シェア';return t?t+'の'+m:'';};
 // テーマ出し：根拠が公開されているランキングのテーマ候補（テーマ欄に書いた分野で）
-function rkCopyThemeIdeas(btn){
+function rkCopyThemeIdeas(btn){copyText(rkThemeIdeasPrompt(),btn);}
+function rkThemeIdeasPrompt(){
   const field=rkV('rk-theme').trim();
-  copyText(`投資家向けの縦のショート動画「〇〇の世界シェア TOP5」のような、企業ランキングのテーマの候補を、Web で調べて10個出してください。${field?'\n分野：'+field:''}
+  return `投資家向けの縦のショート動画「〇〇の世界シェア TOP5」のような、企業ランキングのテーマの候補を、Web で調べて10個出してください。${field?'\n分野：'+field:''}
 
 ${RK_CHECK_RULE}
 
@@ -17968,21 +17977,26 @@ ${RK_CHECK_RULE}
 - テーマ（例：HBM の世界シェア）
 - 出典名・調査年・比べ方・URL
 - 上位5社（順位・社名・国・上場市場・証券コードかティッカー・数値）
-- 根拠の判定の1〜3をどう満たすか（1行ずつ）`,btn);
+- 根拠の判定の1〜3をどう満たすか（1行ずつ）`;
 }
-// テーマFC：決めたテーマの根拠が、はっきり公開されているか
-function rkCopyThemeFc(btn){
-  const th=rkThemeLine();
-  if(!th){alert('① にテーマを入れてください');return;}
-  copyText(`「${th}」のランキング（TOP5）を動画にしてよいか、根拠を Web で確かめて判定してください。
-
-${RK_CHECK_RULE}
-
-## 出力
-- 判定：OK か NG
-- 理由：根拠の判定の1〜3それぞれについて、満たすか・満たさないか（確かめた URL つき）
-- OK のとき：使う出典（出典名・調査年・比べ方・URL）と、上位5社（順位・社名・国・上場市場・証券コードかティッカー・数値）
-- NG のとき：同じ分野で OK になりそうな近いテーマ（あれば）`,btn);
+// ②ファクト：株分析の②（saCopyFactCheck）と同じ文に、元の指示（①のプロンプト）とレポート（貼った答え）を付けるだけ。③再CK・④修正は共通（copyRecheck・copyCorrection）
+function rkFcPrompt(instr,report){
+  return `以下のレポートは、以下の指示でAIが生成したものです。\nレポートのファクトチェックを行い、誤っている箇所と指示に沿っていない箇所のみを指摘してください。\n指摘は件数が多くても構わないので、すべて指摘してください。\n指摘がある場合には、指摘箇所、指摘内容、修正後内容を記載してください。\n不明点や確認点があればすべて調査し、レポートに記載できる形式で修正後内容を提示してください。\nレイアウトや出力形式に関する指摘は不要です。\n\n--指示--\n${instr}\n\n--レポート--\n\n${report}`;
+}
+function rkFcTheme(btn){
+  const r=rkV('rk-theme-report').trim();
+  if(!r){alert('テーマ出しの答えを貼り付けてください');return;}
+  copyText(rkFcPrompt(rkThemeIdeasPrompt(),r),btn);
+}
+function rkFcResearch(btn){
+  const r=rkV('rk-research').trim();
+  if(!r){alert('調査の答えを貼り付けてください');return;}
+  copyText(rkFcPrompt(rkResearchPrompt(),r),btn);
+}
+// 「📋 貼り付け」：クリップボードの文を欄へ（AI ブリッジは、作成・修正の返答をこのボタンで入れる）
+async function rkPasteTo(id){
+  try{const t=await navigator.clipboard.readText();rkSet(id,t);rkTouch();}
+  catch(e){alert('クリップボードを読めませんでした。手で貼り付けてください。');}
 }
 function rkResearchPrompt(){
   return `「${rkThemeLine()}」のランキング TOP5 を、根拠となる資料にもとづいて Web で調べてください。
@@ -18005,28 +18019,6 @@ function rkCopyResearch(btn){
   if(!rkV('rk-theme').trim()){alert('① にテーマを入れてください');return;}
   copyText(rkResearchPrompt(),btn);
 }
-function rkCopyFc(btn){
-  const r=rkV('rk-research').trim();
-  if(!r){alert('先に「調査の答え」を貼ってください');return;}
-  copyText(`次の調査の答えを、出典を開いて確かめてください（FC）。
-
-## 確かめること
-- 出典の URL を開き、出典名・調査年・比べ方と、各社の順位・数値が、資料に書かれているとおりか。
-- 根拠の判定（下の1〜3）が正しいか。根拠がはっきり公開されていなければ NG にする。
-- 各社の概要・強みが、その会社の公式資料と合っているか。
-- 証券コード・ティッカー・国・上場市場が正しいか。
-
-${RK_CHECK_RULE}
-
-${RK_SOURCE_RULE}
-
-## 出力
-合わない点を一覧にしてください。そのあと、直した JSON を同じ形で出してください（直す点が無ければ元の JSON のまま）。
-${RK_JSON_SHAPE}
-
-===== 調査の答え =====
-${r}`,btn);
-}
 // 答えの中の JSON（```json の囲みがあれば最後のもの。無ければ最初の { から最後の } まで）
 function rkParseJson(text){
   const s=String(text||'');
@@ -18038,9 +18030,7 @@ function rkParseJson(text){
 }
 // 答えの JSON → 5社（コード・数値）・出典・判定・概要と強み。社名は株探から取り直す（取れなければ AI の社名）
 async function rkApplyResearch(){
-  const fromFc=rkParseJson(rkV('rk-fc'));
-  const useFc=!!(fromFc&&Array.isArray(fromFc.companies));
-  const j=useFc?fromFc:rkParseJson(rkV('rk-research'));
+  const j=rkParseJson(rkV('rk-research'));
   if(!j||!Array.isArray(j.companies)){alert('答えの中に JSON が見つかりませんでした（最後の ```json の囲みを確かめてください）');return;}
   const s=j.source||{};
   rkSet('rk-src-name',s.name||'');rkSet('rk-src-year',s.year||'');rkSet('rk-src-def',s.definition||'');rkSet('rk-src-url',s.url||'');
@@ -18060,14 +18050,13 @@ async function rkApplyResearch(){
     about[c.code||('n:'+aiNames[r])]={about:String(c.about||''),strength:String(c.strength||''),urls:Array.isArray(c.urls)?c.urls:[]};
   }
   const ck=j.check||{};const verdict=/^ok$/i.test(String(ck.verdict||'').trim())?'OK':/^ng$/i.test(String(ck.verdict||'').trim())?'NG':'';
-  rkSetJson('rk-about',about);rkSetJson('rk-check',{verdict,reason:String(ck.reason||''),from:useFc?'fc':'research'});rkTouch();
+  rkSetJson('rk-about',about);rkSetJson('rk-check',{verdict,reason:String(ck.reason||''),});rkTouch();
   rkRenderSide();
   await rkFetchPrices(null);
   for(let r=1;r<=5;r++)if(!rkV('rk-c'+r+'-name').trim()&&aiNames[r])rkSet('rk-c'+r+'-name',aiNames[r]);   // 株探で取れなかった社名は AI の社名
   rkTouch();
-  const msgs=[(useFc?'FC の JSON':'調査の JSON')+'を入れ、株価と社名を取りました'];
+  const msgs=['調査の答えを入れ、株価と社名を取りました'];
   if(verdict!=='OK')msgs.push(verdict==='NG'?'⚠ 根拠の判定が NG です（このテーマは使わないでください）':'⚠ 根拠の判定がありません');
-  if(!useFc)msgs.push('FC の答えはまだです');
   if(list.length<5)msgs.push('順位が'+list.length+'社分しかありません');
   if(j.notes)msgs.push('メモ：'+j.notes);
   rkStatusData(msgs.join('。'),verdict!=='OK'||list.length<5?'error':'ok');
@@ -18078,7 +18067,7 @@ function rkStatusData(msg,kind){const el=document.getElementById('rk-verdict');i
 function rkRenderVerdict(){
   const el=document.getElementById('rk-verdict');if(!el)return;
   const ck=rkJson('rk-check',null);
-  const head=ck&&ck.verdict?(ck.verdict==='OK'?'✔ 根拠の判定：OK':'✖ 根拠の判定：NG')+(ck.from==='fc'?'（FC）':'（調査・FC まだ）')+(ck.reason?' … '+ck.reason:''):'';
+  const head=ck&&ck.verdict?(ck.verdict==='OK'?'✔ 根拠の判定：OK':'✖ 根拠の判定：NG')+(ck.reason?' … '+ck.reason:''):'';
   const msg=el.dataset.msg||'';
   el.textContent=[head,msg].filter(Boolean).join('\n');el.style.whiteSpace='pre-wrap';
   el.style.display=el.textContent?'block':'none';
@@ -19180,12 +19169,15 @@ const KB_SECS={
   yts:{name:'YouTube スライド',key:'yt',make:'copyText(ytSlideDesignerPrompt()',zipFn:'ytDownloadSlideZip'},
   ytf:{name:'YouTube スライドの直し',key:'yt',make:'copyText(ytFixPrompt()',cont:'yts'},
   ytp:{name:'YouTube 投稿文',key:'yt',make:'copyText(ytPostPrompt()',paste:"ytPaste('post',ytPostApply)"},
-  ytps:{name:'YouTube SNS の投稿文',key:'yt',make:'copyText(ytPostPromptSns()',paste:"ytPaste('post',ytPostApply)"}
+  ytps:{name:'YouTube SNS の投稿文',key:'yt',make:'copyText(ytPostPromptSns()',paste:"ytPaste('post',ytPostApply)"},
+  rkt:{name:'ランキング テーマ出し',key:'rk',make:'rkCopyThemeIdeas(',fc:'rkFcTheme(',ck:'copyRecheck(',fix:'copyCorrection(',paste:"rkPasteTo('rk-theme-report')"},
+  rkr:{name:'ランキング 調査',key:'rk',make:'rkCopyResearch(',fc:'rkFcResearch(',ck:'copyRecheck(',fix:'copyCorrection(',paste:"rkPasteTo('rk-research')"}
 };
 const KB_STEP_NAME={make:'作成',fc:'FC',ck:'FC CK',fix:'修正'};
 function kbVal(id){const el=document.getElementById(id);return el?String(el.value||'').trim():'';}
 function kbKey(kind){
   if(kind==='sa')return String((typeof getTicker==='function'&&getTicker())||(typeof getName==='function'&&getName())||'').trim();
+  if(kind==='rk')return kbVal('rk-theme');
   if(kind==='yt')return(typeof ytVal==='function')?[ytVal('code'),ytVal('name')].map(s=>String(s||'').trim()).filter(Boolean).join('_'):'';
   return[kbVal('p-code'),kbVal('p-name')].filter(Boolean).join('_');
 }
@@ -19202,6 +19194,10 @@ function kbSpecOf(btn){
   if(oc.startsWith('copyFactCheckVerify(')){
     const row=btn.parentElement;
     return{sec:row&&row.querySelector('button[onclick^="earnManualFcCopy("]')?'em':'er',step:'ck'};
+  }
+  if(/^(copyRecheck|copyCorrection)\(/.test(oc)){
+    const row=btn.parentElement,step=oc.startsWith('copyRecheck(')?'ck':'fix';
+    for(const sec in KB_SECS){const s=KB_SECS[sec];if(s.fc&&row&&row.querySelector('button[onclick^="'+s.fc+'"]'))return{sec,step};}
   }
   for(const sec in KB_SECS){
     const s=KB_SECS[sec];
