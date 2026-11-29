@@ -957,7 +957,7 @@ body:not(.kt-yt) #yt-root>.sa-subtabs{position:static;}
 .sa textarea{padding:8px;border:1px solid #ccc;border-radius:4px;font-size:12px;background:#fff;color:var(--text-main);height:auto;}
 /* 株価分析サイドバーのサブタブ（上部タブと同じ見た目で小型） */
 .sa-subtabs{display:flex;gap:6px;}
-.rk-row{display:flex;gap:4px;align-items:center;font-size:11px;}.rk-row b{flex:none;width:2.4em;}.rk-row input{min-width:0;font-size:11px;padding:3px 5px;}.rk-row input:nth-of-type(1){flex:none;width:5em;}.rk-row input:nth-of-type(2){flex:2;}.rk-row input:nth-of-type(3){flex:1;}.rk-row input:nth-of-type(4){flex:none;width:3.2em;}.rk-row input:nth-of-type(5){flex:none;width:5.5em;}
+.rk-tools{display:flex;gap:4px;flex-wrap:wrap;align-items:center;margin:0 0 4px 2.8em;font-size:11px;}.rk-tools:empty{display:none;}.rk-tools img{width:24px;height:42px;object-fit:cover;border-radius:3px;border:1px solid var(--border);}.rk-row{display:flex;gap:4px;align-items:center;font-size:11px;}.rk-row b{flex:none;width:2.4em;}.rk-row input{min-width:0;font-size:11px;padding:3px 5px;}.rk-row input:nth-of-type(1){flex:none;width:5em;}.rk-row input:nth-of-type(2){flex:2;}.rk-row input:nth-of-type(3){flex:1;}.rk-row input:nth-of-type(4){flex:none;width:3.2em;}.rk-row input:nth-of-type(5){flex:none;width:5.5em;}
 .sa-subtab{flex:1;padding:7px 4px;border:2px solid var(--border);border-radius:6px;background:#f1f5f9;color:var(--text-sub);font-size:12px;font-weight:bold;cursor:pointer;text-align:center;transition:.15s;}
 .sa-subtab.active{border-color:var(--accent);background:var(--accent);color:#fff;}
 .sa-subtab:hover:not(.active){background:#e2e8f0;}
@@ -1781,7 +1781,7 @@ body:not(.kt-yt) #yt-root>.sa-subtabs{position:static;}
           <div class="sa-subtabs">
             <button class="sa-subtab active" data-rtab="research" onclick="rkTab('research')">🔎 調査</button>
             <button class="sa-subtab" data-rtab="fin" onclick="rkTab('fin')">📄 決算</button>
-            <button class="sa-subtab" data-rtab="script" onclick="rkTab('script')">✍ 台本・画像</button>
+            <button class="sa-subtab" data-rtab="script" onclick="rkTab('script')">✍ 台本</button>
             <button class="sa-subtab" data-rtab="video" onclick="rkTab('video')">🎬 動画</button>
             <button class="sa-subtab" data-rtab="sns" onclick="rkTab('sns')">📣 SNS</button>
           </div>
@@ -1794,6 +1794,7 @@ body:not(.kt-yt) #yt-root>.sa-subtabs{position:static;}
                 <input type="text" id="rk-theme" placeholder="テーマ（例：HBM）" style="flex:2;min-width:0;" oninput="rkChanged()" title="動画の題になります。1位の社名は入れないでください。テーマ出しの前に分野（例：半導体）を書いておくと、その分野で候補を出します">
                 <input type="text" id="rk-metric" value="世界シェア" placeholder="比べるもの" style="flex:1;min-width:0;" oninput="rkChanged()">
               </div>
+              <div class="rk-tools" id="rk-top-tools" style="margin-left:0;"></div>
               <div class="input-row" style="margin-top:4px;">
                 <button class="btn-prompt" onclick="rkCopyThemeIdeas(this)" title="根拠がはっきり公開されているランキングのテーマ候補を出してもらうプロンプト（ChatGPT。Web 検索あり）">💬 テーマ出し</button>
               </div>
@@ -1834,13 +1835,18 @@ body:not(.kt-yt) #yt-root>.sa-subtabs{position:static;}
                 <span>比べ方</span><input type="text" id="rk-src-def" placeholder="例：売上高ベース" oninput="rkChanged()">
                 <span>URL</span><input type="text" id="rk-src-url" placeholder="出典の URL（概要欄に入れます）" oninput="rkChanged()">
               </div>
-              <div style="font-size:12px;font-weight:bold;color:var(--text-sub);margin-top:6px;border-bottom:1px solid #ccc;padding-bottom:2px;" title="社名は株探から取ります。日本・米国以外の上場は Yahoo Finance から株価を取ります。非上場は株価・決算を出しません">▼ 5社（コード・社名・数値・国・市場）</div>
+              <div style="font-size:12px;font-weight:bold;color:var(--text-sub);margin-top:6px;border-bottom:1px solid #ccc;padding-bottom:2px;" title="社名は株探から取ります。日本・米国以外の上場は Yahoo Finance から株価を取ります。非上場は株価・決算を出しません。各社の下に、画像（💬 プロンプト・🖼 取り込む）と、3〜1位の決算資料（🔍 IR・📎 添付）が出ます">▼ 5社（各社の下に 画像・決算資料）</div>
               <div id="rk-rows" style="display:flex;flex-direction:column;gap:3px;">
                 <div class="rk-row"><b>1位</b><input type="text" id="rk-c1-code" placeholder="コード" oninput="rkChanged()"><input type="text" id="rk-c1-name" placeholder="社名" oninput="rkChanged()"><input type="text" id="rk-c1-val" placeholder="数値" oninput="rkChanged()"><input type="text" id="rk-c1-cty" placeholder="国" oninput="rkChanged()"><input type="text" id="rk-c1-mkt" placeholder="市場" oninput="rkChanged()"></div>
+                <div class="rk-tools" id="rk-c1-tools"></div>
                 <div class="rk-row"><b>2位</b><input type="text" id="rk-c2-code" placeholder="コード" oninput="rkChanged()"><input type="text" id="rk-c2-name" placeholder="社名" oninput="rkChanged()"><input type="text" id="rk-c2-val" placeholder="数値" oninput="rkChanged()"><input type="text" id="rk-c2-cty" placeholder="国" oninput="rkChanged()"><input type="text" id="rk-c2-mkt" placeholder="市場" oninput="rkChanged()"></div>
+                <div class="rk-tools" id="rk-c2-tools"></div>
                 <div class="rk-row"><b>3位</b><input type="text" id="rk-c3-code" placeholder="コード" oninput="rkChanged()"><input type="text" id="rk-c3-name" placeholder="社名" oninput="rkChanged()"><input type="text" id="rk-c3-val" placeholder="数値" oninput="rkChanged()"><input type="text" id="rk-c3-cty" placeholder="国" oninput="rkChanged()"><input type="text" id="rk-c3-mkt" placeholder="市場" oninput="rkChanged()"></div>
+                <div class="rk-tools" id="rk-c3-tools"></div>
                 <div class="rk-row"><b>4位</b><input type="text" id="rk-c4-code" placeholder="コード" oninput="rkChanged()"><input type="text" id="rk-c4-name" placeholder="社名" oninput="rkChanged()"><input type="text" id="rk-c4-val" placeholder="数値" oninput="rkChanged()"><input type="text" id="rk-c4-cty" placeholder="国" oninput="rkChanged()"><input type="text" id="rk-c4-mkt" placeholder="市場" oninput="rkChanged()"></div>
+                <div class="rk-tools" id="rk-c4-tools"></div>
                 <div class="rk-row"><b>5位</b><input type="text" id="rk-c5-code" placeholder="コード" oninput="rkChanged()"><input type="text" id="rk-c5-name" placeholder="社名" oninput="rkChanged()"><input type="text" id="rk-c5-val" placeholder="数値" oninput="rkChanged()"><input type="text" id="rk-c5-cty" placeholder="国" oninput="rkChanged()"><input type="text" id="rk-c5-mkt" placeholder="市場" oninput="rkChanged()"></div>
+                <div class="rk-tools" id="rk-c5-tools"></div>
               </div>
               <div class="input-row" style="margin-top:4px;align-items:center;">
                 <button class="btn-sub" onclick="rkFetchPrices(this)" style="flex:none;background:#0891b2;color:#fff;" title="5社の6か月の日足を取り直します（日米は株探、それ以外の上場は Yahoo Finance）">📈 株価取得</button>
@@ -1863,10 +1869,9 @@ body:not(.kt-yt) #yt-root>.sa-subtabs{position:static;}
           <!-- 📄 決算：3〜1位（株価のある会社）の決算資料 → 数字 -->
           <div id="rk-pane-fin" style="display:none;flex-direction:column;gap:6px;">
             <div class="tool-section">
-              <div class="section-heading">3. 決算（3〜1位）</div>
-              <div style="font-size:11px;color:var(--text-sub);" title="日本株は決算短信、米国株は 8-K の Exhibit 99.1、それ以外は会社の決算発表資料（英語でよい）。🔍 IR で探して、PDF を「選ぶ」で入れます">決算資料を各社1つ（🔍 IR で探して「選ぶ」）。非上場の会社は出ません</div>
-              <div id="rk-fin-files" style="display:flex;flex-direction:column;gap:3px;"></div>
-              <button class="btn-sub" onclick="rkReadFin(this)" style="background:#4f46e5;color:#fff;">✨ 決算の数字を読む</button>
+              <div class="section-heading">3. 決算の数字（3〜1位）</div>
+              <div style="font-size:11px;color:var(--text-sub);" title="日本株は決算短信、米国株は 8-K の Exhibit 99.1、それ以外は会社の決算発表資料（英語でよい）">決算資料は「🔎 調査」の各社の欄（🔍 IR・📎 添付）で入れます</div>
+              <button class="btn-sub" onclick="rkReadFin(this)" style="background:#4f46e5;color:#fff;" title="添付した3社分の決算資料から、まとめて1回で数字を読みます">✨ 決算の数字を読む</button>
               <details><summary style="font-size:11px;color:var(--text-sub);cursor:pointer;">手で作る（ChatGPT など。APIが混んでいるとき）</summary>
                 <div style="display:flex;flex-direction:column;gap:4px;margin-top:4px;">
                   <button class="btn-prompt" onclick="rkCopyFinPrompt(this)" title="プロンプトをコピーします。決算資料の PDF は ChatGPT に添付してください">💬 ChatGPT用</button>
@@ -1883,8 +1888,8 @@ body:not(.kt-yt) #yt-root>.sa-subtabs{position:static;}
           <!-- ✍ 台本・画像 -->
           <div id="rk-pane-script" style="display:none;flex-direction:column;gap:6px;">
             <div class="tool-section">
-              <div class="section-heading">4. 台本・画像のプロンプト・投稿文</div>
-              <button class="btn-sub" onclick="rkScript(this)" style="background:#4f46e5;color:#fff;" title="調査・決算をもとに、場面ごとの台本・画像のプロンプト・タイトル・概要欄・コメントを作ります（作り直すと台本は上書きします）">✨ 台本作成</button>
+              <div class="section-heading">4. 台本・投稿文</div>
+              <button class="btn-sub" onclick="rkScript(this)" style="background:#4f46e5;color:#fff;" title="調査・決算をもとに、場面ごとの台本・タイトル・概要欄・コメントを作ります（作り直すと台本は上書きします）">✨ 台本作成</button>
               <details><summary style="font-size:11px;color:var(--text-sub);cursor:pointer;">手で作る（ChatGPT など。APIが混んでいるとき）</summary>
                 <div style="display:flex;flex-direction:column;gap:4px;margin-top:4px;">
                   <button class="btn-prompt" onclick="rkCopyScriptPrompt(this)">💬 ChatGPT用</button>
@@ -1895,11 +1900,6 @@ body:not(.kt-yt) #yt-root>.sa-subtabs{position:static;}
                   <textarea id="rk-script-paste" style="font-size:11px;height:40px;" placeholder="答え（JSON）を貼る" onchange="rkApplyScript(this.value)"></textarea>
                 </div>
               </details>
-            </div>
-            <div class="tool-section">
-              <div class="section-heading">5. 画像（トップと5〜2位）</div>
-              <div style="font-size:11px;color:var(--text-sub);" title="💬 プロンプトを ChatGPT（画像生成）に貼って作った画像を「取り込む」で入れます。文字・ロゴ・社名の入っていない画像にしてください">💬 プロンプトで作った画像を「取り込む」（縦長）</div>
-              <div id="rk-img-list" style="display:flex;flex-direction:column;gap:6px;"></div>
             </div>
           </div>
           <div id="rk-pane-video" style="display:none;flex-direction:column;gap:6px;">
@@ -18246,7 +18246,6 @@ async function rkScriptPrompt(){
     return lines.join('\n');
   }).join('\n\n');
   const list=scenes.map(s=>'- "'+s.id+'"：'+KV.ranking.sceneTitle(s)+'（約'+SEC[s.kind]+'秒）').join('\n');
-  const imgSlots=['"top"：トップ画像（テーマ全体）'].concat(data.companies.filter(c=>c.rank!==1).sort((a,b)=>b.rank-a.rank).map(c=>'"'+(c.code||('n:'+c.name))+'"：'+c.rank+'位 '+c.name+' の事業・製品')).map(s=>'- '+s).join('\n');
   const first=data.companies.find(c=>c.rank===1);
   return `「${data.theme}の${data.metric_label}ランキング TOP${data.companies.length}」の縦のショート動画（約60秒）の台本と、投稿文を作ってください。
 1位は動画の中では伏せ、答えは概要欄とコメント欄で出します。
@@ -18271,17 +18270,13 @@ ${list}
 - "compare" は、株価のある会社だけをくらべる場面（株価が無い会社は出ない）。何社かは場面の一覧の数に合わせる。
 - 材料に無い数字を入れない。
 
-## 画像のプロンプト（画像生成の AI に貼るもの）
-次の枠ごとに1つ。縦長（9:16）の写真風。文字・ロゴ・社名・実在の工場や製品とわかるものを入れない。イメージとして事業や製品・技術を表す。
-${imgSlots}
-
 ## 投稿文
 - yt_title：YouTube ショートのタイトル（1位を伏せる。40字以内）
 - description：概要欄の本文。ランキングの結果（5位から1位まで。1位の答えも書く）と、1位の会社の概要・強み（2位までの紹介と同じ形）。決算の数字・株価には触れない。出典・note の案内・タグはツールが足すので書かない。
 - comment：固定コメント。「正解は…」で1位の社名とコード、${data.metric_label}を書き、1位の概要・強みを2〜3文で。
 
 ## 出力（JSON だけ）
-{"narration":{"場面id":"台本"},"image_prompts":{"枠":"プロンプト"},"yt_title":"…","description":"…","comment":"…"}`;
+{"narration":{"場面id":"台本"},"yt_title":"…","description":"…","comment":"…"}`;
 }
 async function rkCopyScriptPrompt(btn){try{copyText(await rkScriptPrompt(),btn);}catch(e){alert(e.message||e);}}
 async function rkScript(btn){
@@ -18311,7 +18306,7 @@ async function rkApplyScript(text){
   rkDescRender(true);
   rkTouch();
   const leaks=KV.ranking.firstLeaks(data,{...st,narration:nar});
-  rkStatus(leaks.length?'台本を入れました。⚠ 1位がわかってしまう語があります：'+leaks.join('・'):'台本・画像のプロンプト・投稿文を入れました。「🎬 動画」で音声を作ってください',leaks.length?'error':'ok');
+  rkStatus(leaks.length?'台本を入れました。⚠ 1位がわかってしまう語があります：'+leaks.join('・'):'台本・投稿文を入れました。「🎬 動画」で音声を作ってください',leaks.length?'error':'ok');
   if(_rkHandle){_rkHandle.unmount();_rkHandle=null;}   // 台本を入れ直したので、部品を作り直す
   rkRenderSide();rkMount();
 }
@@ -18362,30 +18357,42 @@ function rkRenderSide(){
   const rows=rkRows().filter(r=>r.code||r.name);
   const av=document.getElementById('rk-about-view');
   if(av)av.innerHTML=rows.filter(r=>about[rkKey(r)]).map(r=>{const a=about[rkKey(r)];return '<div><b>'+r.rank+'位 '+esc(r.name||r.code)+'</b>'+(rkPriceKind(r)?'':'<span style="color:#d97706;">（株価・決算なし）</span>')+'：'+esc(a.about||'')+(a.strength?'／'+esc(a.strength):'')+'</div>';}).join('');
-  const ff=document.getElementById('rk-fin-files');
-  if(ff)ff.innerHTML=rkFinTargets().map(r=>{const f=_rkFin[r.code];return '<div style="display:flex;gap:4px;align-items:center;font-size:11px;"><b style="flex:none;width:2.4em;">'+r.rank+'位</b><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">'+esc(r.name||r.code)+'：'+(f?esc(f.name):'<span style="color:#d97706;">未選択</span>')+'</span>'
-    +'<button class="btn-sm" style="flex:none;" onclick="rkOpenIR(\''+esc(r.code)+'\')" title="この会社の決算資料を探す（日本株は決算短信、米国株は 8-K、それ以外は決算発表資料）">🔍 IR</button>'
-    +'<label class="btn-sm" style="flex:none;cursor:pointer;">選ぶ<input type="file" accept=".pdf,application/pdf,.htm,.html,text/html,.txt" style="display:none;" onchange="rkPickFin(\''+esc(r.code)+'\',this)"></label>'+(f?'<button class="btn-sm" style="flex:none;" onclick="rkDelFin(\''+esc(r.code)+'\')">×</button>':'')+'</div>';}).join('')||'<div style="font-size:11px;color:var(--text-sub);">③ に3〜1位のコードが入ると、ここに出ます</div>';
   const fv=document.getElementById('rk-fin-view');
   if(fv)fv.innerHTML=rkFinTargets().filter(r=>fin[r.code]).map(r=>{const f=fin[r.code],c=esc(r.code);
     const inp=(i,k,v,w)=>'<input type="text" value="'+esc(v==null?'':String(v))+'" style="width:'+w+';font-size:11px;padding:1px 3px;" onchange="rkFinEdit(\''+c+'\','+i+',\''+k+'\',this.value)">';
     return '<div style="margin-top:4px;border-top:1px solid var(--border);padding-top:3px;"><b>'+r.rank+'位 '+esc(r.name||r.code)+'</b> '+inp(-1,'period_label',f.period_label,'14em')+' 単位'+inp(-1,'unit',f.unit,'4em')+' 資料'+inp(-1,'doc_kind',f.doc_kind,'8em')
       +(f.rows||[]).map((x,i)=>'<div style="display:flex;gap:4px;align-items:center;">'+inp(i,'label',x.label,'7em')+inp(i,'value',x.value,'6em')+'<span>前年比</span>'+inp(i,'yoy',x.yoy_text||(x.yoy_pct==null?'':x.yoy_pct),'6em')+'</div>').join('')+'</div>';}).join('');
-  const il=document.getElementById('rk-img-list');
-  if(il){
-    const slots=[{slot:'top',label:'トップ（表紙・最後）'}].concat(rows.filter(r=>r.rank!==1).sort((a,b)=>b.rank-a.rank).map(r=>({slot:rkKey(r),label:r.rank+'位 '+(r.name||r.code)})));
-    const ip=ai.image_prompts||{};
-    il.innerHTML=slots.map(s=>{const img=_rkImg[s.slot],p=ip[s.slot]||'',sl=esc(s.slot);
-      return '<div style="display:flex;gap:6px;align-items:flex-start;font-size:11px;">'
-        +(img?'<img src="'+img+'" style="flex:none;width:42px;height:74px;object-fit:cover;border-radius:4px;border:1px solid var(--border);">':'<div style="flex:none;width:42px;height:74px;border-radius:4px;border:1px dashed var(--border);"></div>')
-        +'<div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:3px;"><b>'+esc(s.label)+'</b>'
-        +'<div style="color:var(--text-sub);max-height:3.2em;overflow:hidden;" title="'+esc(p)+'">'+(p?esc(p):'（⑤の台本作成でプロンプトが入ります）')+'</div>'
-        +'<div style="display:flex;gap:4px;">'+(p?'<button class="btn-sm" style="background:#475569;color:#fff;" onclick="copyText(rkImgPrompt(\''+sl+'\'),this)">💬 プロンプト</button>':'')
-        +'<label class="btn-sm" style="cursor:pointer;">取り込む<input type="file" accept="image/*" style="display:none;" onchange="rkPickImg(\''+sl+'\',this)"></label>'
-        +(img?'<button class="btn-sm" onclick="rkDelImg(\''+sl+'\')">×</button>':'')+'</div></div></div>';}).join('');
+  // 画像（2〜5位とトップ）と決算資料（3〜1位で上場している会社）は、各社の行の下に
+  const imgTools=(slot,label)=>{const img=_rkImg[slot],sl=esc(slot);
+    return (img?'<img src="'+img+'">':'')+'<span style="color:var(--text-sub);">'+label+'</span>'
+      +'<button class="btn-sm" style="background:#475569;color:#fff;" onclick="copyText(rkImgPrompt(\''+sl+'\'),this)" title="'+esc(rkImgPrompt(slot))+'">💬 プロンプト</button>'
+      +'<label class="btn-sm" style="cursor:pointer;">🖼 取り込む<input type="file" accept="image/*" style="display:none;" onchange="rkPickImg(\''+sl+'\',this)"></label>'
+      +(img?'<button class="btn-sm" onclick="rkDelImg(\''+sl+'\')" title="画像を外す">×</button>':'');};
+  const tt=document.getElementById('rk-top-tools');
+  if(tt)tt.innerHTML=rkV('rk-theme').trim()?imgTools('top','トップ画像'):'';
+  for(let n=1;n<=5;n++){
+    const el=document.getElementById('rk-c'+n+'-tools');if(!el)continue;
+    const r=rkRow(n);
+    if(!r||!(r.code||r.name)){el.innerHTML='';continue;}
+    let h='';
+    if(n!==1)h+=imgTools(rkKey(r),'画像');
+    if(n<=3&&rkPriceKind(r)){const f=_rkFin[r.code],c=esc(r.code);
+      h+=(h?'<span style="color:var(--border);">｜</span>':'')+'<span style="color:var(--text-sub);">決算</span>'
+        +'<button class="btn-sm" onclick="rkOpenIR(\''+c+'\')" title="この会社の決算資料を探す（日本株は決算短信、米国株は 8-K、それ以外は決算発表資料）">🔍 IR</button>'
+        +'<label class="btn-sm" style="cursor:pointer;max-width:12em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;'+(f?'':'color:#d97706;')+'" title="'+esc(f?f.name:'決算資料（PDF）を添付')+'">📎 '+(f?esc(f.name):'添付')+'<input type="file" accept=".pdf,application/pdf,.htm,.html,text/html,.txt" style="display:none;" onchange="rkPickFin(\''+c+'\',this)"></label>'
+        +(f?'<button class="btn-sm" onclick="rkDelFin(\''+c+'\')" title="資料を外す">×</button>':'');}
+    el.innerHTML=h;
   }
 }
-function rkImgPrompt(slot){const ai=rkJson('rk-ai',{})||{};return String((ai.image_prompts||{})[slot]||'');}
+// 画像のプロンプト：AI を使わず、テーマと調査の概要・強みを型に当てはめる（台本作成を待たない）
+function rkImgPrompt(slot){
+  const theme=rkV('rk-theme').trim(),metric=rkV('rk-metric').trim();
+  const rule='縦長（9:16）の写真風の画像。文字・数字・ロゴ・社名、実在の工場や製品とわかるものは入れない。';
+  if(slot==='top')return rule+'「'+theme+(metric?'の'+metric:'')+'」がテーマの動画の表紙。'+theme+'に関わる製品・技術・製造の現場を、印象的なイメージで表す。';
+  const a=rkJson('rk-about',{})[slot]||{};
+  const what=[a.about,a.strength].filter(Boolean).join('。');
+  return rule+(what?'次の会社の事業を、イメージで表す：'+what+'。':theme+'に関わる製品・技術のイメージ。');
+}
 // 🧩 決算まとめ：作成済みの決算 PJ の分析動画を選んで並べ、冒頭と最後を付けて 1 本に（部品は KessanViz.digest）
 // 欄（PJ に保存）：dg-date（日付）・dg-title（一覧の名前）・dg-ids（選んだ決算 PJ の id。並び順。JSON）・dg-settings（部品の設定 JSON）・dg-note-url・dg-desc（概要欄）・dg-yt-title
 // ほかの PJ の動画データ・設定は KTStore.fetchDocs、読み上げ音声は KT_TTS.getFor（開いていない PJ のファイルを読む）
