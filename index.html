@@ -957,7 +957,7 @@ body:not(.kt-yt) #yt-root>.sa-subtabs{position:static;}
 .sa textarea{padding:8px;border:1px solid #ccc;border-radius:4px;font-size:12px;background:#fff;color:var(--text-main);height:auto;}
 /* 株価分析サイドバーのサブタブ（上部タブと同じ見た目で小型） */
 .sa-subtabs{display:flex;gap:6px;}
-.rk-row{display:flex;gap:4px;align-items:center;font-size:11px;}.rk-row b{flex:none;width:2.4em;}.rk-row input{min-width:0;font-size:11px;padding:3px 5px;}.rk-row input:nth-of-type(1){flex:none;width:5em;}.rk-row input:nth-of-type(2){flex:2;}.rk-row input:nth-of-type(3){flex:1;}
+.rk-row{display:flex;gap:4px;align-items:center;font-size:11px;}.rk-row b{flex:none;width:2.4em;}.rk-row input{min-width:0;font-size:11px;padding:3px 5px;}.rk-row input:nth-of-type(1){flex:none;width:5em;}.rk-row input:nth-of-type(2){flex:2;}.rk-row input:nth-of-type(3){flex:1;}.rk-row input:nth-of-type(4){flex:none;width:3.2em;}.rk-row input:nth-of-type(5){flex:none;width:5.5em;}
 .sa-subtab{flex:1;padding:7px 4px;border:2px solid var(--border);border-radius:6px;background:#f1f5f9;color:var(--text-sub);font-size:12px;font-weight:bold;cursor:pointer;text-align:center;transition:.15s;}
 .sa-subtab.active{border-color:var(--accent);background:var(--accent);color:#fff;}
 .sa-subtab:hover:not(.active){background:#e2e8f0;}
@@ -1817,13 +1817,13 @@ body:not(.kt-yt) #yt-root>.sa-subtabs{position:static;}
             </div>
             <div class="tool-section">
               <div class="section-heading">③ 5社と株価（6か月）</div>
-              <div style="font-size:11px;color:var(--text-sub);" title="②の「欄に入れる」で入ります。社名は株探から取ります。手で直したときは「📈 株価取得」で取り直してください">②の答えから入ります。社名は株探から</div>
+              <div style="font-size:11px;color:var(--text-sub);" title="②の「欄に入れる」で入ります。社名は株探から取ります。手で直したときは「📈 株価取得」で取り直してください。非上場・日本と米国以外の市場の会社は、株価と決算を出しません">②の答えから入ります（コード・社名・数値・国・市場）。日米以外・非上場は株価と決算なし</div>
               <div id="rk-rows" style="display:flex;flex-direction:column;gap:3px;">
-                <div class="rk-row"><b>1位</b><input type="text" id="rk-c1-code" placeholder="コード" oninput="rkChanged()"><input type="text" id="rk-c1-name" placeholder="社名" oninput="rkChanged()"><input type="text" id="rk-c1-val" placeholder="数値（約30%）" oninput="rkChanged()"></div>
-                <div class="rk-row"><b>2位</b><input type="text" id="rk-c2-code" placeholder="コード" oninput="rkChanged()"><input type="text" id="rk-c2-name" placeholder="社名" oninput="rkChanged()"><input type="text" id="rk-c2-val" placeholder="数値" oninput="rkChanged()"></div>
-                <div class="rk-row"><b>3位</b><input type="text" id="rk-c3-code" placeholder="コード" oninput="rkChanged()"><input type="text" id="rk-c3-name" placeholder="社名" oninput="rkChanged()"><input type="text" id="rk-c3-val" placeholder="数値" oninput="rkChanged()"></div>
-                <div class="rk-row"><b>4位</b><input type="text" id="rk-c4-code" placeholder="コード" oninput="rkChanged()"><input type="text" id="rk-c4-name" placeholder="社名" oninput="rkChanged()"><input type="text" id="rk-c4-val" placeholder="数値" oninput="rkChanged()"></div>
-                <div class="rk-row"><b>5位</b><input type="text" id="rk-c5-code" placeholder="コード" oninput="rkChanged()"><input type="text" id="rk-c5-name" placeholder="社名" oninput="rkChanged()"><input type="text" id="rk-c5-val" placeholder="数値" oninput="rkChanged()"></div>
+                <div class="rk-row"><b>1位</b><input type="text" id="rk-c1-code" placeholder="コード" oninput="rkChanged()"><input type="text" id="rk-c1-name" placeholder="社名" oninput="rkChanged()"><input type="text" id="rk-c1-val" placeholder="数値（約30%）" oninput="rkChanged()"><input type="text" id="rk-c1-cty" placeholder="国" title="上場している国（非上場は本社の国）。5社で国がちがうときだけ動画に出します" oninput="rkChanged()"><input type="text" id="rk-c1-mkt" placeholder="市場" title="上場している市場（東証プライム・NASDAQ・KRX など）。非上場は「非上場」。日本と米国の市場だけ株価と決算を出します" oninput="rkChanged()"></div>
+                <div class="rk-row"><b>2位</b><input type="text" id="rk-c2-code" placeholder="コード" oninput="rkChanged()"><input type="text" id="rk-c2-name" placeholder="社名" oninput="rkChanged()"><input type="text" id="rk-c2-val" placeholder="数値" oninput="rkChanged()"><input type="text" id="rk-c2-cty" placeholder="国" title="上場している国（非上場は本社の国）。5社で国がちがうときだけ動画に出します" oninput="rkChanged()"><input type="text" id="rk-c2-mkt" placeholder="市場" title="上場している市場（東証プライム・NASDAQ・KRX など）。非上場は「非上場」。日本と米国の市場だけ株価と決算を出します" oninput="rkChanged()"></div>
+                <div class="rk-row"><b>3位</b><input type="text" id="rk-c3-code" placeholder="コード" oninput="rkChanged()"><input type="text" id="rk-c3-name" placeholder="社名" oninput="rkChanged()"><input type="text" id="rk-c3-val" placeholder="数値" oninput="rkChanged()"><input type="text" id="rk-c3-cty" placeholder="国" title="上場している国（非上場は本社の国）。5社で国がちがうときだけ動画に出します" oninput="rkChanged()"><input type="text" id="rk-c3-mkt" placeholder="市場" title="上場している市場（東証プライム・NASDAQ・KRX など）。非上場は「非上場」。日本と米国の市場だけ株価と決算を出します" oninput="rkChanged()"></div>
+                <div class="rk-row"><b>4位</b><input type="text" id="rk-c4-code" placeholder="コード" oninput="rkChanged()"><input type="text" id="rk-c4-name" placeholder="社名" oninput="rkChanged()"><input type="text" id="rk-c4-val" placeholder="数値" oninput="rkChanged()"><input type="text" id="rk-c4-cty" placeholder="国" title="上場している国（非上場は本社の国）。5社で国がちがうときだけ動画に出します" oninput="rkChanged()"><input type="text" id="rk-c4-mkt" placeholder="市場" title="上場している市場（東証プライム・NASDAQ・KRX など）。非上場は「非上場」。日本と米国の市場だけ株価と決算を出します" oninput="rkChanged()"></div>
+                <div class="rk-row"><b>5位</b><input type="text" id="rk-c5-code" placeholder="コード" oninput="rkChanged()"><input type="text" id="rk-c5-name" placeholder="社名" oninput="rkChanged()"><input type="text" id="rk-c5-val" placeholder="数値" oninput="rkChanged()"><input type="text" id="rk-c5-cty" placeholder="国" title="上場している国（非上場は本社の国）。5社で国がちがうときだけ動画に出します" oninput="rkChanged()"><input type="text" id="rk-c5-mkt" placeholder="市場" title="上場している市場（東証プライム・NASDAQ・KRX など）。非上場は「非上場」。日本と米国の市場だけ株価と決算を出します" oninput="rkChanged()"></div>
               </div>
               <details style="font-size:11px;"><summary style="color:var(--text-sub);cursor:pointer;" title="記事がある銘柄だけ。動画では2〜5位だけ案内し、1位の記事は概要欄・コメントだけに出します">note の株価分析記事（任意）</summary>
                 <div style="display:grid;grid-template-columns:auto 1fr;gap:3px 6px;align-items:center;margin-top:4px;">
@@ -17799,7 +17799,21 @@ function rkSetJson(id,o){rkSet(id,o==null?'':JSON.stringify(o));}
 const rkMarket=code=>/^\d{3}[0-9A-Z]$/i.test(String(code||'').trim())?'jp':'us';
 function rkTouch(){try{KTStore.touch('ranking','input');}catch(e){}if(typeof saveState==='function')saveState();}
 function rkStatus(msg,kind){const el=document.getElementById('rk-status');if(!el)return;el.textContent=msg||'';el.style.display=msg?'block':'none';el.style.color=kind==='error'?'#ef4444':kind==='ok'?'#16a34a':'var(--text-sub)';}
-function rkRows(){return [1,2,3,4,5].map(r=>({rank:r,code:rkV('rk-c'+r+'-code').trim().toUpperCase(),name:rkV('rk-c'+r+'-name').trim(),val:rkV('rk-c'+r+'-val').trim(),note:rkV('rk-c'+r+'-note').trim()}));}
+function rkRows(){return [1,2,3,4,5].map(r=>({rank:r,code:rkV('rk-c'+r+'-code').trim().toUpperCase(),name:rkV('rk-c'+r+'-name').trim(),val:rkV('rk-c'+r+'-val').trim(),note:rkV('rk-c'+r+'-note').trim(),cty:rkV('rk-c'+r+'-cty').trim(),mkt:rkV('rk-c'+r+'-mkt').trim()}));}
+// 株価（株探）と決算を出せる市場か：'jp'＝日本・'us'＝米国・null＝非上場や日米以外（株価・決算を出さない）
+function rkPriceKind(r){
+  const m=String(r.mkt||''),c=String(r.cty||'');
+  if(!r.code||/非上場/.test(m))return null;
+  if(/東証|東京|TSE|プライム|スタンダード|グロース|名証|福証|札証/i.test(m))return 'jp';
+  if(/NYSE|NASDAQ|ナスダック|ニューヨーク|米国|アメリカ|AMEX/i.test(m))return 'us';
+  if(m)return null;
+  if(/日本/.test(c))return 'jp';
+  if(/米国|アメリカ/.test(c))return 'us';
+  if(c)return null;
+  return rkMarket(r.code);
+}
+// 画像・概要の置き場のキー：コード（非上場は社名）
+const rkKey=r=>r.code||('n:'+(r.name||''));
 function rkRow(rank){return rkRows().find(r=>r.rank===rank)||null;}
 function rkChanged(sns){rkTouch();if(sns)return;clearTimeout(_rkMountTimer);_rkMountTimer=setTimeout(()=>{rkRenderSide();rkMount();},600);}
 function rkTab(t){
@@ -17818,14 +17832,14 @@ function rkAfterOpen(json){
 // 画像と決算資料（この PJ のファイル）を読む。コードが変わったときだけ読み直す
 async function rkLoadMedia(force){
   const pid=(KTStore.cur&&KTStore.cur.ranking)||'';
-  const codes=rkRows().map(r=>r.code).filter(Boolean);
-  const key=pid+'|'+codes.join(',');
+  const rows=rkRows().filter(r=>r.code||r.name);
+  const key=pid+'|'+rows.map(rkKey).join(',');
   if(!force&&key===_rkMediaKey)return;
   _rkMediaKey=key;
   const img={},fin={};
   const get=async k=>{try{return await KT_FILES.get(k);}catch(e){return null;}};
   img.top=await get('rk:img:top');
-  for(const c of codes){img[c]=await get('rk:img:'+c);fin[c]=await get('rk:fin:'+c);}
+  for(const r of rows){const k=rkKey(r);img[k]=await get('rk:img:'+k);if(r.code)fin[r.code]=await get('rk:fin:'+r.code);}
   _rkImg=img;_rkFin=fin;
 }
 async function ktReloadRanking(){await rkLoadMedia(true);rkRenderSide();rkMount();}
@@ -17844,10 +17858,10 @@ function rkFinFor(f){
 // 画面の欄 → 部品のデータ
 function rkData(){
   const prices=rkJson('rk-prices',{}),fin=rkJson('rk-fin',{});
-  const companies=rkRows().filter(r=>r.code).map(r=>{
-    const p=prices[r.code]||{},m=rkMarket(r.code);
-    return {rank:r.rank,name:r.name||r.code,code:r.code,market:m==='jp'?'東証':'米国',currency:m==='jp'?'JPY':'USD',value_label:r.val,
-      image:r.rank===1?null:(_rkImg[r.code]||null),prices:Array.isArray(p.days)?p.days:[],financial:r.rank<=3?rkFinFor(fin[r.code]):null,
+  const companies=rkRows().filter(r=>r.code||r.name).map(r=>{
+    const k=rkPriceKind(r),p=(k&&prices[r.code])||{};
+    return {rank:r.rank,name:r.name||r.code,code:r.code,market:r.mkt||(k==='jp'?'東証':k==='us'?'米国':''),country:r.cty||(k==='jp'?'日本':k==='us'?'米国':''),currency:k==='us'?'USD':'JPY',value_label:r.val,
+      image:r.rank===1?null:(_rkImg[rkKey(r)]||null),prices:k&&Array.isArray(p.days)?p.days:[],financial:r.rank<=3&&k?rkFinFor(fin[r.code]):null,
       note_url:r.note||null,note_title:null};
   });
   const asof=companies.map(c=>c.prices.length?c.prices[c.prices.length-1].date:'').filter(Boolean).sort().pop()||'';
@@ -17859,7 +17873,7 @@ async function rkMount(){
   if(window._ktKind!=='ranking')return;
   const data=rkData();
   const host=document.getElementById('rk-mount'),empty=document.getElementById('rk-empty');
-  const ready=data.companies.some(c=>c.prices.length>1);
+  const ready=data.companies.length>0;
   if(empty)empty.style.display=ready?'none':'';
   if(!ready){if(_rkHandle){try{_rkHandle.unmount();}catch(e){}_rkHandle=null;}return;}
   let KV;try{KV=await evVizLoad();}catch(e){rkStatus(e.message,'error');return;}
@@ -17878,15 +17892,16 @@ function rkMonthsAgo(iso,n){const d=new Date(iso+'T00:00:00Z');if(isNaN(d))retur
 function rkPriceInfo(){
   const el=document.getElementById('rk-price-info');if(!el)return;
   const prices=rkJson('rk-prices',{});
-  const rows=rkRows().filter(r=>r.code);
-  if(!rows.length){el.textContent='';return;}
+  const all=rkRows().filter(r=>r.code||r.name),rows=all.filter(r=>rkPriceKind(r));
+  if(!all.length){el.textContent='';return;}
   const got=rows.filter(r=>(prices[r.code]||{}).days&&prices[r.code].days.length>1);
   const ends=[...new Set(got.map(r=>prices[r.code].asof))].sort();
-  el.textContent=got.length+'/'+rows.length+'社'+(ends.length?'・'+ends.join('／')+' まで':'')+(got.length<rows.length?'（未取得：'+rows.filter(r=>!got.includes(r)).map(r=>r.code).join('・')+'）':'');
+  const none=all.filter(r=>!rkPriceKind(r)).map(r=>r.name||r.code);
+  el.textContent=got.length+'/'+rows.length+'社'+(ends.length?'・'+ends.join('／')+' まで':'')+(got.length<rows.length?'（未取得：'+rows.filter(r=>!got.includes(r)).map(r=>r.code).join('・')+'）':'')+(none.length?'。株価なし（非上場・日米以外）：'+none.join('・'):'');
 }
 async function rkFetchPrices(btn){
-  const rows=rkRows().filter(r=>r.code);
-  if(!rows.length){alert('③ に証券コードが入っていません（② の「欄に入れる」で入ります）');return;}
+  const rows=rkRows().filter(r=>rkPriceKind(r));
+  if(!rows.length){if(btn)alert('株価を取れる会社（日本・米国の上場）がありません');rkPriceInfo();return;}
   const prices=rkJson('rk-prices',{});const errs=[];
   const num=s=>{const n=parseFloat(String(s==null?'':s).replace(/[,，円$\s]/g,''));return isFinite(n)?n:null;};
   const el=document.getElementById('rk-price-info');
@@ -17895,7 +17910,7 @@ async function rkFetchPrices(btn){
     for(const r of rows){   // 1社ずつ（株探に一度に多く頼まない）
       if(el)el.textContent=r.code+' を取得中…';
       try{
-        const res=await fetch(`/api/fetch-stock?code=${encodeURIComponent(r.code)}&market=${rkMarket(r.code)}&pages=7`);
+        const res=await fetch(`/api/fetch-stock?code=${encodeURIComponent(r.code)}&market=${rkPriceKind(r)}&pages=7`);
         const j=await res.json();
         if(!j.ok)throw new Error(j.reason||'取得できませんでした');
         const days=(j.days||[]).map(d=>({date:String(d.date||''),close:num(d.close)})).filter(d=>/^\d{4}-\d{2}-\d{2}$/.test(d.date)&&d.close>0).sort((a,b)=>a.date<b.date?-1:1);
@@ -17919,20 +17934,20 @@ const RK_CHECK_RULE=`## 根拠の判定（OK／NG）
 1. 順位・数値を出した調査の主体（調査会社・業界団体・国・企業）が特定できる。
 2. その順位・数値が公開されていて、URL で誰でも確かめられる（有料レポートでも、数値と出典を明記したプレスリリースや公開記事があればよい）。
 3. 調査年（対象期間）と、比べ方（金額・数量・出荷台数 など市場の定義）が書かれている。
-4. 上位5社がすべて上場している（日本株か米国株。株価のチャートを出すため）。
 人気投票・アンケート・まとめサイト・出典の書かれていない記事・AI の推定から作ったランキングは NG。`;
 const RK_SOURCE_RULE=`## 根拠のルール
 - 使える出典：調査会社のレポート、業界団体・国の統計、企業の公式資料（決算説明資料・統合報告書・有価証券報告書）。
 - 使えない出典：まとめサイト、個人のブログ、出典の書かれていない記事、AI の推定。
 - 5社の順位と数値は、1つの出典（同じ調査年・同じ市場の定義）から取る。別々の資料の数字を組み合わせて順位を作らない。
 - 数値は出典の書き方のまま（「約30%」「30〜35%」など）。丸めた数字から順位を並べ直さない。
-- 上位5社に上場していない会社が入るとき・5社がそろわないときは、判定を NG にする。`;
+- 上位5社に、上場していない会社や日本・米国以外の会社が入っていてもよい（順位は出典のまま。動画ではその会社の株価・決算を出さない）。
+- 5社がそろわないときは、判定を NG にする。`;
 const RK_JSON_SHAPE=`\`\`\`json
 {
-  "check": {"verdict": "OK か NG", "reason": "判定の理由（根拠の判定の1〜4のどれを満たす・満たさないか）"},
+  "check": {"verdict": "OK か NG", "reason": "判定の理由（根拠の判定の1〜3のどれを満たす・満たさないか）"},
   "source": {"name": "出典名（調査会社・資料名）", "year": "調査年（例：2025年調査）", "definition": "市場の定義・比べ方（例：金額ベース）", "url": "出典の URL"},
   "companies": [
-    {"rank": 1, "code": "日本株は4けたの証券コード、米国株はティッカー", "name": "社名", "value_label": "数値（出典の書き方）", "about": "事業の概要（40字以内）", "strength": "強み・注目点（40字以内）", "urls": ["概要・強みの出典 URL"]}
+    {"rank": 1, "code": "証券コードかティッカー（非上場は空）", "name": "社名", "country": "上場している国（非上場は本社の国。例：日本・米国・韓国）", "market": "上場している市場（例：東証プライム・NASDAQ・KRX。非上場は「非上場」）", "value_label": "数値（出典の書き方）", "about": "事業の概要（40字以内）", "strength": "強み・注目点（40字以内）", "urls": ["概要・強みの出典 URL"]}
   ],
   "notes": "確かめきれなかった点・気になる点"
 }
@@ -17952,8 +17967,8 @@ ${RK_CHECK_RULE}
 ## 出力（候補ごと）
 - テーマ（例：HBM の世界シェア）
 - 出典名・調査年・比べ方・URL
-- 上位5社（順位・社名・証券コードかティッカー・数値）
-- 根拠の判定の1〜4をどう満たすか（1行ずつ）`,btn);
+- 上位5社（順位・社名・国・上場市場・証券コードかティッカー・数値）
+- 根拠の判定の1〜3をどう満たすか（1行ずつ）`,btn);
 }
 // テーマFC：決めたテーマの根拠が、はっきり公開されているか
 function rkCopyThemeFc(btn){
@@ -17965,8 +17980,8 @@ ${RK_CHECK_RULE}
 
 ## 出力
 - 判定：OK か NG
-- 理由：根拠の判定の1〜4それぞれについて、満たすか・満たさないか（確かめた URL つき）
-- OK のとき：使う出典（出典名・調査年・比べ方・URL）と、上位5社（順位・社名・証券コードかティッカー・数値）
+- 理由：根拠の判定の1〜3それぞれについて、満たすか・満たさないか（確かめた URL つき）
+- OK のとき：使う出典（出典名・調査年・比べ方・URL）と、上位5社（順位・社名・国・上場市場・証券コードかティッカー・数値）
 - NG のとき：同じ分野で OK になりそうな近いテーマ（あれば）`,btn);
 }
 function rkResearchPrompt(){
@@ -17997,9 +18012,9 @@ function rkCopyFc(btn){
 
 ## 確かめること
 - 出典の URL を開き、出典名・調査年・比べ方と、各社の順位・数値が、資料に書かれているとおりか。
-- 根拠の判定（下の1〜4）が正しいか。根拠がはっきり公開されていなければ NG にする。
+- 根拠の判定（下の1〜3）が正しいか。根拠がはっきり公開されていなければ NG にする。
 - 各社の概要・強みが、その会社の公式資料と合っているか。
-- 証券コード・ティッカーが正しいか。
+- 証券コード・ティッカー・国・上場市場が正しいか。
 
 ${RK_CHECK_RULE}
 
@@ -18031,14 +18046,18 @@ async function rkApplyResearch(){
   rkSet('rk-src-name',s.name||'');rkSet('rk-src-year',s.year||'');rkSet('rk-src-def',s.definition||'');rkSet('rk-src-url',s.url||'');
   const norm=c=>String(c||'').trim().toUpperCase().replace(/\.T$/,'').replace(/^(NASDAQ|NYSE)[:：]\s*/,'');
   const notes={};rkRows().forEach(r=>{if(r.code)notes[r.code]=r.note;});   // note の URL はコードについていく
-  const list=j.companies.map(c=>({...c,code:norm(c.code),rank:parseInt(c.rank,10)})).filter(c=>c.code&&c.rank>=1&&c.rank<=5);
+  const list=j.companies.map(c=>({...c,code:/非上場/.test(String(c.market||''))?'':norm(c.code),rank:parseInt(c.rank,10)})).filter(c=>(c.code||c.name)&&c.rank>=1&&c.rank<=5);
   const about={},aiNames={};
   for(let r=1;r<=5;r++){
     const c=list.find(x=>x.rank===r);
-    if(!c){['code','name','val','note'].forEach(k=>rkSet('rk-c'+r+'-'+k,''));continue;}
-    rkSet('rk-c'+r+'-code',c.code);rkSet('rk-c'+r+'-name','');rkSet('rk-c'+r+'-val',c.value_label||'');rkSet('rk-c'+r+'-note',notes[c.code]||'');
+    if(!c){['code','name','val','note','cty','mkt'].forEach(k=>rkSet('rk-c'+r+'-'+k,''));continue;}
+    rkSet('rk-c'+r+'-code',c.code);rkSet('rk-c'+r+'-val',c.value_label||'');rkSet('rk-c'+r+'-note',(c.code&&notes[c.code])||'');
+    rkSet('rk-c'+r+'-cty',String(c.country||'').trim());rkSet('rk-c'+r+'-mkt',String(c.market||'').trim());
     aiNames[r]=String(c.name||'');
-    about[c.code]={about:String(c.about||''),strength:String(c.strength||''),urls:Array.isArray(c.urls)?c.urls:[]};
+    // 社名は株探から取り直す（株価を取れる会社だけ空にする。非上場・日米以外は AI の社名）
+    const row={code:c.code,mkt:String(c.market||''),cty:String(c.country||'')};
+    rkSet('rk-c'+r+'-name',rkPriceKind(row)?'':aiNames[r]);
+    about[c.code||('n:'+aiNames[r])]={about:String(c.about||''),strength:String(c.strength||''),urls:Array.isArray(c.urls)?c.urls:[]};
   }
   const ck=j.check||{};const verdict=/^ok$/i.test(String(ck.verdict||'').trim())?'OK':/^ng$/i.test(String(ck.verdict||'').trim())?'NG':'';
   rkSetJson('rk-about',about);rkSetJson('rk-check',{verdict,reason:String(ck.reason||''),from:useFc?'fc':'research'});rkTouch();
@@ -18067,7 +18086,7 @@ function rkRenderVerdict(){
 }
 
 // ---- ④ 決算（3〜1位の決算資料 → 数字） ----
-function rkFinTargets(){return [3,2,1].map(r=>rkRow(r)).filter(r=>r&&r.code);}
+function rkFinTargets(){return [3,2,1].map(r=>rkRow(r)).filter(r=>r&&rkPriceKind(r));}
 async function rkPickFin(code,input){
   const f=input.files&&input.files[0];if(!f)return;
   try{const [obj]=await readFilesAsBase64([f]);_rkFin[code]=obj;await KT_FILES.put('rk:fin:'+code,obj);rkTouch();}
@@ -18142,15 +18161,16 @@ async function rkScriptPrompt(){
   const SEC={intro:5,company:4,price:2.5,financial:3,compare:4,first:5,promo:3,ending:3};
   const fmt=v=>v==null?'—':(v>0?'+':'')+v.toFixed(1)+'%';
   const comp=[...data.companies].sort((a,b)=>b.rank-a.rank).map(c=>{
-    const st=KV.ranking.priceStats(c.prices),a=about[c.code]||{};
-    const lines=['### '+c.rank+'位：'+c.name+'（'+c.code+'）','- '+data.metric_label+'：'+c.value_label,'- 概要：'+(a.about||''),'- 強み・注目点：'+(a.strength||'')];
+    const st=c.prices.length>1?KV.ranking.priceStats(c.prices):null,a=about[c.code||('n:'+c.name)]||{};
+    const lines=['### '+c.rank+'位：'+c.name+(c.code?'（'+c.code+'）':''),'- 国・上場市場：'+[c.country,c.market].filter(Boolean).join('・'),'- '+data.metric_label+'：'+c.value_label,'- 概要：'+(a.about||''),'- 強み・注目点：'+(a.strength||'')];
+    if(!st)lines.push('- 株価：なし（非上場・日米以外の市場。株価の話はしない）');
     if(st)lines.push('- 株価（6か月）：'+fmt(st.change_pct)+'、期間の高値から'+fmt(st.from_high_pct));
     if(c.financial)lines.push('- 決算（'+c.financial.period_label+'）：'+c.financial.items.map(i=>i.label+' '+(i.value==null?'—':i.value+c.financial.unit)+'（'+(i.yoy_text||fmt(i.yoy_pct))+'）').join('、'));
     if(c.note_url)lines.push('- note の株価分析記事：あり');
     return lines.join('\n');
   }).join('\n\n');
   const list=scenes.map(s=>'- "'+s.id+'"：'+KV.ranking.sceneTitle(s)+'（約'+SEC[s.kind]+'秒）').join('\n');
-  const imgSlots=['"top"：トップ画像（テーマ全体）'].concat(data.companies.filter(c=>c.rank!==1).sort((a,b)=>b.rank-a.rank).map(c=>'"'+c.code+'"：'+c.rank+'位 '+c.name+' の事業・製品')).map(s=>'- '+s).join('\n');
+  const imgSlots=['"top"：トップ画像（テーマ全体）'].concat(data.companies.filter(c=>c.rank!==1).sort((a,b)=>b.rank-a.rank).map(c=>'"'+(c.code||('n:'+c.name))+'"：'+c.rank+'位 '+c.name+' の事業・製品')).map(s=>'- '+s).join('\n');
   const first=data.companies.find(c=>c.rank===1);
   return `「${data.theme}の${data.metric_label}ランキング TOP${data.companies.length}」の縦のショート動画（約60秒）の台本と、投稿文を作ってください。
 1位は動画の中では伏せ、答えは概要欄とコメント欄で出します。
@@ -18171,7 +18191,8 @@ ${list}
 - "price:〇" は、材料の株価の動き（上がった・下がった・高値からどれだけ下か）だけを言う。株価が動いた理由は書かない。
 - "financial:〇" と "first" は、すべての数字を読まず、増収増益・減収減益などの今の状態と、目立つ点を言う。
 - "intro" は、テーマの説明・なぜ大事か・1位のヒントの順。
-- 1位（${first?first.name+'・'+first.code:''}）の社名・略称・コード・ブランド名・その会社だけの製品名を、どの場面の台本にも入れない。1位のヒントは、事業の特徴で言う。
+- 1位（${first?first.name+(first.code?'・'+first.code:''):''}）の社名・略称・コード・ブランド名・その会社だけの製品名を、どの場面の台本にも入れない。1位のヒントは、事業の特徴で言う。
+- "compare" は、株価のある会社だけをくらべる場面（株価が無い会社は出ない）。何社かは場面の一覧の数に合わせる。
 - 材料に無い数字を入れない。
 
 ## 画像のプロンプト（画像生成の AI に貼るもの）
@@ -18262,9 +18283,9 @@ function rkShrinkImage(file){
 function rkRenderSide(){
   rkPriceInfo();rkRenderVerdict();
   const about=rkJson('rk-about',{}),fin=rkJson('rk-fin',{}),ai=rkJson('rk-ai',{})||{};
-  const rows=rkRows().filter(r=>r.code);
+  const rows=rkRows().filter(r=>r.code||r.name);
   const av=document.getElementById('rk-about-view');
-  if(av)av.innerHTML=rows.filter(r=>about[r.code]).map(r=>'<div><b>'+r.rank+'位 '+esc(r.name||r.code)+'</b>：'+esc(about[r.code].about||'')+(about[r.code].strength?'／'+esc(about[r.code].strength):'')+'</div>').join('');
+  if(av)av.innerHTML=rows.filter(r=>about[rkKey(r)]).map(r=>{const a=about[rkKey(r)];return '<div><b>'+r.rank+'位 '+esc(r.name||r.code)+'</b>'+(rkPriceKind(r)?'':'<span style="color:#d97706;">（株価・決算なし）</span>')+'：'+esc(a.about||'')+(a.strength?'／'+esc(a.strength):'')+'</div>';}).join('');
   const ff=document.getElementById('rk-fin-files');
   if(ff)ff.innerHTML=rkFinTargets().map(r=>{const f=_rkFin[r.code];return '<div style="display:flex;gap:4px;align-items:center;font-size:11px;"><b style="flex:none;width:2.4em;">'+r.rank+'位</b><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">'+esc(r.name||r.code)+'：'+(f?esc(f.name):'<span style="color:#d97706;">未選択</span>')+'</span>'
     +'<label class="btn-sm" style="flex:none;cursor:pointer;">選ぶ<input type="file" accept=".pdf,application/pdf,.htm,.html,text/html,.txt" style="display:none;" onchange="rkPickFin(\''+esc(r.code)+'\',this)"></label>'+(f?'<button class="btn-sm" style="flex:none;" onclick="rkDelFin(\''+esc(r.code)+'\')">×</button>':'')+'</div>';}).join('')||'<div style="font-size:11px;color:var(--text-sub);">③ に3〜1位のコードが入ると、ここに出ます</div>';
@@ -18275,7 +18296,7 @@ function rkRenderSide(){
       +(f.rows||[]).map((x,i)=>'<div style="display:flex;gap:4px;align-items:center;">'+inp(i,'label',x.label,'7em')+inp(i,'value',x.value,'6em')+'<span>前年比</span>'+inp(i,'yoy',x.yoy_text||(x.yoy_pct==null?'':x.yoy_pct),'6em')+'</div>').join('')+'</div>';}).join('');
   const il=document.getElementById('rk-img-list');
   if(il){
-    const slots=[{slot:'top',label:'トップ（表紙・最後）'}].concat(rows.filter(r=>r.rank!==1).sort((a,b)=>b.rank-a.rank).map(r=>({slot:r.code,label:r.rank+'位 '+(r.name||r.code)})));
+    const slots=[{slot:'top',label:'トップ（表紙・最後）'}].concat(rows.filter(r=>r.rank!==1).sort((a,b)=>b.rank-a.rank).map(r=>({slot:rkKey(r),label:r.rank+'位 '+(r.name||r.code)})));
     const ip=ai.image_prompts||{};
     il.innerHTML=slots.map(s=>{const img=_rkImg[s.slot],p=ip[s.slot]||'',sl=esc(s.slot);
       return '<div style="display:flex;gap:6px;align-items:flex-start;font-size:11px;">'
