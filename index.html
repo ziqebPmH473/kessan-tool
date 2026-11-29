@@ -18246,7 +18246,7 @@ async function rkPickFin(code,input){
   const f=input.files&&input.files[0];if(!f)return;
   try{
     // 保存した HTML（8-K のページを Ctrl+S で保存したもの）は、文字に直して渡す（表は「｜」区切り）。印刷 → PDF だと全ページにならないため
-    const obj=/\.html?$/i.test(f.name)||/html/.test(f.type)?rkHtmlFile(f.name,await f.text()):(await readFilesAsBase64([f]))[0];
+    const obj=/\.html?$/i.test(f.name)||/html/.test(f.type)?rkHtmlFile(f.name,rkDecodeHtml(await f.arrayBuffer())):(await readFilesAsBase64([f]))[0];
     await rkSetFin(code,obj);
   }catch(e){alert('読み込めませんでした：'+(e.message||e));}
   rkRenderSide();
@@ -18263,6 +18263,15 @@ async function rkFinText(code,btn){
 }
 async function rkSetFin(code,obj){_rkFin[code]=obj;await KT_FILES.put('rk:fin:'+code,obj);rkTouch();}
 // HTML → 文字（functions/api/fetch-doc.js と同じ形。表は行ごとに「セル｜セル」）
+// HTML のバイト列 → 文字。meta の charset を見る。無ければ UTF-8 で読み、読めない字があれば windows-1252（SEC の古い HTML）
+function rkDecodeHtml(buf){
+  const head=new TextDecoder('latin1').decode(new Uint8Array(buf).slice(0,4096));
+  const m=head.match(/charset\s*=\s*["']?([\w-]+)/i);
+  if(m&&!/1252|8859-1|latin1|ascii/i.test(m[1])){try{return new TextDecoder(m[1]).decode(buf);}catch(e){}}
+  try{return new TextDecoder('utf-8',{fatal:true}).decode(buf);}catch(e){return cp1252(buf);}
+}
+// windows-1252（0x80〜0x9F の「€」「“」など）を自前の表で読む（TextDecoder の windows-1252 は環境によって latin1 と同じになる）
+function cp1252(buf){const T="\u20ac\u0081\u201a\u0192\u201e\u2026\u2020\u2021\u02c6\u2030\u0160\u2039\u0152\u008d\u017d\u008f\u0090\u2018\u2019\u201c\u201d\u2022\u2013\u2014\u02dc\u2122\u0161\u203a\u0153\u009d\u017e\u0178";let s="";const b=new Uint8Array(buf);for(let i=0;i<b.length;i++){const c=b[i];s+=c>=0x80&&c<0xa0?T[c-0x80]:String.fromCharCode(c);}return s;}
 function rkHtmlFile(name,html){
   const doc=new DOMParser().parseFromString(html,'text/html');
   doc.querySelectorAll('script,style,head,noscript').forEach(n=>n.remove());
@@ -18316,9 +18325,10 @@ ${lines}
 - 赤字転落・黒字転換・赤字拡大・赤字縮小は、yoy_text に書き、yoy_pct は null。
 - period_label は「2026年3月期 第2四半期（累計）」「2026年12月期 第3四半期（累計）」「2025年12月期（通期）」のように。四半期だけの数字（3か月）なら「（3か月）」。
 - doc_kind は資料の種類（「決算短信」「決算発表資料（8-K）」「決算発表資料」など）。
+- 資料が決算の発表でないとき（株主総会・自社株買いの報告など）や、項目・前年同期の数字が資料に載っていないときは、その value・yoy_pct を null にし、note に理由を短く書く（例「決算の資料ではない（株主総会の報告）」「営業利益は載っていない。前年同期ではなく前の四半期と比べている」）。
 
 ## 出力（JSON だけ）
-{"items":[{"code":"コード","period_label":"…","unit":"億円","doc_kind":"決算短信","rows":[{"label":"売上高","value":1234.5,"yoy_pct":5.2,"yoy_text":null}]}]}`;
+{"items":[{"code":"コード","period_label":"…","unit":"億円","doc_kind":"決算短信","note":"","rows":[{"label":"売上高","value":1234.5,"yoy_pct":5.2,"yoy_text":null}]}]}`;
 }
 // ZIP の中の名前（各社の資料に順位とコードを付ける）
 const rkFinZipName=r=>{const f=_rkFin[r.code];return f?(r.rank+'位_'+r.code+'_'+String(f.name||'決算資料').replace(/[\/:*?"<>|]/g,'')):'';};
@@ -18359,12 +18369,15 @@ function rkApplyFin(text){
   const norm=c=>String(c||'').trim().toUpperCase().replace(/\.T$/,'');
   for(const it of j.items){
     const code=norm(it.code);if(!code||!Array.isArray(it.rows))continue;
-    fin[code]={period_label:String(it.period_label||''),unit:String(it.unit||''),doc_kind:String(it.doc_kind||''),
+    fin[code]={period_label:String(it.period_label||''),unit:String(it.unit||''),doc_kind:String(it.doc_kind||''),note:String(it.note||it.error||''),
       rows:it.rows.slice(0,4).map(r=>({label:String(r.label||''),value:typeof r.value==='number'?r.value:(r.value==null||r.value===''?null:Number(r.value)),yoy_pct:typeof r.yoy_pct==='number'?r.yoy_pct:null,yoy_text:r.yoy_text||null}))};
     got.push(code);
   }
   rkSetJson('rk-fin',fin);rkTouch();
   const miss=rkFinTargets().filter(r=>!got.includes(r.code)).map(r=>r.rank+'位');
+  // 読めなかった項目の理由（資料が決算でない・載っていない）を知らせに出す
+  const why=rkFinTargets().filter(r=>fin[r.code]&&(fin[r.code].note||(fin[r.code].rows||[]).every(x=>x.value==null))).map(r=>r.rank+'位 '+(r.name||r.code)+'：'+(fin[r.code].note||'数字が読めませんでした（決算の資料か確かめてください）'));
+  if(why.length)miss.push('\n⚠ '+why.join('\n⚠ '));
   rkStatus(got.length+'社の決算の数字を入れました'+(miss.length?'（入らなかった：'+miss.join('・')+'）':'')+'。下の表で確かめてください',miss.length?'error':'ok');
   rkRenderSide();rkMount();
 }
@@ -18511,7 +18524,7 @@ function rkRenderSide(){
   const fv=document.getElementById('rk-fin-view');
   if(fv)fv.innerHTML=rkFinTargets().filter(r=>fin[r.code]).map(r=>{const f=fin[r.code],c=esc(r.code);
     const inp=(i,k,v,w)=>'<input type="text" value="'+esc(v==null?'':String(v))+'" style="width:'+w+';font-size:11px;padding:1px 3px;" onchange="rkFinEdit(\''+c+'\','+i+',\''+k+'\',this.value)">';
-    return '<div style="margin-top:4px;border-top:1px solid var(--border);padding-top:3px;"><b>'+r.rank+'位 '+esc(r.name||r.code)+'</b> '+inp(-1,'period_label',f.period_label,'14em')+' 単位'+inp(-1,'unit',f.unit,'4em')+' 資料'+inp(-1,'doc_kind',f.doc_kind,'8em')
+    return '<div style="margin-top:4px;border-top:1px solid var(--border);padding-top:3px;"><b>'+r.rank+'位 '+esc(r.name||r.code)+'</b> '+(f.note?'<div style="color:#d97706;">⚠ '+esc(f.note)+'</div>':'')+inp(-1,'period_label',f.period_label,'14em')+' 単位'+inp(-1,'unit',f.unit,'4em')+' 資料'+inp(-1,'doc_kind',f.doc_kind,'8em')
       +(f.rows||[]).map((x,i)=>'<div style="display:flex;gap:4px;align-items:center;">'+inp(i,'label',x.label,'7em')+inp(i,'value',x.value,'6em')+'<span>前年比</span>'+inp(i,'yoy',x.yoy_text||(x.yoy_pct==null?'':x.yoy_pct),'6em')+'</div>').join('')+'</div>';}).join('');
   // 画像（2〜5位とトップ）と決算資料（3〜1位で上場している会社）は、各社の行の下に
   const imgTools=(slot,label)=>{const img=_rkImg[slot],sl=esc(slot);

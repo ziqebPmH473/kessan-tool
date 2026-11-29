@@ -44,6 +44,9 @@ function htmlToText(html) {
   return s.split("\n").map((l) => l.replace(/[ \t\u00a0]+/g, " ").trim()).filter(Boolean).join("\n");
 }
 
+// windows-1252（0x80〜0x9F の「€」「“」など）を自前の表で読む（TextDecoder の windows-1252 は環境によって latin1 と同じになる）
+function cp1252(buf){const T="\u20ac\u0081\u201a\u0192\u201e\u2026\u2020\u2021\u02c6\u2030\u0160\u2039\u0152\u008d\u017d\u008f\u0090\u2018\u2019\u201c\u201d\u2022\u2013\u2014\u02dc\u2122\u0161\u203a\u0153\u009d\u017e\u0178";let s="";const b=new Uint8Array(buf);for(let i=0;i<b.length;i++){const c=b[i];s+=c>=0x80&&c<0xa0?T[c-0x80]:String.fromCharCode(c);}return s;}
+
 function b64(bytes) {
   let bin = "";
   for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
@@ -63,7 +66,12 @@ export async function onRequestGet(context) {
     if (buf.length > MAX) return json({ ok: false, reason: "資料が大きすぎます（8MB まで）" });
     const name = decodeURIComponent(target.pathname.split("/").pop() || target.hostname);
     if (type.includes("pdf") || /\.pdf$/i.test(target.pathname)) return json({ ok: true, name, mimeType: "application/pdf", size: buf.length, data: b64(buf) });
-    const text = htmlToText(new TextDecoder("utf-8").decode(buf));
+    // 文字コード：Content-Type → ページの meta → UTF-8（だめなら windows-1252。SEC の古い HTML で「€」が化けた）
+    const head = new TextDecoder("latin1").decode(buf.slice(0, 4096));
+    const cs = (type.match(/charset=([\w-]+)/) || head.match(/charset\s*=\s*["']?([\w-]+)/i) || [])[1];
+    let html;
+    try { html = cs && !/1252|8859-1|latin1|ascii/i.test(cs) ? new TextDecoder(cs).decode(buf) : new TextDecoder("utf-8", { fatal: true }).decode(buf); } catch { html = cp1252(buf); }
+    const text = htmlToText(html);
     if (text.length < 200) return json({ ok: false, reason: "中身の文字がほとんどありません（ログインが要るページか、PDF の URL を入れてください）" });
     const bytes = new TextEncoder().encode(`出典：${target.toString()}\n\n${text}`);
     return json({ ok: true, name: name.replace(/\.(htm|html)$/i, "") + ".txt", mimeType: "text/plain", size: bytes.length, data: b64(bytes), chars: text.length });
