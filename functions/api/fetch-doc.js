@@ -25,12 +25,23 @@ function decode(s) {
   });
 }
 
-/** HTML → 文字。表は行ごとに「セル｜セル」、段落・改行は改行に */
+/** HTML → 文字。表は行ごとに「項目｜数字｜数字」（マスの中の段落で改行しない。「$」「)」「%」が別のマスでも1つに）。隠れた部分（iXBRL の見出し）は外す */
 function htmlToText(html) {
-  let s = html.replace(/<(script|style|head)[\s\S]*?<\/\1>/gi, " ").replace(/<!--[\s\S]*?-->/g, " ");
-  s = s.replace(/<\/(td|th)>/gi, " ｜ ").replace(/<\/tr>/gi, "\n").replace(/<br\s*\/?>/gi, "\n").replace(/<\/(p|div|h[1-6]|li|table|section)>/gi, "\n");
+  let s = html.replace(/<(script|style|head|noscript)[\s\S]*?<\/\1>/gi, " ").replace(/<!--[\s\S]*?-->/g, " ").replace(/<ix:header[\s\S]*?<\/ix:header>/gi, " ");
+  s = s.replace(/<tr[\s>][\s\S]*?<\/tr>/gi, (tr) => {
+    const cells = [];
+    for (const m of tr.matchAll(/<t[dh][^>]*>([\s\S]*?)<\/t[dh]>/gi)) {
+      const v = decode(m[1].replace(/<[^>]+>/g, " ")).replace(/[\s\u00a0]+/g, " ").trim();
+      if (!v) continue;
+      if (/^[)%]+$/.test(v) && cells.length) { cells[cells.length - 1] += v; continue; }
+      if (cells.length && /^[$€¥￥]$/.test(cells[cells.length - 1])) { cells[cells.length - 1] += v; continue; }
+      cells.push(v);
+    }
+    return "\n" + cells.join(" ｜ ") + "\n";
+  });
+  s = s.replace(/<br\s*\/?>/gi, "\n").replace(/<\/(p|div|h[1-6]|li|table|section)>/gi, "\n");
   s = decode(s.replace(/<[^>]+>/g, " "));
-  return s.split("\n").map((l) => l.replace(/[ \t ]+/g, " ").replace(/(\s*｜\s*)+/g, " ｜ ").replace(/^\s*｜\s*|\s*｜\s*$/g, "").trim()).filter(Boolean).join("\n");
+  return s.split("\n").map((l) => l.replace(/[ \t\u00a0]+/g, " ").trim()).filter(Boolean).join("\n");
 }
 
 function b64(bytes) {

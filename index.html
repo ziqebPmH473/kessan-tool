@@ -1866,7 +1866,7 @@ body:not(.kt-yt) #yt-root>.sa-subtabs{position:static;}
               <button class="btn-sub" onclick="rkReadFin(this)" style="background:#4f46e5;color:#fff;" title="添付した3社分の決算資料から、まとめて1回で数字を読みます">✨ 決算の数字を読む</button>
               <details><summary style="font-size:11px;color:var(--text-sub);cursor:pointer;">手で作る（ChatGPT など。APIが混んでいるとき）</summary>
                 <div style="display:flex;flex-direction:column;gap:4px;margin-top:4px;">
-                  <button class="btn-prompt" onclick="rkCopyFinPrompt(this)" title="プロンプトをコピーします。決算資料の PDF は ChatGPT に添付してください">💬 ChatGPT用</button>
+                  <button class="btn-prompt" onclick="rkCopyFinPrompt(this)" title="プロンプトをコピーし、決算資料の ZIP を保存します。ChatGPT に ZIP を添付してプロンプトを貼ってください">💬 ChatGPT用</button>
                   <div class="input-row" style="align-items:center;justify-content:space-between;">
                     <label style="font-size:11px;color:#555;font-weight:bold;">決算の数字 貼付欄</label>
                     <button class="btn-sub" onclick="rkPasteTo('rk-fin-paste').then(()=>rkApplyFin(document.getElementById('rk-fin-paste').value))" style="padding:3px 10px;font-size:11px;flex:none;background:#e2e8f0;">📋 貼付</button>
@@ -18200,10 +18200,23 @@ async function rkSetFin(code,obj){_rkFin[code]=obj;await KT_FILES.put('rk:fin:'+
 // HTML → 文字（functions/api/fetch-doc.js と同じ形。表は行ごとに「セル｜セル」）
 function rkHtmlFile(name,html){
   const doc=new DOMParser().parseFromString(html,'text/html');
-  doc.querySelectorAll('script,style,head').forEach(n=>n.remove());
-  doc.querySelectorAll('td,th').forEach(n=>n.append(' ｜ '));
-  doc.querySelectorAll('tr,p,div,br,li,h1,h2,h3,h4,h5,h6,table').forEach(n=>n.append('\n'));
-  const text=String(doc.body?doc.body.textContent:'').split('\n').map(l=>l.replace(/[ \t\u00a0]+/g,' ').replace(/(\s*｜\s*)+/g,' ｜ ').replace(/^\s*｜\s*|\s*｜\s*$/g,'').trim()).filter(Boolean).join('\n');
+  doc.querySelectorAll('script,style,head,noscript').forEach(n=>n.remove());
+  [...doc.getElementsByTagName('ix:header')].forEach(n=>n.remove());
+  doc.querySelectorAll('[style]').forEach(n=>{if(/display\s*:\s*none/i.test(n.getAttribute('style')||''))n.remove();});
+  // 表：行ごとに「項目｜数字｜数字」。マスの中の段落で改行しない。SEC の表は「$」「1,234」「)」が別のマスなので1つにまとめる
+  doc.querySelectorAll('tr').forEach(tr=>{
+    const cells=[];
+    tr.querySelectorAll('td,th').forEach(td=>{
+      const v=String(td.textContent||'').replace(/[\s\u00a0]+/g,' ').trim();if(!v)return;
+      if(/^[)%]+$/.test(v)&&cells.length){cells[cells.length-1]+=v;return;}
+      if(/^[$€¥￥]$/.test(v)){cells.push(v);return;}
+      if(cells.length&&/^[$€¥￥]$/.test(cells[cells.length-1])){cells[cells.length-1]+=v;return;}
+      cells.push(v);
+    });
+    tr.replaceWith(doc.createTextNode('\n'+cells.join(' ｜ ')+'\n'));
+  });
+  doc.querySelectorAll('p,div,br,li,h1,h2,h3,h4,h5,h6,table').forEach(n=>n.append('\n'));
+  const text=String(doc.body?doc.body.textContent:'').split('\n').map(l=>l.replace(/[ \t\u00a0]+/g,' ').trim()).filter(Boolean).join('\n');
   const bytes=new TextEncoder().encode(text);let bin='';for(let i=0;i<bytes.length;i+=0x8000)bin+=String.fromCharCode(...bytes.subarray(i,i+0x8000));
   return {name:name.replace(/\.html?$/i,'')+'.txt',mimeType:'text/plain',size:bytes.length,data:btoa(bin)};
 }
@@ -18226,8 +18239,8 @@ async function rkFinUrl(code,btn,url){
 async function rkDelFin(code){delete _rkFin[code];try{await KT_FILES.del('rk:fin:'+code);}catch(e){}rkTouch();rkRenderSide();}
 function rkFinPrompt(manual){
   const t=rkFinTargets();
-  const lines=t.map(r=>'- '+r.rank+'位：'+(r.name||r.code)+'（'+r.code+'）'+(manual?'':'… 添付「'+((_rkFin[r.code]||{}).name||'')+'」')).join('\n');
-  return `添付の決算資料${manual?'（各社1つ。自分で添付してください）':''}から、各社の最新決算の数字を読み取ってください。資料に書かれた数字だけを使います。
+  const lines=t.map(r=>'- '+r.rank+'位：'+(r.name||r.code)+'（'+r.code+'）… '+(manual?'ZIP の中の':'添付')+'「'+(manual?rkFinZipName(r):((_rkFin[r.code]||{}).name||''))+'」').join('\n');
+  return `${manual?'添付の ZIP の中の':'添付の'}決算資料から、各社の最新決算の数字を読み取ってください。資料に書かれた数字だけを使います。
 
 ${lines}
 
@@ -18242,7 +18255,24 @@ ${lines}
 ## 出力（JSON だけ）
 {"items":[{"code":"コード","period_label":"…","unit":"億円","doc_kind":"決算短信","rows":[{"label":"売上高","value":1234.5,"yoy_pct":5.2,"yoy_text":null}]}]}`;
 }
-function rkCopyFinPrompt(btn){if(!rkFinTargets().length){alert('③ に3〜1位のコードが入っていません');return;}copyText(rkFinPrompt(true),btn);}
+// ZIP の中の名前（各社の資料に順位とコードを付ける）
+const rkFinZipName=r=>{const f=_rkFin[r.code];return f?(r.rank+'位_'+r.code+'_'+String(f.name||'決算資料').replace(/[\/:*?"<>|]/g,'')):'';};
+async function rkCopyFinPrompt(btn){
+  const t=rkFinTargets();
+  if(!t.length){alert('3〜1位のコードが入っていません');return;}
+  const miss=t.filter(r=>!_rkFin[r.code]);
+  if(miss.length){alert('決算資料がありません：'+miss.map(r=>r.rank+'位 '+(r.name||r.code)).join('・'));return;}
+  copyText(rkFinPrompt(true),btn);
+  // 添付する資料をまとめた ZIP を保存（ChatGPT に ZIP を添付してプロンプトを貼る）
+  try{
+    const zip=new JSZip();
+    for(const r of t){const f=_rkFin[r.code];zip.file(rkFinZipName(r),f.data,{base64:true});}
+    const blob=await zip.generateAsync({type:'blob'});
+    const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='ランキング_'+(rkV('rk-theme').trim()||'決算').replace(/[\/:*?"<>|]/g,'')+'_決算資料.zip';
+    document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),3000);
+    rkStatus('プロンプトをコピーし、決算資料の ZIP を保存しました。ChatGPT に ZIP を添付してプロンプトを貼ってください','ok');
+  }catch(e){rkStatus('ZIP を作れませんでした：'+(e.message||e),'error');}
+}
 async function rkReadFin(btn){
   const t=rkFinTargets();
   if(!t.length){alert('③ に3〜1位のコードが入っていません');return;}
