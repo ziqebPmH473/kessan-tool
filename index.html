@@ -1907,10 +1907,10 @@ body:not(.kt-yt) #yt-root>.sa-subtabs{position:static;}
               <div class="section-heading">ランキング動画</div>
               <div class="input-row" style="align-items:center;gap:4px;font-size:11px;" title="Gemini はサーバーで作ります（回数の上限あり）。VOICEVOX・AivisSpeech はこの PC で動くエンジンで作ります（えらび図鑑の管理ツールと同じ。エンジンが動いていれば上限なし）">
                 <span style="flex:none;font-weight:700;">声</span>
-                <select id="rk-voice-engine" style="flex:none;font-size:11px;" onchange="rkVoiceInit();rkChanged(true);rkMount()">
+                <select id="rk-voice-engine" style="flex:none;font-size:11px;" onchange="rkVoiceInit();rkDescRender(false);rkChanged(true);rkMount()">
                   <option value="gemini">Gemini</option><option value="voicevox">VOICEVOX</option><option value="aivis">AivisSpeech</option>
                 </select>
-                <select id="rk-voice-sel" style="flex:1;min-width:0;font-size:11px;display:none;" onchange="rkSet('rk-voice-speaker',this.value);rkSet('rk-voice-name',this.selectedOptions[0]?this.selectedOptions[0].textContent:'');rkChanged(true)"></select>
+                <select id="rk-voice-sel" style="flex:1;min-width:0;font-size:11px;display:none;" onchange="rkSet('rk-voice-speaker',this.value);rkSet('rk-voice-name',this.selectedOptions[0]?this.selectedOptions[0].textContent:'');rkDescRender(false);rkChanged(true)"></select>
                 <label style="flex:none;display:none;" id="rk-voice-speed-box">速さ<input type="number" id="rk-voice-speed" value="1.1" min="0.5" max="2" step="0.05" style="width:4em;font-size:11px;" oninput="rkChanged(true)"></label>
                 <input type="text" id="rk-voice-speaker" style="display:none;"><input type="text" id="rk-voice-name" style="display:none;">
               </div>
@@ -17958,6 +17958,7 @@ async function rkVoiceInit(){
   const def=id==='voicevox'?'14':'';   // VOICEVOX は冥鳴ひまり（えらび図鑑と同じ既定）
   sel.value=cur&&opts.some(o=>String(o.id)===cur)?cur:(opts.some(o=>String(o.id)===def)?def:String((opts[0]||{}).id||''));
   rkSet('rk-voice-speaker',sel.value);rkSet('rk-voice-name',sel.selectedOptions[0]?sel.selectedOptions[0].textContent:'');
+  rkDescRender(false);   // 概要欄の「音声：VOICEVOX:〇〇」を、使う声に合わせる（手で直した概要欄はそのまま）
   if(info)info.textContent=RK_ENGINES[id].name+' が動いています（'+url.replace('http://','')+'）。場面ごとに作ります';
 }
 async function rkTts(text){
