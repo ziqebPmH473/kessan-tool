@@ -1791,8 +1791,9 @@ body:not(.kt-yt) #yt-root>.sa-subtabs{position:static;}
             <div class="tool-section">
               <div class="section-heading">1. テーマ</div>
               <div class="input-row">
-                <input type="text" id="rk-theme" placeholder="テーマ（例：HBM）" style="flex:2;min-width:0;" oninput="rkChanged()" title="動画の題になります。1位の社名は入れないでください。テーマ出しの前に分野（例：半導体）を書いておくと、その分野で候補を出します">
+                <textarea id="rk-theme" rows="2" placeholder="テーマ（例：HBM）。改行すると動画のタイトルも改行します" style="flex:2;min-width:0;font-size:13px;resize:vertical;" oninput="rkChanged()" title="動画の題になります。改行で行を分けられます（例：半導体／前工程の製造装置）。1位の社名は入れないでください。テーマ出しの前に分野（例：半導体）を書いておくと、その分野で候補を出します"></textarea>
                 <input type="text" id="rk-metric" value="世界シェア" placeholder="比べるもの" style="flex:1;min-width:0;" oninput="rkChanged()">
+                <input type="text" id="rk-label" placeholder="TOP5" style="flex:none;width:6em;min-width:0;" oninput="rkChanged()" title="表紙の表記（空なら「TOP＋社数」）。例：ワースト5">
               </div>
               <div class="rk-tools" id="rk-top-tools" style="margin-left:0;"></div>
               <div class="input-row" style="margin-top:4px;">
@@ -17818,7 +17819,7 @@ async function evVizMount(force){
 // ============================================================
 // ============================================================
 // 🏆 ランキング：根拠のあるランキング（TOP5・1位は伏せる）の縦1分動画（部品は KessanViz.ranking）。設計 docs/design/2026-11-29_ランキング動画.md
-// 欄（PJ に保存）：rk-theme・rk-metric・rk-theme-report・rk-c{1..5}-code/name/val/note/cty/mkt・rk-src-name/year/def/url・rk-research・rk-yt-title・rk-desc・rk-comment
+// 欄（PJ に保存）：rk-theme（改行で動画のタイトルも改行）・rk-metric・rk-label（表紙の表記。空なら TOP＋社数）・rk-theme-report・rk-c{1..5}-code/name/val/note/cty/mkt・rk-src-name/year/def/url・rk-research・rk-yt-title・rk-desc・rk-comment
 // 裏の欄（JSON）：rk-prices {コード:{asof,days:[{date,close}]}}・rk-about {コード:{about,strength,urls}}・rk-fin {コード:{period_label,unit,doc_kind,rows}}
 //                 rk-ai（台本作成の答え）・rk-settings（部品の設定。台本・音声の長さ・字幕の時刻）
 // ファイル（KT_FILES・PJ ごと）：rk:img:top／rk:img:<コード>（画像 data URL）・rk:fin:<コード>（決算資料 {name,mimeType,size,data}）
@@ -17957,7 +17958,7 @@ const rkAudioStore={
 };
 // 決算の数字（rk-fin の1社分）→ 部品の形。出典は「2026年3月期 第2四半期 決算短信」（社名を入れない）
 function rkFinFor(f){
-  if(!f||!Array.isArray(f.rows)||!f.rows.length)return null;
+  if(!f||!Array.isArray(f.rows)||!f.rows.some(r=>typeof r.value==='number'))return null;   // 数字が1つも無い（資料が決算でないなど）ときは決算の場面を出さない
   const period=String(f.period_label||'').trim();
   return {period_label:period,unit:String(f.unit||'').trim(),items:f.rows.map(r=>({label:String(r.label||''),value:typeof r.value==='number'?r.value:null,yoy_pct:typeof r.yoy_pct==='number'?r.yoy_pct:null,yoy_text:r.yoy_text||null})),
     source:(period.replace(/（.*?）|\(.*?\)/g,'').trim()+' '+(String(f.doc_kind||'').trim()||'決算資料')).trim()};
@@ -17972,7 +17973,7 @@ function rkData(){
       note_url:r.note||null,note_title:null};
   });
   const asof=companies.map(c=>c.prices.length?c.prices[c.prices.length-1].date:'').filter(Boolean).sort().pop()||'';
-  return {theme:rkV('rk-theme').trim(),metric_label:rkV('rk-metric').trim()||'世界シェア',
+  return {theme:rkV('rk-theme').trim(),rank_label:rkV('rk-label').trim()||null,metric_label:rkV('rk-metric').trim()||'世界シェア',
     source:{name:rkV('rk-src-name').trim(),short:rkV('rk-src-short').trim()||null,year:rkV('rk-src-year').trim(),definition:rkV('rk-src-def').trim(),url:rkV('rk-src-url').trim()||null},
     top_image:_rkImg.top||null,price_asof:asof,companies};
 }
@@ -17992,7 +17993,7 @@ async function rkMount(){
   const noteUrl=dgNoteUrl();
   if(!settings.note_qr||settings.note_qr_url!==noteUrl){settings={...settings,note_qr:await dgQr(noteUrl),note_qr_url:noteUrl};rkSetJson('rk-settings',settings);}
   const props={data,settings,controlsEl:document.getElementById('rk-controls'),tts:rkTts,ttsPerScene:rkEngine()!=='gemini',audioStore:rkAudioStore,transcribe:evVizTranscribe,importBgm:evVizImportBgm,
-    fileName:'ランキング_'+(data.theme||'無題'),onChange:st=>{rkSetJson('rk-settings',st);rkTouch();}};
+    fileName:'ランキング_'+(rkThemeFlat()||'無題'),onChange:st=>{rkSetJson('rk-settings',st);rkTouch();}};
   if(_rkHandle)_rkHandle.update(props);else if(host)_rkHandle=KV.ranking.mount(host,props);
 }
 
@@ -18062,11 +18063,12 @@ const RK_JSON_SHAPE=`\`\`\`json
   "notes": "確かめきれなかった点・気になる点"
 }
 \`\`\``;
-const rkThemeLine=()=>{const t=rkV('rk-theme').trim(),m=rkV('rk-metric').trim()||'世界シェア';return t?t+'の'+m:'';};
+const rkThemeFlat=()=>rkV('rk-theme').replace(/\s*\n\s*/g,'').trim();   // 改行を外した1行（プロンプト・タグ・ファイル名に使う）
+const rkThemeLine=()=>{const t=rkThemeFlat(),m=rkV('rk-metric').trim()||'世界シェア';return t?t+'の'+m:'';};
 // テーマ出し：根拠が公開されているランキングのテーマ候補（テーマ欄に書いた分野で）
 function rkCopyThemeIdeas(btn){copyText(rkThemeIdeasPrompt(),btn);}
 function rkThemeIdeasPrompt(){
-  const field=rkV('rk-theme').trim();
+  const field=rkThemeFlat();
   return `投資家向けの縦のショート動画「〇〇の世界シェア TOP5」のような、企業ランキングのテーマの候補を、Web で調べて10個出してください。${field?'\n分野：'+field:''}
 
 ${RK_CHECK_RULE}
@@ -18179,7 +18181,7 @@ ${RK_SOURCE_RULE}
 ${RK_JSON_SHAPE}`;
 }
 function rkCopyResearch(btn){
-  if(!rkV('rk-theme').trim()){alert('① にテーマを入れてください');return;}
+  if(!rkThemeFlat()){alert('① にテーマを入れてください');return;}
   copyText(rkResearchPrompt(),btn);
 }
 // 答えの中の JSON（```json の囲みがあれば最後のもの。無ければ最初の { から最後の } まで）
@@ -18343,7 +18345,7 @@ async function rkCopyFinPrompt(btn){
     const zip=new JSZip();
     for(const r of t){const f=_rkFin[r.code];zip.file(rkFinZipName(r),f.data,{base64:true});}
     const blob=await zip.generateAsync({type:'blob'});
-    const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='ランキング_'+(rkV('rk-theme').trim()||'決算').replace(/[\/:*?"<>|]/g,'')+'_決算資料.zip';
+    const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='ランキング_'+(rkThemeFlat()||'決算').replace(/[\/:*?"<>|]/g,'')+'_決算資料.zip';
     document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),3000);
     rkStatus('プロンプトをコピーし、決算資料の ZIP を保存しました。ChatGPT に ZIP を添付してプロンプトを貼ってください','ok');
   }catch(e){rkStatus('ZIP を作れませんでした：'+(e.message||e),'error');}
@@ -18409,7 +18411,7 @@ async function rkScriptPrompt(){
   }).join('\n\n');
   const list=scenes.map(s=>'- "'+s.id+'"：'+KV.ranking.sceneTitle(s)+'（約'+SEC[s.kind]+'秒）').join('\n');
   const first=data.companies.find(c=>c.rank===1);
-  return `「${data.theme}の${data.metric_label}ランキング TOP${data.companies.length}」の縦のショート動画（約60秒）の台本と、投稿文を作ってください。
+  return `「${rkThemeFlat()}の${data.metric_label}ランキング ${rkV('rk-label').trim()||'TOP'+data.companies.length}」の縦のショート動画（約60秒）の台本と、投稿文を作ってください。
 1位は動画の中では伏せ、答えは概要欄とコメント欄で出します。
 
 ## 材料
@@ -18483,7 +18485,7 @@ function rkDescRender(force){
   const dataBlock='■ データ\n株価：'+(data.price_asof?jpDateRk(data.price_asof)+'時点の終値（6か月）':'')+(fins.length?'\n決算：\n'+fins.join('\n'):'');
   let fixed='';try{fixed=String(kgGet('dg-fixed')||DG_FIXED_DEF).trim();}catch(e){}
   const eng=rkEngine();if(eng!=='gemini'&&rkV('rk-voice-name'))fixed=[fixed,'音声：'+RK_ENGINES[eng].name+':'+rkV('rk-voice-name').replace(/（.*）$/,'')].filter(Boolean).join('\n');
-  const tags=['#'+data.theme,'#'+data.metric_label+'ランキング','#ランキング','#株式投資','#shorts'].concat(data.companies.map(c=>'#'+String(c.name).replace(/\s/g,''))).filter(t=>t.length>1);
+  const tags=['#'+rkThemeFlat(),'#'+data.metric_label+'ランキング','#ランキング','#株式投資','#shorts'].concat(data.companies.map(c=>'#'+String(c.name).replace(/\s/g,''))).filter(t=>t.length>1);
   const desc=[String(ai.description||'').trim(),noteBlock,srcBlock,dataBlock,fixed,[...new Set(tags)].join(' ')].filter(Boolean).join('\n\n');
   const comment=[String(ai.comment||'').trim(),noteBlock].filter(Boolean).join('\n\n');
   const put=(id,autoId,v)=>{const cur=rkV(id);if(force||!cur.trim()||cur===rkV(autoId)){rkSet(id,v);}rkSet(autoId,v);};
@@ -18533,7 +18535,7 @@ function rkRenderSide(){
       +'<label class="btn-sm" style="cursor:pointer;">🖼 取り込む<input type="file" accept="image/*" style="display:none;" onchange="rkPickImg(\''+sl+'\',this)"></label>'
       +(img?'<button class="btn-sm" onclick="rkDelImg(\''+sl+'\')" title="画像を外す">×</button>':'');};
   const tt=document.getElementById('rk-top-tools');
-  if(tt)tt.innerHTML=rkV('rk-theme').trim()?imgTools('top','トップ画像'):'';
+  if(tt)tt.innerHTML=rkThemeFlat()?imgTools('top','トップ画像'):'';
   for(let n=1;n<=5;n++){
     const el=document.getElementById('rk-c'+n+'-tools');if(!el)continue;
     const r=rkRow(n);
@@ -18553,7 +18555,7 @@ function rkRenderSide(){
 }
 // 画像のプロンプト：AI を使わず、テーマと調査の概要・強みを型に当てはめる（台本作成を待たない）
 function rkImgPrompt(slot){
-  const theme=rkV('rk-theme').trim(),metric=rkV('rk-metric').trim();
+  const theme=rkThemeFlat(),metric=rkV('rk-metric').trim();
   const rule='縦長（9:16）の写真風の画像。文字・数字・ロゴ・社名、実在の工場や製品とわかるものは入れない。';
   if(slot==='top')return rule+'「'+theme+(metric?'の'+metric:'')+'」がテーマの動画の表紙。'+theme+'に関わる製品・技術・製造の現場を、印象的なイメージで表す。';
   const a=rkJson('rk-about',{})[slot]||{};
