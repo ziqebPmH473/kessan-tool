@@ -5926,7 +5926,9 @@ function copyText(text,btn){
   if(!btn)return;
   // 文字を「コピーしました」に変えても、ボタンの幅は変えない（横に並ぶボタンの位置が動かないように）。入りきらなければ短く出す
   if(btn.dataset.orig==null){btn.dataset.orig=btn.textContent;btn.dataset.of=btn.style.flex;}
-  btn.style.setProperty('flex','0 0 '+btn.getBoundingClientRect().width+'px','important');   // 幅を今のまま固定（ほかのボタンの幅と位置も変わらない）
+  // 幅を今のまま固定（ほかのボタンの幅と位置も変わらない）。縦に並ぶ箱の中では flex が高さに効いてボタンが縦に伸びるので、固定しない
+  const pd=btn.parentElement?getComputedStyle(btn.parentElement):null;
+  if(!(pd&&pd.display.includes('flex')&&pd.flexDirection.startsWith('column')))btn.style.setProperty('flex','0 0 '+btn.getBoundingClientRect().width+'px','important');
   clearTimeout(btn._copyTimer);
   for(const t of ['✔ コピーしました！','✔ コピー','✔']){btn.textContent=t;if(btn.scrollWidth<=btn.clientWidth+1)break;}
   btn._copyTimer=setTimeout(()=>{btn.textContent=btn.dataset.orig;btn.style.removeProperty('flex');if(btn.dataset.of)btn.style.flex=btn.dataset.of;delete btn.dataset.orig;},2000);
