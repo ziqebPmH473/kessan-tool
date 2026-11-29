@@ -18074,7 +18074,13 @@ async function rkNoteAuto(force,btn){
   }finally{if(btn)btn.disabled=false;}
 }
 // その会社の記事（コード・社名で見つけたもの。新しい順）
-function rkNoteHits(list,r){const name=ktShortName(r.name||'');return (list||[]).filter(it=>ndupMatch(it,r.code,name)).sort((a,b)=>String(b.publishAt||'').localeCompare(String(a.publishAt||'')));}
+// その銘柄の記事＝タイトルの（）の中のコード・ティッカーが一致するものだけ（例「【アドバンテスト（6857）】…」）。
+// タグや社名だけで当たった記事は、同じ銘柄だけの記事とは限らないので入れない（すみぽん 2026-11-30）
+function rkNoteHits(list,r){
+  const code=String(r.code||'').trim().toUpperCase();if(!code)return [];
+  return (list||[]).filter(it=>{const m=String(it.title||'').match(/[（(]([^（）()]+)[）)]/g)||[];return m.some(x=>x.slice(1,-1).trim().toUpperCase()===code);})
+    .sort((a,b)=>String(b.publishAt||'').localeCompare(String(a.publishAt||'')));
+}
 // 各社のプルダウン：（記事なし）＋ ⭐その会社の記事 ＋ ほかの有料記事（新しい順）。株価分析の「あわせて読みたい」と同じ見せ方
 function rkRenderNotes(){
   const el=document.getElementById('rk-note-view');if(!el)return;
