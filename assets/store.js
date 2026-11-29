@@ -26,7 +26,7 @@
   // localStorage：送れていない行を PJ ごとに残す（タブを閉じても消えない。次にその PJ を開いたときに送る）／PJ の最後にサーバーと合った中身（つながらないときの起動に使う）
   const PEND_PREFIX = 'kt-pend:';
   const DOC_PREFIX = 'kt-doc:';
-  const TABS = ['earnings', 'stock', 'price', 'yt', 'digest'];   // digest＝決算まとめ（複数の決算 PJ の分析動画を1本に）
+  const TABS = ['earnings', 'stock', 'price', 'yt', 'digest', 'ranking'];   // digest＝決算まとめ（複数の決算 PJ の分析動画を1本に）、ranking＝ランキング動画
   const EXTRA = { earnings: 'earnFetched', stock: 'fetched', price: 'priceFetched' };
   const PUSH_DELAY = 900;
   const OPEN_LAST_ON_NEW_TAB = false;    // 新しいタブは空で始める（続きは PJ の一覧から選ぶ）。true にすると「最後に開いた PJ」を開く
