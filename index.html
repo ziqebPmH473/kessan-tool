@@ -1830,7 +1830,7 @@ body:not(.kt-yt) #yt-root>.sa-subtabs{position:static;}
                 <span>比べ方</span><input type="text" id="rk-src-def" placeholder="例：売上高ベース" oninput="rkChanged()">
                 <span>URL</span><input type="text" id="rk-src-url" placeholder="出典の URL（概要欄に入れます）" oninput="rkChanged()">
               </div>
-              <div style="font-size:12px;font-weight:bold;color:var(--text-sub);margin-top:6px;border-bottom:1px solid #ccc;padding-bottom:2px;" title="社名は株探から取ります。日本・米国以外の上場は Yahoo Finance から株価を取ります。非上場は株価・決算を出しません。各社の下に、画像（💬 プロンプト・🖼 取り込む）と、3〜1位の決算資料（🔍 IR・📎 添付）が出ます">▼ 5社（各社の下に 画像・決算資料）</div>
+              <div style="font-size:12px;font-weight:bold;color:var(--text-sub);margin-top:6px;border-bottom:1px solid #ccc;padding-bottom:2px;" title="社名は株探から取ります。日本・米国以外の上場は Yahoo Finance から株価を取ります。非上場は株価・決算を出しません。各社の下に、画像（💬 プロンプト・🖼 取り込む）と、3〜1位の決算資料（🔍 IR・🔗 URL・📎 添付）が出ます。画像と資料は欄にドラッグ＆ドロップでも入ります">▼ 5社（各社の下に 画像・決算資料）</div>
               <div id="rk-rows" style="display:flex;flex-direction:column;gap:3px;">
                 <div class="rk-row"><b>1位</b><input type="text" id="rk-c1-code" placeholder="コード" oninput="rkChanged()"><input type="text" id="rk-c1-name" placeholder="社名" oninput="rkChanged()"><input type="text" id="rk-c1-val" placeholder="数値" oninput="rkChanged()"><input type="text" id="rk-c1-cty" placeholder="国" oninput="rkChanged()"><input type="text" id="rk-c1-mkt" placeholder="市場" oninput="rkChanged()"></div>
                 <div class="rk-tools" id="rk-c1-tools"></div>
@@ -1848,16 +1848,13 @@ body:not(.kt-yt) #yt-root>.sa-subtabs{position:static;}
                 <button class="btn-sub" onclick="rkNoteAuto(true,this)" style="flex:none;background:#0891b2;color:#fff;" title="note の有料記事から、各社の株価分析記事を探して入れ直します">📝 note 記事</button>
                 <span id="rk-price-info" style="flex:1;min-width:0;font-size:11px;color:var(--text-sub);"></span>
               </div>
-              <div id="rk-note-view" style="font-size:11px;color:var(--text-sub);"></div>
-              <details style="font-size:11px;"><summary style="color:var(--text-sub);cursor:pointer;" title="自動で入らなかったとき・別の記事にしたいときだけ。動画では2〜5位だけ案内し、1位の記事は概要欄・コメントだけに出します">note の記事 URL を直す</summary>
-                <div style="display:grid;grid-template-columns:auto 1fr;gap:3px 6px;align-items:center;margin-top:4px;">
-                  <span>1位</span><input type="text" id="rk-c1-note" placeholder="https://note.com/…" oninput="rkChanged()">
-                  <span>2位</span><input type="text" id="rk-c2-note" placeholder="https://note.com/…" oninput="rkChanged()">
-                  <span>3位</span><input type="text" id="rk-c3-note" placeholder="https://note.com/…" oninput="rkChanged()">
-                  <span>4位</span><input type="text" id="rk-c4-note" placeholder="https://note.com/…" oninput="rkChanged()">
-                  <span>5位</span><input type="text" id="rk-c5-note" placeholder="https://note.com/…" oninput="rkChanged()">
-                </div>
-              </details>
+              <div style="font-size:12px;font-weight:bold;color:var(--text-sub);margin-top:6px;border-bottom:1px solid #ccc;padding-bottom:2px;" title="note の有料記事から選びます。⭐ はその会社の記事（コード・社名で見つけたもの）。動画の note の案内（QR）と、概要欄・コメントに入ります">▼ note の記事（⭐＝その会社の記事）</div>
+              <div id="rk-note-view" style="display:flex;flex-direction:column;gap:3px;font-size:11px;"></div>
+              <input type="text" id="rk-c1-note" style="display:none;">
+              <input type="text" id="rk-c2-note" style="display:none;">
+              <input type="text" id="rk-c3-note" style="display:none;">
+              <input type="text" id="rk-c4-note" style="display:none;">
+              <input type="text" id="rk-c5-note" style="display:none;">
               <details style="font-size:11px;"><summary style="color:var(--text-sub);cursor:pointer;">各社の概要と強み</summary><div id="rk-about-view" style="margin-top:4px;"></div></details>
             </div>
           </div>
@@ -17860,8 +17857,24 @@ function rkTab(t){
   document.querySelectorAll('#mode-ranking .sa-subtab[data-rtab]').forEach(b=>b.classList.toggle('active',b.dataset.rtab===t));
   tabs.forEach(k=>{const el=document.getElementById('rk-pane-'+k);if(el)el.style.display=k===t?'flex':'none';});
 }
+// 画像・決算資料をドラッグ＆ドロップで（各社の行の下の欄と、トップ画像の欄）
+function rkDropInit(){
+  const root=document.getElementById('mode-ranking');if(!root||root._rkDrop)return;root._rkDrop=true;
+  const zone=e=>e.target&&e.target.closest?e.target.closest('.rk-tools'):null;
+  root.addEventListener('dragover',e=>{const z=zone(e);if(!z)return;e.preventDefault();z.style.outline='2px dashed #0891b2';});
+  root.addEventListener('dragleave',e=>{const z=zone(e);if(z)z.style.outline='';});
+  root.addEventListener('drop',async e=>{
+    const z=zone(e);if(!z)return;e.preventDefault();z.style.outline='';
+    const f=e.dataTransfer&&e.dataTransfer.files&&e.dataTransfer.files[0];if(!f)return;
+    if(z.id==='rk-top-tools'){if(/^image\//.test(f.type))await rkPickImg('top',{files:[f]});return;}
+    const n=parseInt((z.id.match(/^rk-c(\d)-tools$/)||[])[1],10);const r=rkRow(n);if(!r)return;
+    if(/^image\//.test(f.type))await rkPickImg(rkKey(r),{files:[f]});
+    else if(n<=3&&rkPriceKind(r))await rkPickFin(r.code,{files:[f]});
+    else alert('この欄に入れられるのは画像だけです');
+  });
+}
 // タブを開いたとき・PJ を開いたあと
-function rkShow(){rkTab(ktTabGet('kt-rk-tab')||'research');rkRenderSide();rkLoadMedia().then(()=>{rkRenderSide();rkMount();});}
+function rkShow(){rkDropInit();rkTab(ktTabGet('kt-rk-tab')||'research');rkRenderSide();rkLoadMedia().then(()=>{rkRenderSide();rkMount();});}
 function rkAfterOpen(json){
   if(_rkHandle){try{_rkHandle.unmount();}catch(e){}_rkHandle=null;}
   const host=document.getElementById('rk-mount');if(host)host.innerHTML='';
@@ -18052,20 +18065,33 @@ async function rkNoteAuto(force,btn){
   if(btn)btn.disabled=true;
   try{
     let list;try{list=await ndupLoad(!!force);}catch(e){if(el)el.textContent='note の記事を調べられませんでした（'+(e.message||e)+'）';return;}
-    const lines=[];
     for(const r of rkRows().filter(x=>x.code||x.name)){
-      const name=ktShortName(r.name||'');
-      const hits=list.filter(it=>ndupMatch(it,r.code,name)).sort((a,b)=>String(b.publishAt||'').localeCompare(String(a.publishAt||'')));
+      const hits=rkNoteHits(list,r);
       const cur=rkV('rk-c'+r.rank+'-note').trim();
       if(hits.length&&(force||!cur))rkSet('rk-c'+r.rank+'-note',hits[0].url);
-      const now=rkV('rk-c'+r.rank+'-note').trim();
-      const hit=hits.find(it=>it.url===now);
-      if(hit)_rkNoteTitles[now]=hit.title||'';
-      lines.push(r.rank+'位 '+(r.name||r.code)+'：'+(now?(_rkNoteTitles[now]||now):'記事なし'));
     }
-    if(el)el.textContent='note：'+lines.join('／');
-    rkTouch();rkChanged();
+    rkTouch();rkRenderNotes();rkChanged();
   }finally{if(btn)btn.disabled=false;}
+}
+// その会社の記事（コード・社名で見つけたもの。新しい順）
+function rkNoteHits(list,r){const name=ktShortName(r.name||'');return (list||[]).filter(it=>ndupMatch(it,r.code,name)).sort((a,b)=>String(b.publishAt||'').localeCompare(String(a.publishAt||'')));}
+// 各社のプルダウン：（記事なし）＋ ⭐その会社の記事 ＋ ほかの有料記事（新しい順）。株価分析の「あわせて読みたい」と同じ見せ方
+function rkRenderNotes(){
+  const el=document.getElementById('rk-note-view');if(!el)return;
+  const list=Array.isArray(_ndupList)?_ndupList:[];
+  const rows=rkRows().filter(r=>r.code||r.name);
+  if(!rows.length){el.innerHTML='';return;}
+  const byDate=list.slice().sort((a,b)=>String(b.publishAt||'').localeCompare(String(a.publishAt||'')));
+  const opt=(it,star)=>'<option value="'+esc(it.url)+'">'+esc((star?'⭐ ':'　 ')+String(it.publishAt||'').slice(0,10)+'  '+(it.title||''))+'</option>';
+  el.innerHTML=rows.map(r=>{
+    const hits=rkNoteHits(list,r),hitSet=new Set(hits.map(it=>it.url));
+    const cur=rkV('rk-c'+r.rank+'-note').trim();
+    const extra=cur&&!list.some(it=>it.url===cur)?'<option value="'+esc(cur)+'">'+esc(cur)+'</option>':'';
+    return '<div style="display:flex;gap:4px;align-items:center;"><b style="flex:none;width:2.4em;">'+r.rank+'位</b>'
+      +'<select style="flex:1;min-width:0;font-size:11px;" onchange="rkSet(\'rk-c'+r.rank+'-note\',this.value);rkChanged()">'
+      +'<option value="">（記事なし）</option>'+extra+hits.map(it=>opt(it,true)).join('')+byDate.filter(it=>!hitSet.has(it.url)).map(it=>opt(it,false)).join('')+'</select></div>';
+  }).join('');
+  rows.forEach((r,i)=>{const sel=el.querySelectorAll('select')[i];if(sel)sel.value=rkV('rk-c'+r.rank+'-note').trim();});
 }
 // 「📋 貼り付け」：クリップボードの文を欄へ（AI ブリッジは、作成・修正の返答をこのボタンで入れる）
 async function rkPasteTo(id){
@@ -18368,7 +18394,8 @@ function rkShrinkImage(file){
 
 // ---- 左の欄の描き直し（根拠の概要・決算資料・決算の表・画像の枠・株価の取得状況） ----
 function rkRenderSide(){
-  rkPriceInfo();rkRenderVerdict();rkRenderThemeCands();
+  rkPriceInfo();rkRenderVerdict();rkRenderThemeCands();rkRenderNotes();
+  if(!Array.isArray(_ndupList)&&rkRows().some(r=>r.code||r.name))ndupLoad(false).then(()=>rkRenderNotes()).catch(()=>{});
   const about=rkJson('rk-about',{}),fin=rkJson('rk-fin',{}),ai=rkJson('rk-ai',{})||{};
   const rows=rkRows().filter(r=>r.code||r.name);
   const av=document.getElementById('rk-about-view');
@@ -18407,8 +18434,10 @@ function rkImgPrompt(slot){
   const rule='縦長（9:16）の写真風の画像。文字・数字・ロゴ・社名、実在の工場や製品とわかるものは入れない。';
   if(slot==='top')return rule+'「'+theme+(metric?'の'+metric:'')+'」がテーマの動画の表紙。'+theme+'に関わる製品・技術・製造の現場を、印象的なイメージで表す。';
   const a=rkJson('rk-about',{})[slot]||{};
+  const r=rkRows().find(x=>rkKey(x)===slot)||{};
+  const who=(r.name||'')+(r.code?'（'+r.code+'）':'');
   const what=[a.about,a.strength].filter(Boolean).join('。');
-  return rule+(what?'次の会社の事業を、イメージで表す：'+what+'。':theme+'に関わる製品・技術のイメージ。');
+  return rule+'「'+who+'」の事業・製品・技術を、イメージで表す（社名から、その会社らしい製品や現場を選ぶ）。'+(what?'参考：'+what+'。':'');
 }
 // 🧩 決算まとめ：作成済みの決算 PJ の分析動画を選んで並べ、冒頭と最後を付けて 1 本に（部品は KessanViz.digest）
 // 欄（PJ に保存）：dg-date（日付）・dg-title（一覧の名前）・dg-ids（選んだ決算 PJ の id。並び順。JSON）・dg-settings（部品の設定 JSON）・dg-note-url・dg-desc（概要欄）・dg-yt-title
