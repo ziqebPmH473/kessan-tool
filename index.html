@@ -1897,6 +1897,16 @@ body:not(.kt-yt) #yt-root>.sa-subtabs{position:static;}
           <div id="rk-pane-video" style="display:none;flex-direction:column;gap:6px;">
             <div class="tool-section">
               <div class="section-heading">ランキング動画</div>
+              <div class="input-row" style="align-items:center;gap:4px;font-size:11px;" title="Gemini はサーバーで作ります（回数の上限あり）。VOICEVOX・AivisSpeech はこの PC で動くエンジンで作ります（えらび図鑑の管理ツールと同じ。エンジンが動いていれば上限なし）">
+                <span style="flex:none;font-weight:700;">声</span>
+                <select id="rk-voice-engine" style="flex:none;font-size:11px;" onchange="rkVoiceInit();rkChanged(true);rkMount()">
+                  <option value="gemini">Gemini</option><option value="voicevox">VOICEVOX</option><option value="aivis">AivisSpeech</option>
+                </select>
+                <select id="rk-voice-sel" style="flex:1;min-width:0;font-size:11px;display:none;" onchange="rkSet('rk-voice-speaker',this.value);rkSet('rk-voice-name',this.selectedOptions[0]?this.selectedOptions[0].textContent:'');rkChanged(true)"></select>
+                <label style="flex:none;display:none;" id="rk-voice-speed-box">速さ<input type="number" id="rk-voice-speed" value="1.1" min="0.5" max="2" step="0.05" style="width:4em;font-size:11px;" oninput="rkChanged(true)"></label>
+                <input type="text" id="rk-voice-speaker" style="display:none;"><input type="text" id="rk-voice-name" style="display:none;">
+              </div>
+              <div id="rk-voice-info" style="font-size:11px;color:var(--text-sub);"></div>
               <div id="rk-controls"></div>
             </div>
           </div>
@@ -17874,7 +17884,7 @@ function rkDropInit(){
   });
 }
 // タブを開いたとき・PJ を開いたあと
-function rkShow(){rkDropInit();rkTab(ktTabGet('kt-rk-tab')||'research');rkRenderSide();rkLoadMedia().then(()=>{rkRenderSide();rkMount();});}
+function rkShow(){rkDropInit();rkVoiceInit();rkTab(ktTabGet('kt-rk-tab')||'research');rkRenderSide();rkLoadMedia().then(()=>{rkRenderSide();rkMount();});}
 function rkAfterOpen(json){
   if(_rkHandle){try{_rkHandle.unmount();}catch(e){}_rkHandle=null;}
   const host=document.getElementById('rk-mount');if(host)host.innerHTML='';
@@ -17895,6 +17905,51 @@ async function rkLoadMedia(force){
   _rkImg=img;_rkFin=fin;
 }
 async function ktReloadRanking(){await rkLoadMedia(true);rkRenderSide();rkMount();}
+// この PC の音声エンジン。えらび図鑑の管理ツール（affiri-console の assets/video-audio.js）と同じ番号・呼び方。
+// 自動起動のエンジン（50032／10102。どこのサイトからでも受ける設定）→ アプリ（50021／10101）の順に探す
+const RK_ENGINES={
+  voicevox:{name:'VOICEVOX',urls:['http://127.0.0.1:50032','http://127.0.0.1:50021'],url:''},
+  aivis:{name:'AivisSpeech',urls:['http://127.0.0.1:10102','http://127.0.0.1:10101'],url:''},
+};
+const rkEngine=()=>rkV('rk-voice-engine')||'gemini';
+async function rkEngineUrl(id){
+  const e=RK_ENGINES[id];if(!e)return '';
+  if(e.url)return e.url;
+  for(const u of e.urls){try{const r=await fetch(u+'/version',{cache:'no-store'});if(r.ok){e.url=u;return u;}}catch(err){}}
+  return '';
+}
+// 声を選んだとき・タブを開いたとき：エンジンが動いているか確かめ、声の一覧を出す
+async function rkVoiceInit(){
+  const id=rkEngine(),sel=document.getElementById('rk-voice-sel'),info=document.getElementById('rk-voice-info'),sp=document.getElementById('rk-voice-speed-box');
+  if(!sel)return;
+  const local=id!=='gemini';
+  sel.style.display=local?'':'none';if(sp)sp.style.display=local?'':'none';
+  if(!local){if(info)info.textContent='Gemini の声（⚙ 設定の声・モデル）。読み上げは最大2回';return;}
+  const url=await rkEngineUrl(id);
+  if(!url){if(info)info.textContent=RK_ENGINES[id].name+' が動いていません（えらび図鑑の管理ツールと同じく、この PC でエンジンを起動してください）';sel.innerHTML='';return;}
+  let list=[];try{const r=await fetch(url+'/speakers');list=r.ok?await r.json():[];}catch(e){}
+  const opts=[];(list||[]).forEach(s=>(s.styles||[]).forEach(st=>opts.push({id:st.id,name:s.name+((s.styles||[]).length>1?'（'+st.name+'）':'')})));
+  const cur=rkV('rk-voice-speaker');
+  sel.innerHTML=opts.map(o=>'<option value="'+o.id+'">'+esc(o.name)+'</option>').join('');
+  const def=id==='voicevox'?'14':'';   // VOICEVOX は冥鳴ひまり（えらび図鑑と同じ既定）
+  sel.value=cur&&opts.some(o=>String(o.id)===cur)?cur:(opts.some(o=>String(o.id)===def)?def:String((opts[0]||{}).id||''));
+  rkSet('rk-voice-speaker',sel.value);rkSet('rk-voice-name',sel.selectedOptions[0]?sel.selectedOptions[0].textContent:'');
+  if(info)info.textContent=RK_ENGINES[id].name+' が動いています（'+url.replace('http://','')+'）。場面ごとに作ります';
+}
+async function rkTts(text){
+  const id=rkEngine();
+  if(id==='gemini')return dgTts(text);
+  const url=await rkEngineUrl(id);
+  if(!url)throw new Error(RK_ENGINES[id].name+' が動いていません');
+  const speaker=rkV('rk-voice-speaker')||'14';
+  const q=await fetch(url+'/audio_query?text='+encodeURIComponent(text)+'&speaker='+speaker,{method:'POST'});
+  if(!q.ok)throw new Error(RK_ENGINES[id].name+' が '+q.status+' を返しました（audio_query）');
+  const query=await q.json();
+  query.speedScale=Number(rkV('rk-voice-speed'))||1;
+  const r=await fetch(url+'/synthesis?speaker='+speaker,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(query)});
+  if(!r.ok)throw new Error(RK_ENGINES[id].name+' が '+r.status+' を返しました（synthesis）');
+  return {blob:new Blob([await r.arrayBuffer()],{type:'audio/wav'}),seconds:null};
+}
 const rkAudioStore={
   get:async k=>{try{return k==='bgm'?await KT_YN.get('bgm:viz'):await KT_TTS.get('rk:'+k);}catch(e){return null;}},
   put:async(k,rec)=>{if(k==='bgm')await KT_YN.put('bgm:viz',rec);else await KT_TTS.put('rk:'+k,rec);},
@@ -17936,7 +17991,7 @@ async function rkMount(){
   // note の案内の QR（共通設定の note のトップ URL。変わったら作り直す）
   const noteUrl=dgNoteUrl();
   if(!settings.note_qr||settings.note_qr_url!==noteUrl){settings={...settings,note_qr:await dgQr(noteUrl),note_qr_url:noteUrl};rkSetJson('rk-settings',settings);}
-  const props={data,settings,controlsEl:document.getElementById('rk-controls'),tts:dgTts,audioStore:rkAudioStore,transcribe:evVizTranscribe,importBgm:evVizImportBgm,
+  const props={data,settings,controlsEl:document.getElementById('rk-controls'),tts:rkTts,ttsPerScene:rkEngine()!=='gemini',audioStore:rkAudioStore,transcribe:evVizTranscribe,importBgm:evVizImportBgm,
     fileName:'ランキング_'+(data.theme||'無題'),onChange:st=>{rkSetJson('rk-settings',st);rkTouch();}};
   if(_rkHandle)_rkHandle.update(props);else if(host)_rkHandle=KV.ranking.mount(host,props);
 }
@@ -18404,6 +18459,7 @@ function rkDescRender(force){
   const fins=[...data.companies].sort((a,b)=>b.rank-a.rank).filter(c=>c.financial).map(c=>c.rank+'位 '+c.name+'：'+c.financial.period_label+' '+(c.financial.source.split(' ').pop()||''));
   const dataBlock='■ データ\n株価：'+(data.price_asof?jpDateRk(data.price_asof)+'時点の終値（6か月）':'')+(fins.length?'\n決算：\n'+fins.join('\n'):'');
   let fixed='';try{fixed=String(kgGet('dg-fixed')||DG_FIXED_DEF).trim();}catch(e){}
+  const eng=rkEngine();if(eng!=='gemini'&&rkV('rk-voice-name'))fixed=[fixed,'音声：'+RK_ENGINES[eng].name+':'+rkV('rk-voice-name').replace(/（.*）$/,'')].filter(Boolean).join('\n');
   const tags=['#'+data.theme,'#'+data.metric_label+'ランキング','#ランキング','#株式投資','#shorts'].concat(data.companies.map(c=>'#'+String(c.name).replace(/\s/g,''))).filter(t=>t.length>1);
   const desc=[String(ai.description||'').trim(),noteBlock,srcBlock,dataBlock,fixed,[...new Set(tags)].join(' ')].filter(Boolean).join('\n\n');
   const comment=[String(ai.comment||'').trim(),noteBlock].filter(Boolean).join('\n\n');
