@@ -17814,7 +17814,7 @@ async function evVizMount(force){
 // ファイル（KT_FILES・PJ ごと）：rk:img:top／rk:img:<コード>（画像 data URL）・rk:fin:<コード>（決算資料 {name,mimeType,size,data}）
 // 読み上げ（KT_TTS）：rk:nar:<場面 id>。BGM は分析動画と共通の bgm:viz
 // ============================================================
-let _rkHandle=null,_rkImg={},_rkFin={},_rkMediaKey='',_rkMountTimer=null;
+let _rkHandle=null,_rkImg={},_rkFin={},_rkMediaKey='',_rkMountTimer=null,_rkQr={};
 const rkV=id=>String((document.getElementById(id)||{}).value||'');
 function rkSet(id,v){const el=document.getElementById(id);if(el)el.value=v==null?'':v;}
 function rkJson(id,def){try{const v=JSON.parse(rkV(id)||'null');return v==null?def:v;}catch(e){return def;}}
@@ -17930,6 +17930,8 @@ async function rkMount(){
   if(!ready){if(_rkHandle){try{_rkHandle.unmount();}catch(e){}_rkHandle=null;}return;}
   let KV;try{KV=await evVizLoad();}catch(e){rkStatus(e.message,'error');return;}
   if(!KV.ranking){rkStatus('描画の部品が古いままです。画面を読み込み直してください','error');return;}
+  // note の案内の QR は記事ごと（2社なら2つ。すみぽん 2026-11-30）。URL ごとに1回だけ作る
+  for(const c of data.companies){if(!c.note_url)continue;if(!_rkQr[c.note_url])_rkQr[c.note_url]=await dgQr(c.note_url);c.note_qr=_rkQr[c.note_url]||null;}
   let settings=KV.ranking.ensureSettings(rkJson('rk-settings',null));
   // note の案内の QR（共通設定の note のトップ URL。変わったら作り直す）
   const noteUrl=dgNoteUrl();
