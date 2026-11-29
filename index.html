@@ -1785,12 +1785,39 @@ body:not(.kt-yt) #yt-root>.sa-subtabs{position:static;}
           </div>
           <div id="rk-pane-data" style="display:flex;flex-direction:column;gap:6px;">
             <div class="tool-section">
-              <div class="section-heading">① テーマと5社</div>
+              <div class="section-heading">① テーマ</div>
               <div style="display:flex;gap:6px;">
-                <input type="text" id="rk-theme" placeholder="テーマ（例：シリコンウエハ）" style="flex:2;min-width:0;" oninput="rkChanged()" title="動画の題になります。1位の社名は入れないでください">
+                <input type="text" id="rk-theme" placeholder="テーマ（例：HBM）" style="flex:2;min-width:0;" oninput="rkChanged()" title="動画の題になります。1位の社名は入れないでください">
                 <input type="text" id="rk-metric" value="世界シェア" placeholder="比べるもの（例：世界シェア）" style="flex:1;min-width:0;" oninput="rkChanged()">
               </div>
-              <div style="font-size:11px;color:var(--text-sub);" title="順位は、③で貼った調査結果の順に並べ直します。最初は分かる範囲の順で入れてください">証券コード（米国株はティッカー）。順位は③の調査結果で並べ直します</div>
+              <div style="font-size:11px;color:var(--text-sub);" title="テーマ出し：根拠が公開されているランキングのテーマ候補を出してもらいます（テーマ欄に分野を書いておくと、その分野で）。テーマFC：決めたテーマの根拠が、はっきり公開されているかを OK／NG で確かめます">外の AI（Web 検索あり）でテーマを決め、根拠を確かめます</div>
+              <div style="display:flex;gap:6px;">
+                <button class="btn-sm" onclick="rkCopyThemeIdeas(this)" style="flex:1;background:#475569;color:#fff;">💬 テーマ出し</button>
+                <button class="btn-sm" onclick="rkCopyThemeFc(this)" style="flex:1;background:#475569;color:#fff;">💬 テーマFC</button>
+              </div>
+            </div>
+            <div class="tool-section">
+              <div class="section-heading">② 根拠と5社（調査・FC）</div>
+              <div style="font-size:11px;color:var(--text-sub);" title="プロンプトを ChatGPT などの外の AI（Web 検索あり）に貼り、答えを下に貼ります。FC は、答えの数字と出典を別の会話で確かめるためのものです">外の AI で調べた答えと、FC（確かめ）の答えを貼ります</div>
+              <div style="display:flex;gap:6px;">
+                <button class="btn-sm" onclick="rkCopyResearch(this)" style="flex:1;background:#475569;color:#fff;">💬 調査プロンプト</button>
+                <button class="btn-sm" onclick="rkCopyFc(this)" style="flex:1;background:#475569;color:#fff;" title="下の「調査の答え」を中に入れたプロンプトです">💬 FCプロンプト</button>
+              </div>
+              <textarea id="rk-research" rows="3" placeholder="調査の答えを貼る" oninput="rkChanged()"></textarea>
+              <textarea id="rk-fc" rows="3" placeholder="FC の答えを貼る（直した JSON があれば、そちらを使います）" oninput="rkChanged()"></textarea>
+              <button class="btn-sm" onclick="rkApplyResearch()" style="background:#0d9488;color:#fff;" title="答えの最後の JSON から、5社のコード・数値・出典・各社の概要と強みを欄に入れ、続けて株価と社名を取ります">📋 欄に入れる</button>
+              <div style="display:grid;grid-template-columns:auto 1fr;gap:3px 6px;align-items:center;font-size:11px;">
+                <span>出典名</span><input type="text" id="rk-src-name" placeholder="例：〇〇総研「〇〇市場の動向」" oninput="rkChanged()">
+                <span>調査年</span><input type="text" id="rk-src-year" placeholder="例：2025年調査" oninput="rkChanged()">
+                <span>定義</span><input type="text" id="rk-src-def" placeholder="例：金額ベース" oninput="rkChanged()">
+                <span>URL</span><input type="text" id="rk-src-url" placeholder="出典の URL（概要欄に入れます）" oninput="rkChanged()">
+              </div>
+              <div id="rk-verdict" style="display:none;font-size:11px;font-weight:700;"></div>
+              <div id="rk-about-view" style="font-size:11px;color:var(--text-sub);"></div>
+            </div>
+            <div class="tool-section">
+              <div class="section-heading">③ 5社と株価（6か月）</div>
+              <div style="font-size:11px;color:var(--text-sub);" title="②の「欄に入れる」で入ります。社名は株探から取ります。手で直したときは「📈 株価取得」で取り直してください">②の答えから入ります。社名は株探から</div>
               <div id="rk-rows" style="display:flex;flex-direction:column;gap:3px;">
                 <div class="rk-row"><b>1位</b><input type="text" id="rk-c1-code" placeholder="コード" oninput="rkChanged()"><input type="text" id="rk-c1-name" placeholder="社名" oninput="rkChanged()"><input type="text" id="rk-c1-val" placeholder="数値（約30%）" oninput="rkChanged()"></div>
                 <div class="rk-row"><b>2位</b><input type="text" id="rk-c2-code" placeholder="コード" oninput="rkChanged()"><input type="text" id="rk-c2-name" placeholder="社名" oninput="rkChanged()"><input type="text" id="rk-c2-val" placeholder="数値" oninput="rkChanged()"></div>
@@ -1807,31 +1834,10 @@ body:not(.kt-yt) #yt-root>.sa-subtabs{position:static;}
                   <span>5位</span><input type="text" id="rk-c5-note" placeholder="https://note.com/…" oninput="rkChanged()">
                 </div>
               </details>
-            </div>
-            <div class="tool-section">
-              <div class="section-heading">② 株価（6か月）</div>
               <div style="display:flex;gap:6px;align-items:center;">
                 <button class="btn-sm" onclick="rkFetchPrices(this)" style="flex:none;background:#0891b2;color:#fff;" title="株探から5社の日足を取り、社名が空なら社名も入れます">📈 株価取得</button>
                 <span id="rk-price-info" style="font-size:11px;color:var(--text-sub);"></span>
               </div>
-            </div>
-            <div class="tool-section">
-              <div class="section-heading">③ ランキングの根拠（調査・FC）</div>
-              <div style="font-size:11px;color:var(--text-sub);" title="プロンプトを ChatGPT などの外の AI（Web 検索あり）に貼り、答えを下に貼ります。FC は、答えの数字と出典を別の会話で確かめるためのものです">外の AI で調べた答えと、FC（確かめ）の答えを貼ります</div>
-              <div style="display:flex;gap:6px;">
-                <button class="btn-sm" onclick="rkCopyResearch(this)" style="flex:1;background:#475569;color:#fff;">💬 調査プロンプト</button>
-                <button class="btn-sm" onclick="rkCopyFc(this)" style="flex:1;background:#475569;color:#fff;" title="下の「調査の答え」を中に入れたプロンプトです">💬 FCプロンプト</button>
-              </div>
-              <textarea id="rk-research" rows="3" placeholder="調査の答えを貼る" oninput="rkChanged()"></textarea>
-              <textarea id="rk-fc" rows="3" placeholder="FC の答えを貼る（直した JSON があれば、そちらを使います）" oninput="rkChanged()"></textarea>
-              <button class="btn-sm" onclick="rkApplyResearch()" style="background:#0d9488;color:#fff;" title="答えの最後の JSON から、順位・数値・出典・各社の概要と強みを欄に入れます">📋 欄に入れる</button>
-              <div style="display:grid;grid-template-columns:auto 1fr;gap:3px 6px;align-items:center;font-size:11px;">
-                <span>出典名</span><input type="text" id="rk-src-name" placeholder="例：〇〇総研「〇〇市場の動向」" oninput="rkChanged()">
-                <span>調査年</span><input type="text" id="rk-src-year" placeholder="例：2025年調査" oninput="rkChanged()">
-                <span>定義</span><input type="text" id="rk-src-def" placeholder="例：金額ベース" oninput="rkChanged()">
-                <span>URL</span><input type="text" id="rk-src-url" placeholder="出典の URL（概要欄に入れます）" oninput="rkChanged()">
-              </div>
-              <div id="rk-about-view" style="font-size:11px;color:var(--text-sub);"></div>
             </div>
             <div class="tool-section">
               <div class="section-heading">④ 決算（3〜1位）</div>
@@ -1887,6 +1893,7 @@ body:not(.kt-yt) #yt-root>.sa-subtabs{position:static;}
           <textarea id="rk-about" style="display:none;"></textarea>
           <textarea id="rk-fin" style="display:none;"></textarea>
           <textarea id="rk-ai" style="display:none;"></textarea>
+          <textarea id="rk-check" style="display:none;"></textarea>
           <textarea id="rk-settings" style="display:none;"></textarea>
           <textarea id="rk-desc-auto" style="display:none;"></textarea>
           <textarea id="rk-comment-auto" style="display:none;"></textarea>
@@ -2252,7 +2259,7 @@ FCF|マイナス|黒字化|営業CFが投資CFを上回る状態
     <div class="capture-wrapper">
         <div id="capture-area-ranking" class="sa" style="display:none;flex-direction:column;gap:6px;padding:8px;">
             <div style="font-size:11px;color:var(--text-sub);">ランキング動画のプレビュー（縦 1080×1920。横は左の「🎬 動画」で切り替え）</div>
-            <div id="rk-empty" style="font-size:12px;color:var(--text-sub);padding:20px;">左の「📝 データ」で5社のコードを入れて株価を取ると、ここに出ます。</div>
+            <div id="rk-empty" style="font-size:12px;color:var(--text-sub);padding:20px;">左の「📝 データ」で5社が入り、株価を取ると、ここに出ます。</div>
             <div id="rk-mount"></div>
         </div>
         <div id="capture-area-digest" class="sa" style="display:none;flex-direction:column;gap:6px;padding:8px;">
@@ -17879,11 +17886,11 @@ function rkPriceInfo(){
 }
 async function rkFetchPrices(btn){
   const rows=rkRows().filter(r=>r.code);
-  if(!rows.length){alert('① に証券コードを入れてください');return;}
+  if(!rows.length){alert('③ に証券コードが入っていません（② の「欄に入れる」で入ります）');return;}
   const prices=rkJson('rk-prices',{});const errs=[];
   const num=s=>{const n=parseFloat(String(s==null?'':s).replace(/[,，円$\s]/g,''));return isFinite(n)?n:null;};
   const el=document.getElementById('rk-price-info');
-  btn.disabled=true;
+  if(btn)btn.disabled=true;
   try{
     for(const r of rows){   // 1社ずつ（株探に一度に多く頼まない）
       if(el)el.textContent=r.code+' を取得中…';
@@ -17899,51 +17906,88 @@ async function rkFetchPrices(btn){
       }catch(e){errs.push(r.code+'：'+(e.message||e));}
     }
     rkSetJson('rk-prices',prices);rkTouch();
-  }finally{btn.disabled=false;}
+  }finally{if(btn)btn.disabled=false;}
   rkPriceInfo();
   if(errs.length)alert('取れなかった銘柄があります\n'+errs.join('\n'));
   rkRenderSide();rkMount();
 }
 
-// ---- ③ ランキングの根拠（外の AI で調べる → FC → 欄に入れる） ----
+// ---- ① テーマ・② 根拠と5社（外の AI で調べる → FC → 欄に入れる → 株価と社名を取る） ----
+// 根拠の判定（テーマFC・調査・FC で同じものを使う）。根拠がはっきり公開されていなければ NG
+const RK_CHECK_RULE=`## 根拠の判定（OK／NG）
+次のすべてを満たすときだけ OK。1つでも満たさなければ NG。
+1. 順位・数値を出した調査の主体（調査会社・業界団体・国・企業）が特定できる。
+2. その順位・数値が公開されていて、URL で誰でも確かめられる（有料レポートでも、数値と出典を明記したプレスリリースや公開記事があればよい）。
+3. 調査年（対象期間）と、比べ方（金額・数量・出荷台数 など市場の定義）が書かれている。
+4. 上位5社がすべて上場している（日本株か米国株。株価のチャートを出すため）。
+人気投票・アンケート・まとめサイト・出典の書かれていない記事・AI の推定から作ったランキングは NG。`;
 const RK_SOURCE_RULE=`## 根拠のルール
 - 使える出典：調査会社のレポート、業界団体・国の統計、企業の公式資料（決算説明資料・統合報告書・有価証券報告書）。
 - 使えない出典：まとめサイト、個人のブログ、出典の書かれていない記事、AI の推定。
 - 5社の順位と数値は、1つの出典（同じ調査年・同じ市場の定義）から取る。別々の資料の数字を組み合わせて順位を作らない。
 - 数値は出典の書き方のまま（「約30%」「30〜35%」など）。丸めた数字から順位を並べ直さない。
-- その出典で、この5社が上位5社にならないとき（上場していない会社が間に入る、5社の一部が載っていない など）は、notes に書く。`;
+- 上位5社に上場していない会社が入るとき・5社がそろわないときは、判定を NG にする。`;
 const RK_JSON_SHAPE=`\`\`\`json
 {
+  "check": {"verdict": "OK か NG", "reason": "判定の理由（根拠の判定の1〜4のどれを満たす・満たさないか）"},
   "source": {"name": "出典名（調査会社・資料名）", "year": "調査年（例：2025年調査）", "definition": "市場の定義・比べ方（例：金額ベース）", "url": "出典の URL"},
   "companies": [
-    {"rank": 1, "code": "証券コードかティッカー", "name": "社名", "value_label": "数値（出典の書き方）", "about": "事業の概要（40字以内）", "strength": "強み・注目点（40字以内）", "urls": ["概要・強みの出典 URL"]}
+    {"rank": 1, "code": "日本株は4けたの証券コード、米国株はティッカー", "name": "社名", "value_label": "数値（出典の書き方）", "about": "事業の概要（40字以内）", "strength": "強み・注目点（40字以内）", "urls": ["概要・強みの出典 URL"]}
   ],
   "notes": "確かめきれなかった点・気になる点"
 }
 \`\`\``;
-function rkCompanyLines(){return rkRows().filter(r=>r.code).map(r=>'- '+(r.name||'（社名未入力）')+'（'+r.code+(rkMarket(r.code)==='us'?'・米国株':'・日本株')+'）').join('\n');}
-function rkResearchPrompt(){
-  const theme=rkV('rk-theme').trim(),metric=rkV('rk-metric').trim()||'世界シェア';
-  return `次のランキングの根拠を、Web で調べてください。
+const rkThemeLine=()=>{const t=rkV('rk-theme').trim(),m=rkV('rk-metric').trim()||'世界シェア';return t?t+'の'+m:'';};
+// テーマ出し：根拠が公開されているランキングのテーマ候補（テーマ欄に書いた分野で）
+function rkCopyThemeIdeas(btn){
+  const field=rkV('rk-theme').trim();
+  copyText(`投資家向けの縦のショート動画「〇〇の世界シェア TOP5」のような、企業ランキングのテーマの候補を、Web で調べて10個出してください。${field?'\n分野：'+field:''}
 
-テーマ：${theme}の${metric}
-対象の5社（順位はまだ決めていません）：
-${rkCompanyLines()}
+${RK_CHECK_RULE}
+
+## 候補の条件
+- 根拠の判定が OK になるものだけを出す。
+- 投資家が知りたくなるもの（その分野で欠かせない製品・技術、伸びている市場 など）。
+
+## 出力（候補ごと）
+- テーマ（例：HBM の世界シェア）
+- 出典名・調査年・比べ方・URL
+- 上位5社（順位・社名・証券コードかティッカー・数値）
+- 根拠の判定の1〜4をどう満たすか（1行ずつ）`,btn);
+}
+// テーマFC：決めたテーマの根拠が、はっきり公開されているか
+function rkCopyThemeFc(btn){
+  const th=rkThemeLine();
+  if(!th){alert('① にテーマを入れてください');return;}
+  copyText(`「${th}」のランキング（TOP5）を動画にしてよいか、根拠を Web で確かめて判定してください。
+
+${RK_CHECK_RULE}
+
+## 出力
+- 判定：OK か NG
+- 理由：根拠の判定の1〜4それぞれについて、満たすか・満たさないか（確かめた URL つき）
+- OK のとき：使う出典（出典名・調査年・比べ方・URL）と、上位5社（順位・社名・証券コードかティッカー・数値）
+- NG のとき：同じ分野で OK になりそうな近いテーマ（あれば）`,btn);
+}
+function rkResearchPrompt(){
+  return `「${rkThemeLine()}」のランキング TOP5 を、根拠となる資料にもとづいて Web で調べてください。
+
+${RK_CHECK_RULE}
 
 ${RK_SOURCE_RULE}
 
 ## やること
-1. 根拠のルールに合う出典を探し、5社の順位と数値を出典のとおりに取る。
-2. 各社の事業の概要と、強み・注目点を、その会社の公式資料をもとにまとめる。
-3. 出典の URL を必ず付ける。
+1. 根拠のルールに合う出典を探し、上位5社の順位と数値を出典のとおりに取る。
+2. 根拠の判定を OK／NG で出す。
+3. 各社の事業の概要と、強み・注目点を、その会社の公式資料をもとにまとめる。
+4. 出典の URL を必ず付ける。証券コード・ティッカーを確かめる。
 
 ## 出力
-説明のあと、最後に次の形の JSON を出してください（companies は5社分。rank は出典の順位）。
+説明のあと、最後に次の形の JSON を出してください（companies は1位から5位まで。rank は出典の順位）。
 ${RK_JSON_SHAPE}`;
 }
 function rkCopyResearch(btn){
   if(!rkV('rk-theme').trim()){alert('① にテーマを入れてください');return;}
-  if(rkRows().filter(r=>r.code).length<5){if(!confirm('証券コードが5社そろっていません。このままコピーしますか？'))return;}
   copyText(rkResearchPrompt(),btn);
 }
 function rkCopyFc(btn){
@@ -17952,10 +17996,12 @@ function rkCopyFc(btn){
   copyText(`次の調査の答えを、出典を開いて確かめてください（FC）。
 
 ## 確かめること
-- 出典の URL を開き、出典名・調査年・定義と、各社の順位・数値が、資料に書かれているとおりか。
-- 出典が下の根拠のルールに合っているか。
+- 出典の URL を開き、出典名・調査年・比べ方と、各社の順位・数値が、資料に書かれているとおりか。
+- 根拠の判定（下の1〜4）が正しいか。根拠がはっきり公開されていなければ NG にする。
 - 各社の概要・強みが、その会社の公式資料と合っているか。
 - 証券コード・ティッカーが正しいか。
+
+${RK_CHECK_RULE}
 
 ${RK_SOURCE_RULE}
 
@@ -17975,30 +18021,49 @@ function rkParseJson(text){
   for(const c of cands){try{return JSON.parse(c.trim());}catch(e){}}
   return null;
 }
-function rkApplyResearch(){
+// 答えの JSON → 5社（コード・数値）・出典・判定・概要と強み。社名は株探から取り直す（取れなければ AI の社名）
+async function rkApplyResearch(){
   const fromFc=rkParseJson(rkV('rk-fc'));
-  const j=(fromFc&&Array.isArray(fromFc.companies))?fromFc:rkParseJson(rkV('rk-research'));
+  const useFc=!!(fromFc&&Array.isArray(fromFc.companies));
+  const j=useFc?fromFc:rkParseJson(rkV('rk-research'));
   if(!j||!Array.isArray(j.companies)){alert('答えの中に JSON が見つかりませんでした（最後の ```json の囲みを確かめてください）');return;}
   const s=j.source||{};
   rkSet('rk-src-name',s.name||'');rkSet('rk-src-year',s.year||'');rkSet('rk-src-def',s.definition||'');rkSet('rk-src-url',s.url||'');
-  const norm=c=>String(c||'').trim().toUpperCase().replace(/\.T$/,'');
-  const cur={};rkRows().forEach(r=>{if(r.code)cur[r.code]=r;});
+  const norm=c=>String(c||'').trim().toUpperCase().replace(/\.T$/,'').replace(/^(NASDAQ|NYSE)[:：]\s*/,'');
+  const notes={};rkRows().forEach(r=>{if(r.code)notes[r.code]=r.note;});   // note の URL はコードについていく
   const list=j.companies.map(c=>({...c,code:norm(c.code),rank:parseInt(c.rank,10)})).filter(c=>c.code&&c.rank>=1&&c.rank<=5);
-  const about=rkJson('rk-about',{});const unknown=[];
+  const about={},aiNames={};
   for(let r=1;r<=5;r++){
     const c=list.find(x=>x.rank===r);
     if(!c){['code','name','val','note'].forEach(k=>rkSet('rk-c'+r+'-'+k,''));continue;}
-    const old=cur[c.code];if(!old)unknown.push(c.code);
-    rkSet('rk-c'+r+'-code',c.code);rkSet('rk-c'+r+'-name',(old&&old.name)||c.name||'');rkSet('rk-c'+r+'-val',c.value_label||'');rkSet('rk-c'+r+'-note',(old&&old.note)||'');
+    rkSet('rk-c'+r+'-code',c.code);rkSet('rk-c'+r+'-name','');rkSet('rk-c'+r+'-val',c.value_label||'');rkSet('rk-c'+r+'-note',notes[c.code]||'');
+    aiNames[r]=String(c.name||'');
     about[c.code]={about:String(c.about||''),strength:String(c.strength||''),urls:Array.isArray(c.urls)?c.urls:[]};
   }
-  rkSetJson('rk-about',about);rkTouch();
-  const msgs=[(fromFc&&Array.isArray(fromFc.companies)?'FC の JSON':'調査の JSON')+'を入れました'];
+  const ck=j.check||{};const verdict=/^ok$/i.test(String(ck.verdict||'').trim())?'OK':/^ng$/i.test(String(ck.verdict||'').trim())?'NG':'';
+  rkSetJson('rk-about',about);rkSetJson('rk-check',{verdict,reason:String(ck.reason||''),from:useFc?'fc':'research'});rkTouch();
+  rkRenderSide();
+  await rkFetchPrices(null);
+  for(let r=1;r<=5;r++)if(!rkV('rk-c'+r+'-name').trim()&&aiNames[r])rkSet('rk-c'+r+'-name',aiNames[r]);   // 株探で取れなかった社名は AI の社名
+  rkTouch();
+  const msgs=[(useFc?'FC の JSON':'調査の JSON')+'を入れ、株価と社名を取りました'];
+  if(verdict!=='OK')msgs.push(verdict==='NG'?'⚠ 根拠の判定が NG です（このテーマは使わないでください）':'⚠ 根拠の判定がありません');
+  if(!useFc)msgs.push('FC の答えはまだです');
   if(list.length<5)msgs.push('順位が'+list.length+'社分しかありません');
-  if(unknown.length)msgs.push('①に無かったコード：'+unknown.join('・')+'（株価を取り直してください）');
   if(j.notes)msgs.push('メモ：'+j.notes);
-  rkStatus(msgs.join('。'),unknown.length||list.length<5?'error':'ok');
+  rkStatusData(msgs.join('。'),verdict!=='OK'||list.length<5?'error':'ok');
   rkLoadMedia(true).then(()=>{rkRenderSide();rkMount();});
+}
+// ② の下に出す知らせ（⑤ の知らせと分ける）
+function rkStatusData(msg,kind){const el=document.getElementById('rk-verdict');if(!el)return;el.dataset.msg=msg||'';el.dataset.kind=kind||'';rkRenderVerdict();}
+function rkRenderVerdict(){
+  const el=document.getElementById('rk-verdict');if(!el)return;
+  const ck=rkJson('rk-check',null);
+  const head=ck&&ck.verdict?(ck.verdict==='OK'?'✔ 根拠の判定：OK':'✖ 根拠の判定：NG')+(ck.from==='fc'?'（FC）':'（調査・FC まだ）')+(ck.reason?' … '+ck.reason:''):'';
+  const msg=el.dataset.msg||'';
+  el.textContent=[head,msg].filter(Boolean).join('\n');el.style.whiteSpace='pre-wrap';
+  el.style.display=el.textContent?'block':'none';
+  el.style.color=(ck&&ck.verdict==='NG')||el.dataset.kind==='error'?'#ef4444':'#16a34a';
 }
 
 // ---- ④ 決算（3〜1位の決算資料 → 数字） ----
@@ -18028,10 +18093,10 @@ ${lines}
 ## 出力（JSON だけ）
 {"items":[{"code":"コード","period_label":"…","unit":"億円","doc_kind":"決算短信","rows":[{"label":"売上高","value":1234.5,"yoy_pct":5.2,"yoy_text":null}]}]}`;
 }
-function rkCopyFinPrompt(btn){if(!rkFinTargets().length){alert('① に3〜1位のコードを入れてください');return;}copyText(rkFinPrompt(true),btn);}
+function rkCopyFinPrompt(btn){if(!rkFinTargets().length){alert('③ に3〜1位のコードが入っていません');return;}copyText(rkFinPrompt(true),btn);}
 async function rkReadFin(btn){
   const t=rkFinTargets();
-  if(!t.length){alert('① に3〜1位のコードを入れてください');return;}
+  if(!t.length){alert('③ に3〜1位のコードが入っていません');return;}
   const miss=t.filter(r=>!_rkFin[r.code]);
   if(miss.length){alert('決算資料がありません：'+miss.map(r=>r.rank+'位 '+(r.name||r.code)).join('・'));return;}
   btn.disabled=true;rkStatus('決算の数字を読んでいます…（'+t.length+'社・1回）','info');
@@ -18124,7 +18189,7 @@ ${imgSlots}
 async function rkCopyScriptPrompt(btn){try{copyText(await rkScriptPrompt(),btn);}catch(e){alert(e.message||e);}}
 async function rkScript(btn){
   const data=rkData();
-  if(!data.companies.length){alert('① に5社を入れてください');return;}
+  if(!data.companies.length){alert('② の「欄に入れる」で5社を入れてください');return;}
   const s=rkJson('rk-settings',null);
   if(s&&s.narration&&Object.values(s.narration).some(n=>n&&n.text)&&!confirm('いまの台本を作り直しますか？（手で直した台本も上書きします）'))return;
   btn.disabled=true;rkStatus('台本を作っています…（1回）','info');
@@ -18195,14 +18260,14 @@ function rkShrinkImage(file){
 
 // ---- 左の欄の描き直し（根拠の概要・決算資料・決算の表・画像の枠・株価の取得状況） ----
 function rkRenderSide(){
-  rkPriceInfo();
+  rkPriceInfo();rkRenderVerdict();
   const about=rkJson('rk-about',{}),fin=rkJson('rk-fin',{}),ai=rkJson('rk-ai',{})||{};
   const rows=rkRows().filter(r=>r.code);
   const av=document.getElementById('rk-about-view');
   if(av)av.innerHTML=rows.filter(r=>about[r.code]).map(r=>'<div><b>'+r.rank+'位 '+esc(r.name||r.code)+'</b>：'+esc(about[r.code].about||'')+(about[r.code].strength?'／'+esc(about[r.code].strength):'')+'</div>').join('');
   const ff=document.getElementById('rk-fin-files');
   if(ff)ff.innerHTML=rkFinTargets().map(r=>{const f=_rkFin[r.code];return '<div style="display:flex;gap:4px;align-items:center;font-size:11px;"><b style="flex:none;width:2.4em;">'+r.rank+'位</b><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">'+esc(r.name||r.code)+'：'+(f?esc(f.name):'<span style="color:#d97706;">未選択</span>')+'</span>'
-    +'<label class="btn-sm" style="flex:none;cursor:pointer;">選ぶ<input type="file" accept=".pdf,application/pdf,.htm,.html,text/html,.txt" style="display:none;" onchange="rkPickFin(\''+esc(r.code)+'\',this)"></label>'+(f?'<button class="btn-sm" style="flex:none;" onclick="rkDelFin(\''+esc(r.code)+'\')">×</button>':'')+'</div>';}).join('')||'<div style="font-size:11px;color:var(--text-sub);">① に3〜1位のコードを入れると、ここに出ます</div>';
+    +'<label class="btn-sm" style="flex:none;cursor:pointer;">選ぶ<input type="file" accept=".pdf,application/pdf,.htm,.html,text/html,.txt" style="display:none;" onchange="rkPickFin(\''+esc(r.code)+'\',this)"></label>'+(f?'<button class="btn-sm" style="flex:none;" onclick="rkDelFin(\''+esc(r.code)+'\')">×</button>':'')+'</div>';}).join('')||'<div style="font-size:11px;color:var(--text-sub);">③ に3〜1位のコードが入ると、ここに出ます</div>';
   const fv=document.getElementById('rk-fin-view');
   if(fv)fv.innerHTML=rkFinTargets().filter(r=>fin[r.code]).map(r=>{const f=fin[r.code],c=esc(r.code);
     const inp=(i,k,v,w)=>'<input type="text" value="'+esc(v==null?'':String(v))+'" style="width:'+w+';font-size:11px;padding:1px 3px;" onchange="rkFinEdit(\''+c+'\','+i+',\''+k+'\',this.value)">';
