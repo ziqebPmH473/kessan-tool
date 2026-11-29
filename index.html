@@ -19318,7 +19318,10 @@ const KB_SECS={
   ytp:{name:'YouTube 投稿文',key:'yt',make:'copyText(ytPostPrompt()',paste:"ytPaste('post',ytPostApply)"},
   ytps:{name:'YouTube SNS の投稿文',key:'yt',make:'copyText(ytPostPromptSns()',paste:"ytPaste('post',ytPostApply)"},
   rkt:{name:'ランキング テーマ出し',key:'rk',make:'rkCopyThemeIdeas(',paste:"rkPasteTo('rk-theme-report')"},   // テーマ出しは CK しない（すみぽん 2026-11-29）
-  rkr:{name:'ランキング 調査',key:'rk',make:'rkCopyResearch(',fc:'rkFcResearch(',ck:'rkFcCk(',fix:'rkFix(',paste:"rkPasteTo('rk-research')"}
+  rkr:{name:'ランキング 調査',key:'rk',make:'rkCopyResearch(',fc:'rkFcResearch(',ck:'rkFcCk(',fix:'rkFix(',paste:"rkPasteTo('rk-research')"},
+  // 決算：3〜1位の決算資料（PDF・HTML を文字にしたもの）を ChatGPT に添付して送る。貼付は「📋 貼付」と同じ（2026-11-30 すみぽん「ランキングのカテゴリが増えたので、これも動作するように」）
+  rkf:{name:'ランキング 決算',key:'rk',make:'rkCopyFinPrompt(',files:'rk-fin',paste:"rkPasteTo('rk-fin-paste').then(()=>rkApplyFin(document.getElementById('rk-fin-paste').value))"},
+  rks:{name:'ランキング 台本',key:'rk',make:'rkCopyScriptPrompt(',paste:"rkPasteTo('rk-script-paste').then(()=>rkApplyScript(document.getElementById('rk-script-paste').value))"}
 };
 const KB_STEP_NAME={make:'作成',fc:'FC',ck:'FC CK',fix:'修正'};
 function kbVal(id){const el=document.getElementById(id);return el?String(el.value||'').trim():'';}
@@ -19374,14 +19377,31 @@ const kbBlobs=new Map();
   };
 })();
 /** ChatGPT 用のボタンが押された（コピーの直前）。拡張へ「送る準備」として渡す */
+/** ランキングの決算資料（3〜1位。保存してある base64）を File に（ChatGPT に添付する） */
+function kbRkFinFiles(){
+  try{
+    return rkFinTargets().map(r=>_rkFin[r.code]).filter(Boolean).map(o=>{
+      const bin=atob(o.data||''),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);
+      return new File([u],o.name||'決算資料.pdf',{type:o.mimeType||'application/pdf'});
+    });
+  }catch(e){console.warn('[aib] rk fin',e);return [];}
+}
 function kbOnCopy(text,btn){
   if(!window.AiBridge||!AiBridge.connected||!text)return;
+  // ランキングの画像のプロンプト（各社・トップの「💬 プロンプト」）：画像としてためる。できた画像は、その枠に「🖼 取り込む」と同じ処理で入れる
+  const im=btn&&btn.getAttribute?String(btn.getAttribute('onclick')||'').match(/copyText\(rkImgPrompt\('([^']+)'\)/):null;
+  if(im){
+    const key=kbKey('rk');
+    AiBridge.job({kind:'image',newChat:true,project:'make',prompt:text,label:'ランキング 画像（'+(im[1]==='top'?'トップ':im[1])+'）'+(key?'（'+key+'）':''),
+      returnTo:{image:true,rk:im[1],sec:'rk',key,pj:kbPj()}});
+    return;
+  }
   const sp=kbSpecOf(btn);if(!sp)return;
   const s=KB_SECS[sp.sec],step=sp.step;
   const key=kbKey(s.key);
   const label=s.name+' / '+String(btn.dataset.orig||btn.textContent||'').trim()+(key?'（'+key+'）':'');
   const wantZip=!!(s.zipFn&&step==='make')||!!(s.zip&&s.zip.includes(step));
-  const cap={wantZip,files:[]};
+  const cap={wantZip,files:s.files==='rk-fin'&&step==='make'?kbRkFinFiles():[]};
   const send=()=>{
     const cont=s.cont?KB_SECS[s.cont]:null;
     AiBridge.job({
@@ -19461,6 +19481,14 @@ function kbOpen(ref){
 }
 function kbApply(job){
   let r=job&&job.returnTo;
+  if(r&&r.image&&r.rk){
+    if(!kbHere(r,KB_SECS.rkr)){kbOpen(r);return false;}
+    const f=job.images&&job.images[0];if(!f||typeof rkPickImg!=='function')return false;
+    const inp=document.createElement('input');inp.type='file';
+    const dt=new DataTransfer();dt.items.add(f);inp.files=dt.files;
+    rkPickImg(r.rk,inp);
+    return true;
+  }
   if(r&&r.act==='sa-report')r={sec:'sa',key:r.key,paste:'pasteReport()'};   // 前の形（2026-11-18〜19 の株分析）
   if(!r||!r.sec||!r.paste)return false;
   const s=KB_SECS[r.sec];
@@ -19547,6 +19575,14 @@ const KB_SNS={
       if(opt)out.push({sns:'youtube',title:v('evv:yt_title'),description:v('evv:yt_desc'),video:last.file});else why.push('YouTube ショート（入れるときは「YouTube ショートにも入れる」にチェック）');
     }
     else out.push({sns:'x',text:v('evv:x'),video:last.file});
+    return {out,why};
+  }},
+  // ランキング（縦 1 分の動画）：縦の動画 → YouTube ショート（タイトル・概要欄）。コメントは投稿のあとに自分で（2026-11-30）
+  'rk-yt-title':{name:'ランキング',key:'rk',plan:(v,last)=>{
+    const out=[],why=[];
+    if(!last)why.push('動画をこのタブでまだ書き出していません');
+    else if(last.orient==='portrait')out.push({sns:'youtube',title:v('rk-yt-title'),description:v('rk-desc'),video:last.file});
+    else why.push('直前の動画（'+last.file.name+'）は横の動画です。ランキングは縦の動画を書き出してください');
     return {out,why};
   }},
   // 決算まとめ：横の動画 → YouTube。縦の動画 → Instagram・TikTok。
