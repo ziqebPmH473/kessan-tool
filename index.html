@@ -1939,6 +1939,8 @@ body:not(.kt-yt) #yt-root>.sa-subtabs{position:static;}
           <textarea id="rk-ai" style="display:none;"></textarea>
           <textarea id="rk-check" style="display:none;"></textarea>
           <textarea id="rk-yahoo" style="display:none;"></textarea>
+          <textarea id="rk-docs" style="display:none;"></textarea>
+          <textarea id="rk-docs-st" style="display:none;"></textarea>
           <textarea id="rk-settings" style="display:none;"></textarea>
           <textarea id="rk-desc-auto" style="display:none;"></textarea>
           <textarea id="rk-comment-auto" style="display:none;"></textarea>
@@ -18239,7 +18241,7 @@ const RK_JSON_SHAPE=`\`\`\`json
   "check": {"verdict": "OK か NG", "reason": "判定の理由（根拠の判定の1〜3のどれを満たす・満たさないか）"},
   "source": {"name": "出典名（調査会社・資料名）", "short": "動画に出す短い出典名（調査会社名だけ。例：Morningstar）", "year": "調査年（例：2025年調査）", "definition": "市場の定義・比べ方（例：金額ベース）", "url": "出典の URL"},
   "companies": [
-    {"rank": 1, "code": "証券コードかティッカー（非上場は空）", "name": "社名", "country": "上場している国（非上場は本社の国。例：日本・米国・韓国）", "market": "上場している市場（例：東証プライム・NASDAQ・KRX。非上場は「非上場」）", "yahoo": "日本・米国以外の上場だけ：Yahoo Finance のシンボル（例：000660.KS・2330.TW・ASML.AS）", "value_label": "数値（出典の書き方）", "about": "事業の概要（40字以内）", "strength": "強み・注目点（40字以内）", "urls": ["概要・強みの出典 URL"]}
+    {"rank": 1, "code": "証券コードかティッカー（非上場は空）", "name": "社名", "country": "上場している国（非上場は本社の国。例：日本・米国・韓国）", "market": "上場している市場（例：東証プライム・NASDAQ・KRX。非上場は「非上場」）", "yahoo": "日本・米国以外の上場だけ：Yahoo Finance のシンボル（例：000660.KS・2330.TW・ASML.AS）", "value_label": "数値（出典の書き方）", "about": "事業の概要（40字以内）", "strength": "強み・注目点（40字以内）", "urls": ["概要・強みの出典 URL"], "docs": [{"kind": "決算短信 か 決算説明資料（米国は 8-K Exhibit 99.1 か 99.2）", "url": "資料そのものの URL（PDF など。一覧ページではない）"}]}
   ],
   "notes": "確かめきれなかった点・気になる点"
 }
@@ -18365,6 +18367,7 @@ ${RK_SOURCE_RULE}
 2. 根拠の判定を OK／NG で出す。
 3. 各社の事業の概要と、強み・注目点を、その会社の公式資料をもとにまとめる。
 4. 出典の URL を必ず付ける。証券コード・ティッカーを確かめる。
+5. 3位〜1位の上場している会社は、最新の決算の資料の URL を「docs」に入れる：日本株は決算短信と決算説明資料、米国株は 8-K の Exhibit 99.1（あれば 99.2 も）、それ以外は決算発表資料。会社の IR・TDnet・SEC の公式の URL で、資料そのもの（PDF など）を指すもの。4位・5位は空でよい。
 
 ## 出力
 説明のあと、最後に次の形の JSON を出してください（companies は1位から5位まで。rank は出典の順位）。
@@ -18407,13 +18410,18 @@ async function rkApplyResearch(){
     about[c.code||('n:'+aiNames[r])]={about:String(c.about||''),strength:String(c.strength||''),urls:Array.isArray(c.urls)?c.urls:[]};
   }
   const ck=j.check||{};const verdict=/^ok$/i.test(String(ck.verdict||'').trim())?'OK':/^ng$/i.test(String(ck.verdict||'').trim())?'NG':'';
-  rkSetJson('rk-about',about);rkSetJson('rk-check',{verdict,reason:String(ck.reason||''),});rkTouch();
+  rkSetJson('rk-about',about);rkSetJson('rk-check',{verdict,reason:String(ck.reason||''),});
+  // 3〜1位の決算資料の URL（AI が出したもの）。「欄に入れる」のあとツールが取り込む
+  const docs={};list.forEach(c=>{if(c.code&&c.rank<=3&&Array.isArray(c.docs))docs[c.code]=c.docs.filter(d=>d&&/^https:\/\//i.test(String(d.url||''))).map(d=>({kind:String(d.kind||''),url:String(d.url).trim()}));});
+  rkSetJson('rk-docs',docs);rkTouch();
   rkRenderSide();
   await rkFetchPrices(null);
   for(let r=1;r<=5;r++)if(!rkV('rk-c'+r+'-name').trim()&&aiNames[r])rkSet('rk-c'+r+'-name',aiNames[r]);   // 株探で取れなかった社名は AI の社名
   await rkNoteAuto(false);
+  await rkLoadMedia(true);
+  const got=await rkFetchDocs(null);
   rkTouch();
-  const msgs=['調査の答えを入れ、株価・社名・note の記事を取りました'];
+  const msgs=['調査の答えを入れ、株価・社名・note の記事・決算資料（'+got.ok+'件'+(got.ng?'。取れなかった '+got.ng+'件は各社の欄のリンクから':'')+'）を取りました'];
   if(verdict!=='OK')msgs.push(verdict==='NG'?'⚠ 根拠の判定が NG です（このテーマは使わないでください）':'⚠ 根拠の判定がありません');
   if(list.length<5)msgs.push('順位が'+list.length+'社分しかありません');
   if(j.notes)msgs.push('メモ：'+j.notes);
@@ -18506,6 +18514,29 @@ async function rkFinUrl(code,btn,url){
   }catch(e){alert('取れませんでした：'+(e.message||e)+(/sec\.gov/i.test(u)?'\n\nSEC（8-K）は自動の取得を断ることがあります。ページを開いて Ctrl+S で保存した HTML を「📎 添付」で入れてください（全ページ入ります）':''));}
   finally{if(btn)btn.disabled=false;}
   rkRenderSide();
+}
+// AI が出した決算資料の URL を、まだ入っていない分だけ取り込む（取れなかったものは各社の欄にリンクで出す。企業比較の cpFetchDocs と同じ）
+async function rkFetchDocs(btn){
+  const docs=rkJson('rk-docs',{})||{},st=rkJson('rk-docs-st',{})||{};let ok=0,ng=0;
+  const targets=new Set(rkFinTargets().map(r=>r.code));
+  if(btn)rkBusy(btn,true,'決算資料を取り込んでいます');
+  try{
+    for(const [code,list] of Object.entries(docs)){
+      if(!targets.has(code))continue;
+      for(const d of list){
+        if(finArr(_rkFin[code]).some(x=>x.url===d.url)){st[d.url]='ok';continue;}
+        rkStatus('決算資料を取り込んでいます… '+code+' '+(d.kind||''),'info');
+        try{
+          const res=await fetch('/api/fetch-doc?url='+encodeURIComponent(d.url));const x=await res.json();
+          if(!x.ok)throw new Error(x.reason||'取得できませんでした');
+          const name=(d.kind?d.kind.replace(/[\/:*?"<>|\s]/g,'')+'_':'')+x.name;
+          await rkSetFin(code,{name,mimeType:x.mimeType,size:x.size,data:x.data,url:d.url});st[d.url]='ok';ok++;
+        }catch(e){st[d.url]='ng:'+(e.message||e);ng++;}
+      }
+    }
+  }finally{if(btn)rkBusy(btn,false);}
+  rkSetJson('rk-docs-st',st);rkStatus(ok||ng?'決算資料：取り込み '+ok+'件'+(ng?'・取れなかった '+ng+'件（各社の欄のリンクから開いて「📎 追加」か「📋 本文」で）':''):'','ok');
+  rkRenderSide();return {ok,ng};
 }
 async function rkDelFin(code,i){
   const a=finArr(_rkFin[code]);if(i!=null)a.splice(i,1);
@@ -18753,14 +18784,15 @@ function rkRenderSide(){
     if(!r||!(r.code||r.name)){el.innerHTML='';continue;}
     let h='';
     h+=imgTools(rkKey(r),'画像');
-    if(n<=3&&rkPriceKind(r)){const fs=finArr(_rkFin[r.code]),c=esc(r.code);
+    if(n<=3&&rkPriceKind(r)){const fs=finArr(_rkFin[r.code]),c=esc(r.code),docs=(rkJson('rk-docs',{})||{})[r.code]||[],dst=rkJson('rk-docs-st',{})||{};
       h+=(h?'<span style="color:var(--border);">｜</span>':'')+'<span style="color:var(--text-sub);">決算</span>'
         +'<button class="btn-sm" onclick="rkOpenIR(\''+c+'\')" title="この会社の決算資料を探す（日本株は決算短信、米国株は 8-K、それ以外は決算発表資料）">🔍 IR</button>'
         +'<input type="text" id="rk-furl-'+c+'" value="" placeholder="資料の URL" style="width:9em;font-size:11px;padding:2px 4px;" onchange="rkFinUrl(\''+c+'\',null,this.value)" title="決算資料の URL（PDF・決算発表のページ）。貼ると取り込みます">'
         +'<button class="btn-sm" onclick="rkFinUrl(\''+c+'\',this)" title="クリップボードの URL を枠に貼って取り込みます">📋 貼付</button>'
         +'<button class="btn-sm" onclick="rkFinText(\''+c+'\',this)" title="決算資料のページで Ctrl+A → Ctrl+C してから押すと、その本文を資料として入れます（ファイルの保存・添付が要りません）">📋 本文</button>'
         +'<label class="btn-sm" style="cursor:pointer;'+(fs.length?'':'color:#d97706;')+'" title="決算資料を添付（複数まとめて選べます。決算短信・決算説明資料など。PDF、8-K などのページは Ctrl+S で保存した HTML でよい）">📎 '+(fs.length?'追加':'添付')+'<input type="file" multiple accept=".pdf,application/pdf,.htm,.html,text/html,.txt" style="display:none;" onchange="rkPickFin(\''+c+'\',this)"></label>'
-        +fs.map((f,i)=>'<span class="btn-sm" style="max-width:12em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:#ecfeff;" title="'+esc((f.name||'')+(f.url?'\n'+f.url:''))+'">📄 '+esc(f.name||'資料')+'</span><button class="btn-sm" onclick="rkDelFin(\''+c+'\','+i+')" title="この資料を外す">×</button>').join('');}
+        +fs.map((f,i)=>'<span class="btn-sm" style="max-width:12em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:#ecfeff;" title="'+esc((f.name||'')+(f.url?'\n'+f.url:''))+'">📄 '+esc(f.name||'資料')+'</span><button class="btn-sm" onclick="rkDelFin(\''+c+'\','+i+')" title="この資料を外す">×</button>').join('')
+        +docs.filter(d=>!fs.some(x=>x.url===d.url)).map(d=>'<a class="btn-sm" href="'+esc(d.url)+'" target="_blank" rel="noopener" style="color:#d97706;" title="'+esc('取れませんでした：'+String(dst[d.url]||'').replace(/^ng:/,'')+'\n開いて保存し「📎 追加」で入れるか、本文をコピーして「📋 本文」')+'">⚠ '+esc(d.kind||'資料')+'を開く</a>').join('');}
     el.innerHTML=h;
   }
 }
