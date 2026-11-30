@@ -17657,6 +17657,7 @@ async function pvOpen(force){
   const props={data,settings,controlsEl:ctl,tts:pvTts,audioStore:pvAudioStore,transcribe:evVizTranscribe,importBgm:evVizImportBgm,importSceneAudio:pvSceneAudio,coverImage:pvCover,
     onChange:st=>{el.value=JSON.stringify(st);if(typeof saveState==='function')saveState();}};
   if(_pvHandle)_pvHandle.update(props);else _pvHandle=KV.stock.mount(host,props);
+  ktBgmPick('pv-controls','bgm:viz',()=>{pvClose();return pvOpen(true);});
   if(typeof saveState==='function')saveState();
 }
 // ---- 分析動画の音声（ナレーション・BGM） ----
@@ -17980,6 +17981,7 @@ async function evVizMount(force){
   if(Object.keys(EV_COVER_KEY).some(f=>typeof st0[f]==='string'&&st0[f].startsWith('data:')))st0=await evCoverStore(st0).then(s2=>{const el=document.getElementById('ev-viz-settings');if(el)el.value=JSON.stringify(s2);if(typeof saveState==='function')saveState();return s2;});   // 古い PJ：JSON の中の表紙をファイルへ
   const props={visualization:vizNow,settings:await evCoverLoad(st0),controlsEl:document.getElementById('ev-viz-controls'),importCoverImage:evVizCoverImage,tts:evVizTts,audioStore:evVizAudioStore,importBgm:evVizImportBgm,transcribe:evVizTranscribe,ytDescExtra:evVizYtExtra(),wordRules:ktWordRules,snsEl:document.getElementById('ev-viz-sns'),onChange:(st)=>{evVizSettingsWrite(st);const k=st&&st.orientation==='portrait'?'v':'h';if(k!==_evThKind)evThSwitch(k);}};
   if(_evVizHandle){_evVizHandle.update(props);}else{_evVizHandle=KV.mount(host,props);}
+  ktBgmPick('ev-viz-controls','bgm:viz',()=>{if(_evVizHandle){try{_evVizHandle.unmount();}catch(e){}_evVizHandle=null;}return evVizMount(true);});
   _evVizLastJson=json;
   evVizCutRenderSoon();
 }
@@ -18135,6 +18137,37 @@ async function rkTts(text){
   if(!r.ok)throw new Error(RK_ENGINES[id].name+' が '+r.status+' を返しました（synthesis）');
   return {blob:new Blob([await r.arrayBuffer()],{type:'audio/wav'}),seconds:null};
 }
+// ---- BGM をジャンルごとに選ぶ（⚙ 設定の BGM 一覧から。すみぽん 2026-11-30） ----
+// 保存先：ランキング bgm:rk・企業比較 bgm:cp・それ以外（分析動画・株価分析・決算まとめ）bgm:viz。動画の操作部の上にプルダウンを置く
+const KT_BGM_LABEL={'bgm:rk':'ランキングだけ','bgm:cp':'企業比較だけ','bgm:viz':'分析動画・株価分析・決算まとめで共通'};
+function ktBlobSeconds(blob){return new Promise(res=>{try{const u=URL.createObjectURL(blob),a=new Audio();a.preload='metadata';a.onloadedmetadata=()=>{const d=a.duration;URL.revokeObjectURL(u);res(isFinite(d)?d:null);};a.onerror=()=>{URL.revokeObjectURL(u);res(null);};a.src=u;}catch(e){res(null);}});}
+async function ktBgmPick(ctlId,key,remount){
+  const ctl=document.getElementById(ctlId);if(!ctl||!ctl.parentNode)return;
+  let box=document.getElementById(ctlId+'-bgm');
+  if(!box){box=document.createElement('div');box.id=ctlId+'-bgm';box.style.cssText='display:flex;gap:6px;align-items:center;font-size:11px;margin:4px 0;flex-wrap:wrap;';ctl.parentNode.insertBefore(box,ctl);}
+  let idx=[],cur=null;
+  try{idx=await ytBgmIndex();}catch(e){}
+  try{cur=key==='bgm:viz'?await KT_YN.get('bgm:viz'):await ktBgmGet(key);}catch(e){}
+  const curName=(cur&&cur.name)||'';
+  const hit=idx.find(x=>(x.name||'')===curName);
+  if(!idx.length){box.innerHTML='<b>BGM</b><span style="color:var(--text-sub);">⚙ 設定の BGM に曲を登録すると、ここで選べます</span>';return;}
+  box.innerHTML='<b style="flex:none;">BGM</b><select style="flex:1;min-width:8em;font-size:11px;">'
+    +(hit?'':'<option value="" selected>'+(curName?'いまの曲：'+esc(curName):'（まだ入っていません）')+'</option>')
+    +idx.map(x=>'<option value="'+esc(x.key)+'"'+(hit&&hit.key===x.key?' selected':'')+'>'+esc(x.name||x.key)+'</option>').join('')
+    +'</select><span style="color:var(--text-sub);flex:none;" title="曲の登録・追加は ⚙ 設定の BGM で">'+(KT_BGM_LABEL[key]||'')+'</span>';
+  const sel=box.querySelector('select');
+  sel.onchange=async()=>{
+    const it=idx.find(x=>x.key===sel.value);if(!it)return;
+    sel.disabled=true;
+    try{
+      const rec=await ynGet(it.key);if(!rec||!rec.blob)throw new Error('曲を読めませんでした');
+      const seconds=await ktBlobSeconds(rec.blob);
+      await KT_YN.put(key,{blob:rec.blob,name:rec.name||it.name||'BGM',seconds:seconds||undefined});
+      if(typeof remount==='function')await remount();
+    }catch(e){alert('BGM を入れられませんでした：'+(e.message||e));}
+    finally{sel.disabled=false;}
+  };
+}
 // BGM はジャンルごとに別々に保存（ランキング bgm:rk・企業比較 bgm:cp・それ以外 bgm:viz。すみぽん 2026-11-30）。
 // はじめて開いたときだけ、それまで共通だった bgm:viz の曲を写して使う（いまの動画の BGM が消えないように）
 async function ktBgmGet(key){
@@ -18190,6 +18223,7 @@ async function rkMount(){
   const props={data,settings,controlsEl:document.getElementById('rk-controls'),tts:rkTts,ttsPerScene:rkEngine()!=='gemini',audioStore:rkAudioStore,transcribe:evVizTranscribe,importBgm:evVizImportBgm,
     fileName:'ランキング_'+(rkThemeFlat()||'無題'),onChange:st=>{rkSetJson('rk-settings',st);rkTouch();}};
   if(_rkHandle)_rkHandle.update(props);else if(host)_rkHandle=KV.ranking.mount(host,props);
+  ktBgmPick('rk-controls','bgm:rk',()=>{if(_rkHandle){try{_rkHandle.unmount();}catch(e){}_rkHandle=null;}return rkMount();});
 }
 
 // ---- ② 株価（株探の日足 6か月。社名が空なら社名も） ----
@@ -19035,6 +19069,7 @@ async function cpMount(){
   const props={data,settings,controlsEl:document.getElementById('cp-controls'),tts:cpTts,ttsPerScene:cpEngine()!=='gemini',audioStore:cpAudioStore,transcribe:evVizTranscribe,importBgm:evVizImportBgm,
     fileName:'企業比較_'+(cpThemeFlat()||'無題'),onChange:st=>{cpSetJson('cp-settings',st);cpTouch();}};
   if(_cpHandle)_cpHandle.update(props);else if(host)_cpHandle=KV.compare.mount(host,props);
+  ktBgmPick('cp-controls','bgm:cp',()=>{if(_cpHandle){try{_cpHandle.unmount();}catch(e){}_cpHandle=null;}return cpMount();});
 }
 
 // ---- 株価（6か月）・為替（通貨が違うときだけ）・社名・株探の PER など ----
@@ -19718,6 +19753,7 @@ async function dgLoadItems(force){
       // 銘柄を選んでいるとき（＝人が触ったあと）だけ dgTouch。選んでいなければ画面の控えだけ
       onChange:st=>{dgSet('dg-settings',JSON.stringify(st));if(st.date)dgSet('dg-date',st.date);if(dgIds().length)dgTouch();else if(typeof saveState==='function')saveState();dgTitle();dgDescSoon();dgThAuto();}};
     if(_dgHandle){_dgHandle.update(props);}else if(host){_dgHandle=KV.digest.mount(host,props);}
+    ktBgmPick('dg-controls','bgm:viz',()=>{if(_dgHandle){try{_dgHandle.unmount();}catch(e){}_dgHandle=null;}return dgLoadItems(true);});
     const silent=items.filter(it=>!Object.keys(it.narration).length).map(it=>it.visualization.company.name);
     let msg=items.length?items.length+' 銘柄を読みました':'';
     if(missing.length)msg+=(msg?'。':'')+missing.length+' 件は分析動画のデータが無いので外しました（その PJ の決算分析タブで「🎬 Gemini で動画データを作る」）';
