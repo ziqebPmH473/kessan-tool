@@ -18934,6 +18934,18 @@ function cpRefMetrics(companies){
     if(price&&bps!=null&&bps>0)bv=price/bps;else if(cpNum(kb.pbr)!=null){bv=cpNum(kb.pbr);fromKabu.add('PBR');}
     pbr.values.push({companyId:c.id,value:bv==null?null:Math.round(bv*100)/100});
   }
+  // 時価総額は「市場の評価」として優劣をつける（表に出し、いちばん大きい会社に GOOD。差が1割以内なら DRAW）。
+  // 決算の数字だけだと片方だけが強く見えることがあった（テスラとトヨタ。すみぽん 2026-11-30）
+  // 通貨が違えば円に直して比べる（cp-fx のレート。無ければ優劣をつけない）
+  const fxr=(cpJson('cp-fx',null)||{}).rates||{};
+  const yen=v=>{const c=companies.find(x=>x.id===v.companyId),cur=String((c&&c.currency)||'JPY').toUpperCase();const r=cur==='JPY'?1:fxr[cur];return r?v.value*r:null;};
+  const mv=mcap.values.filter(v=>v.value!=null&&yen(v)!=null);
+  if(mv.length>=2&&mv.length===mcap.values.filter(v=>v.value!=null).length&&mv.every(v=>v.value>0)){
+    mcap.tier='table';mcap.better='high';
+    const hi=Math.max(...mv.map(yen));
+    const near=mv.filter(v=>yen(v)>=hi*0.9);
+    for(const v of mv){if(yen(v)>=hi*0.9){v.label=near.length>1?'DRAW':'GOOD';v.labelReason='時価総額（市場の評価）が'+(near.length>1?'ほぼ同じ':'いちばん大きい');}}
+  }
   const list=[mcap,per,pbr].filter(m=>m.values.some(v=>v.value!=null||v.text));
   return {list,fromKabu:[...fromKabu],perBasis:[...perBasis]};
 }
@@ -19223,7 +19235,8 @@ ${about._common?'\n共通の事業：'+about._common+'\n':''}
 - 指標は2つの段に分ける：
   - "main"（動画で1つずつ動かして見せる、いちばん大事な指標）を3〜4個。
   - "table"（最後の表にだけ出す指標）を2〜4個。
-- 時価総額・PER・PBR は選ばない（ツールが株価から計算して表に足す）。
+- 時価総額・PER・PBR は選ばない（ツールが株価から計算して表に足す。時価総額は「市場の評価」として、いちばん大きい会社に GOOD がつく）。
+- 比べる会社それぞれの強みと弱みが見えるように選ぶ。どの会社にも、良い向きでいちばんになる指標が少なくとも1つ入るように、規模・利益率・成長率・効率・財務の安全性など違う面から選ぶ。片方の会社だけがすべて良く見える選び方はしない（決算の数字で強みが出ない会社は、時価総額など市場の評価の面に強みがあることが多い）。
 
 ## 指標の種類（kind）
 - "money"：金額（売上高・営業利益など）。value は各社の通貨の「億」（日本株は億円、米国株は億ドル、ほかはその国の通貨の億）。小数1けたまで。百万円なら100で割る。円への換算はツールがする。
