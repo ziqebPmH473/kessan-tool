@@ -957,6 +957,7 @@ body:not(.kt-yt) #yt-root>.sa-subtabs{position:static;}
 .sa textarea{padding:8px;border:1px solid #ccc;border-radius:4px;font-size:12px;background:#fff;color:var(--text-main);height:auto;}
 /* 株価分析サイドバーのサブタブ（上部タブと同じ見た目で小型） */
 .sa-subtabs{display:flex;gap:6px;}
+.cp-row{display:flex;gap:4px;align-items:center;font-size:11px;}.cp-row b{flex:none;width:1.4em;}.cp-row input{min-width:0;font-size:11px;padding:3px 5px;}.cp-row input:nth-of-type(1){flex:none;width:5em;}.cp-row input:nth-of-type(2){flex:2;}.cp-row input:nth-of-type(3){flex:none;width:3.4em;}.cp-row input:nth-of-type(4){flex:none;width:6.5em;}#mode-compare .rk-tools{margin-left:1.8em;}
 .rk-tools{display:flex;gap:4px;flex-wrap:wrap;align-items:center;margin:0 0 4px 2.8em;font-size:11px;}.rk-tools:empty{display:none;}.rk-tools img{width:24px;height:42px;object-fit:cover;border-radius:3px;border:1px solid var(--border);}.rk-row{display:flex;gap:4px;align-items:center;font-size:11px;}.rk-row b{flex:none;width:2.4em;}.rk-row input{min-width:0;font-size:11px;padding:3px 5px;}.rk-row input:nth-of-type(1){flex:none;width:5em;}.rk-row input:nth-of-type(2){flex:2;}.rk-row input:nth-of-type(3){flex:1;}.rk-row input:nth-of-type(4){flex:none;width:3.2em;}.rk-row input:nth-of-type(5){flex:none;width:5.5em;}
 .sa-subtab{flex:1;padding:7px 4px;border:2px solid var(--border);border-radius:6px;background:#f1f5f9;color:var(--text-sub);font-size:12px;font-weight:bold;cursor:pointer;text-align:center;transition:.15s;}
 .sa-subtab.active{border-color:var(--accent);background:var(--accent);color:#fff;}
@@ -1255,6 +1256,7 @@ body:not(.kt-yt) #yt-root>.sa-subtabs{position:static;}
                 <option value="yt">🎬 YT動画</option>
                 <option value="digest">🧩 決算まとめ</option>
                 <option value="ranking">🏆 ランキング</option>
+                <option value="compare">🆚 企業比較</option>
             </select>
             <button type="button" class="kt-pjbtn" onclick="ktPjNew()" title="この種別で新しいPJを始める">＋新規</button>
             <button type="button" class="kt-pjbtn kt-pjdel" onclick="ktPjDelete()" title="開いているPJを消す（確認あり）">削除</button>
@@ -1941,6 +1943,145 @@ body:not(.kt-yt) #yt-root>.sa-subtabs{position:static;}
           <textarea id="rk-desc-auto" style="display:none;"></textarea>
           <textarea id="rk-comment-auto" style="display:none;"></textarea>
         </div>
+        <!-- 🆚 企業比較：同じ事業の2〜4社を決算の数字で比べる縦ショート。部品は KessanViz.compare（assets/kessan-viz.js）。設計 docs/design/2026-11-30_企業比較動画.md -->
+        <div id="mode-compare" class="sa" style="display:none;flex-direction:column;gap:6px;">
+          <div class="sa-subtabs">
+            <button class="sa-subtab active" data-ctab="research" onclick="cpTab('research')">🔎 調査</button>
+            <button class="sa-subtab" data-ctab="fin" onclick="cpTab('fin')">📄 決算</button>
+            <button class="sa-subtab" data-ctab="script" onclick="cpTab('script')">✍ 台本</button>
+            <button class="sa-subtab" data-ctab="video" onclick="cpTab('video')">🎬 動画</button>
+            <button class="sa-subtab" data-ctab="sns" onclick="cpTab('sns')">📣 SNS</button>
+          </div>
+          <div id="cp-status" style="display:none;font-size:11px;white-space:pre-wrap;"></div>
+          <!-- 🔎 調査：1. 比べる会社（会社名でもテーマでも。コードへの変換は AI）→ 2. 4社まで・株価・為替・決算資料 -->
+          <div id="cp-pane-research" style="display:flex;flex-direction:column;gap:6px;">
+            <div class="tool-section">
+              <div class="section-heading">1. 比べる会社</div>
+              <textarea id="cp-theme" rows="2" placeholder="会社名（例：電線三社／住友電工・古河電工・フジクラ）か、比べるテーマ（例：AI向けの光ファイバー）" style="font-size:13px;resize:vertical;" oninput="cpChanged()" title="会社名を並べても、テーマだけでもよい。証券コードへの変換と、比べる会社の選び方は AI がします。改行すると動画の表紙も改行します"></textarea>
+              <div class="rk-tools" id="cp-top-tools" style="margin-left:0;"></div>
+              <div class="input-row" style="margin-top:4px;">
+                <button class="btn-prompt" onclick="cpCopyResearch(this)" title="入れた会社名・テーマから、比べる2〜4社（コード・市場・共通の事業）を決めてもらうプロンプト（ChatGPT。Web 検索あり）">💬 ChatGPT用</button>
+              </div>
+              <div class="input-row" style="margin-top:4px;align-items:center;justify-content:space-between;">
+                <label style="font-size:11px;color:#555;font-weight:bold;">会社の調査 貼付欄</label>
+                <button class="btn-sub" onclick="cpPasteTo('cp-research')" style="padding:3px 10px;font-size:11px;flex:none;background:#e2e8f0;">📋 貼付</button>
+              </div>
+              <textarea id="cp-research" placeholder="調査の答えを貼り付け（CK → FC CK → 修正 を誤りがなくなるまで繰り返し、直った全文を貼る）" style="font-size:11px;height:60px;" oninput="cpChanged(true)"></textarea>
+              <div class="input-row" style="margin-top:4px;">
+                <button class="btn-prompt" onclick="cpFcResearch(this)">✅ CK</button>
+                <button class="btn-prompt" onclick="rkFcCk(this)">🔍 FC CK</button>
+                <button class="btn-prompt" onclick="rkFix(this)">🔧 修正</button>
+              </div>
+              <button class="btn-sub" onclick="cpApplyResearch()" style="margin-top:4px;background:#0d9488;color:#fff;" title="貼付欄の答えの最後の JSON から、会社・コード・国・市場を入れ、続けて株価・為替・社名・note の記事を取ります">📋 欄に入れる（株価・為替・社名・note も取る）</button>
+              <div id="cp-verdict" style="display:none;font-size:11px;font-weight:700;"></div>
+              <label style="font-size:11px;color:#555;font-weight:bold;margin-top:4px;">表紙の題（AI が作ります。直してもよい）</label>
+              <textarea id="cp-hook" rows="2" placeholder="表紙の題（引き）。空のままなら調査か台本作成で AI が入れます" style="font-size:13px;resize:vertical;" oninput="cpChanged()"></textarea>
+            </div>
+            <div class="tool-section">
+              <div class="section-heading">2. 会社（2〜4社。各社の下に決算資料）</div>
+              <div style="font-size:11px;color:var(--text-sub);">手で入れてもよい（コード・社名・国・市場）。並び順が動画の並び（色）になります</div>
+              <div id="cp-rows" style="display:flex;flex-direction:column;gap:3px;">
+                <div class="cp-row"><b>1</b><input type="text" id="cp-c1-code" placeholder="コード" oninput="cpChanged()"><input type="text" id="cp-c1-name" placeholder="社名" oninput="cpChanged()"><input type="text" id="cp-c1-cty" placeholder="国" oninput="cpChanged()"><input type="text" id="cp-c1-mkt" placeholder="市場" oninput="cpChanged()"></div>
+                <div class="rk-tools" id="cp-c1-tools"></div>
+                <div class="cp-row"><b>2</b><input type="text" id="cp-c2-code" placeholder="コード" oninput="cpChanged()"><input type="text" id="cp-c2-name" placeholder="社名" oninput="cpChanged()"><input type="text" id="cp-c2-cty" placeholder="国" oninput="cpChanged()"><input type="text" id="cp-c2-mkt" placeholder="市場" oninput="cpChanged()"></div>
+                <div class="rk-tools" id="cp-c2-tools"></div>
+                <div class="cp-row"><b>3</b><input type="text" id="cp-c3-code" placeholder="コード" oninput="cpChanged()"><input type="text" id="cp-c3-name" placeholder="社名" oninput="cpChanged()"><input type="text" id="cp-c3-cty" placeholder="国" oninput="cpChanged()"><input type="text" id="cp-c3-mkt" placeholder="市場" oninput="cpChanged()"></div>
+                <div class="rk-tools" id="cp-c3-tools"></div>
+                <div class="cp-row"><b>4</b><input type="text" id="cp-c4-code" placeholder="コード（任意）" oninput="cpChanged()"><input type="text" id="cp-c4-name" placeholder="社名" oninput="cpChanged()"><input type="text" id="cp-c4-cty" placeholder="国" oninput="cpChanged()"><input type="text" id="cp-c4-mkt" placeholder="市場" oninput="cpChanged()"></div>
+                <div class="rk-tools" id="cp-c4-tools"></div>
+              </div>
+              <div class="input-row" style="margin-top:4px;align-items:center;">
+                <button class="btn-sub" onclick="cpFetchPrices(this)" style="flex:none;background:#0891b2;color:#fff;" title="各社の6か月の日足（日米は株探、それ以外は Yahoo Finance）と、通貨が違うときの為替（作った日のレート）を取り直します">📈 株価・為替を取得</button>
+                <button class="btn-sub" onclick="cpNoteAuto(true,this)" style="flex:none;background:#0891b2;color:#fff;" title="note の有料記事から、各社の株価分析記事を探して入れ直します">📝 note 記事</button>
+                <span id="cp-price-info" style="flex:1;min-width:0;font-size:11px;color:var(--text-sub);"></span>
+              </div>
+              <div id="cp-fx-info" style="font-size:11px;color:var(--text-sub);"></div>
+              <div style="font-size:12px;font-weight:bold;color:var(--text-sub);margin-top:6px;border-bottom:1px solid #ccc;padding-bottom:2px;">▼ note の記事（⭐＝その会社の記事）</div>
+              <div id="cp-note-view" style="display:flex;flex-direction:column;gap:3px;font-size:11px;"></div>
+              <input type="text" id="cp-c1-note" style="display:none;"><input type="text" id="cp-c2-note" style="display:none;"><input type="text" id="cp-c3-note" style="display:none;"><input type="text" id="cp-c4-note" style="display:none;">
+            </div>
+          </div>
+          <!-- 📄 決算：各社の決算資料 → 比べる指標（AI が選ぶ）と数字・ラベル -->
+          <div id="cp-pane-fin" style="display:none;flex-direction:column;gap:6px;">
+            <div class="tool-section">
+              <div class="section-heading">3. 比べる指標と数字</div>
+              <div style="font-size:11px;color:var(--text-sub);">決算資料は「🔎 調査」の各社の欄（🔍 IR・📎 添付 など）で入れます。AI が共通の事業から比べられる指標を選び、数字と出典、指標ごとのラベル（GOOD・DRAW）を出します</div>
+              <button class="btn-sub" onclick="cpReadFin(this)" style="background:#4f46e5;color:#fff;" title="添付した決算資料から、まとめて1回で指標を選んで数字を読みます">✨ 指標を選んで数字を読む</button>
+              <details><summary style="font-size:11px;color:var(--text-sub);cursor:pointer;">手で作る（ChatGPT など。APIが混んでいるとき）</summary>
+                <div style="display:flex;flex-direction:column;gap:4px;margin-top:4px;">
+                  <button class="btn-prompt" onclick="cpCopyFinPrompt(this)" title="プロンプトをコピーし、決算資料の ZIP を保存します。ChatGPT に ZIP を添付してプロンプトを貼ってください">💬 ChatGPT用</button>
+                  <div class="input-row" style="align-items:center;justify-content:space-between;">
+                    <label style="font-size:11px;color:#555;font-weight:bold;">指標と数字 貼付欄</label>
+                    <button class="btn-sub" onclick="cpPasteTo('cp-fin-paste').then(()=>cpApplyFin(document.getElementById('cp-fin-paste').value))" style="padding:3px 10px;font-size:11px;flex:none;background:#e2e8f0;">📋 貼付</button>
+                  </div>
+                  <textarea id="cp-fin-paste" style="font-size:11px;height:40px;" placeholder="答え（JSON）を貼る（CK → FC CK → 修正 を誤りがなくなるまで繰り返し、直った全文を貼る）" onchange="cpApplyFin(this.value)"></textarea>
+                  <div class="input-row">
+                    <button class="btn-prompt" onclick="cpFcFin(this)">✅ CK</button>
+                    <button class="btn-prompt" onclick="rkFcCk(this)">🔍 FC CK</button>
+                    <button class="btn-prompt" onclick="rkFix(this)">🔧 修正</button>
+                  </div>
+                </div>
+              </details>
+              <div id="cp-check" style="font-size:11px;"></div>
+              <div id="cp-fin-view" style="font-size:11px;"></div>
+            </div>
+          </div>
+          <div id="cp-pane-script" style="display:none;flex-direction:column;gap:6px;">
+            <div class="tool-section">
+              <div class="section-heading">4. 台本・投稿文</div>
+              <div style="font-size:11px;color:var(--text-sub);">音声が中心の動画ではないので、台本は短く（場面ごとに1文ほど）。空の場面は読み上げなし</div>
+              <button class="btn-sub" onclick="cpScript(this)" style="background:#4f46e5;color:#fff;" title="指標と数字をもとに、場面ごとの短い台本・タイトル・概要欄・コメントを作ります（作り直すと台本は上書きします）">✨ 台本作成</button>
+              <details><summary style="font-size:11px;color:var(--text-sub);cursor:pointer;">手で作る（ChatGPT など。APIが混んでいるとき）</summary>
+                <div style="display:flex;flex-direction:column;gap:4px;margin-top:4px;">
+                  <button class="btn-prompt" onclick="cpCopyScriptPrompt(this)">💬 ChatGPT用</button>
+                  <div class="input-row" style="align-items:center;justify-content:space-between;">
+                    <label style="font-size:11px;color:#555;font-weight:bold;">台本 貼付欄</label>
+                    <button class="btn-sub" onclick="cpPasteTo('cp-script-paste').then(()=>cpApplyScript(document.getElementById('cp-script-paste').value))" style="padding:3px 10px;font-size:11px;flex:none;background:#e2e8f0;">📋 貼付</button>
+                  </div>
+                  <textarea id="cp-script-paste" style="font-size:11px;height:40px;" placeholder="答え（JSON）を貼る" onchange="cpApplyScript(this.value)"></textarea>
+                </div>
+              </details>
+            </div>
+          </div>
+          <div id="cp-pane-video" style="display:none;flex-direction:column;gap:6px;">
+            <div class="tool-section">
+              <div class="section-heading">企業比較動画</div>
+              <div class="input-row" style="align-items:center;gap:4px;font-size:11px;">
+                <span style="flex:none;font-weight:700;">声</span>
+                <select id="cp-voice-engine" style="flex:none;font-size:11px;" onchange="cpVoiceInit();cpDescRender(false);cpChanged(true);cpMount()">
+                  <option value="gemini">Gemini</option><option value="voicevox">VOICEVOX</option><option value="aivis">AivisSpeech</option>
+                </select>
+                <select id="cp-voice-sel" style="flex:1;min-width:0;font-size:11px;display:none;" onchange="rkSet('cp-voice-speaker',this.value);rkSet('cp-voice-name',this.selectedOptions[0]?this.selectedOptions[0].textContent:'');cpDescRender(false);cpChanged(true)"></select>
+                <label style="flex:none;display:none;" id="cp-voice-speed-box">速さ<input type="number" id="cp-voice-speed" value="1.1" min="0.5" max="2" step="0.05" style="width:4em;font-size:11px;" oninput="cpChanged(true)"></label>
+                <input type="text" id="cp-voice-speaker" style="display:none;"><input type="text" id="cp-voice-name" style="display:none;">
+              </div>
+              <div id="cp-voice-info" style="font-size:11px;color:var(--text-sub);"></div>
+              <div id="cp-controls"></div>
+            </div>
+          </div>
+          <div id="cp-pane-sns" style="display:none;flex-direction:column;gap:6px;">
+            <div class="tool-section">
+              <div class="section-heading">YouTube ショート</div>
+              <div style="display:flex;gap:6px;align-items:center;"><span style="font-size:11px;font-weight:700;">タイトル</span><button class="btn-sm" onclick="copyText(document.getElementById('cp-yt-title').value,this)" style="margin-left:auto;background:#0d9488;color:#fff;">📋 コピー</button></div>
+              <input type="text" id="cp-yt-title" oninput="cpChanged(true)">
+              <div style="display:flex;gap:6px;align-items:center;"><span style="font-size:11px;font-weight:700;">概要欄</span><button class="btn-sm" onclick="cpDescRender(true)" style="margin-left:auto;" title="台本作成の文と調査・決算の欄から作り直します（手で直した文は消えます）">🔄 作り直す</button><button class="btn-sm" onclick="copyText(document.getElementById('cp-desc').value,this)" style="background:#0d9488;color:#fff;">📋 コピー</button></div>
+              <textarea id="cp-desc" rows="12" oninput="cpChanged(true)"></textarea>
+              <div style="display:flex;gap:6px;align-items:center;"><span style="font-size:11px;font-weight:700;">固定コメント</span><button class="btn-sm" onclick="copyText(document.getElementById('cp-comment').value,this)" style="margin-left:auto;background:#0d9488;color:#fff;">📋 コピー</button></div>
+              <textarea id="cp-comment" rows="5" oninput="cpChanged(true)"></textarea>
+            </div>
+          </div>
+          <!-- 保存する裏の欄（画面には出さない） -->
+          <textarea id="cp-prices" style="display:none;"></textarea>
+          <textarea id="cp-fx" style="display:none;"></textarea>
+          <textarea id="cp-kabu" style="display:none;"></textarea>
+          <textarea id="cp-yahoo" style="display:none;"></textarea>
+          <textarea id="cp-about" style="display:none;"></textarea>
+          <textarea id="cp-fin" style="display:none;"></textarea>
+          <textarea id="cp-ai" style="display:none;"></textarea>
+          <textarea id="cp-settings" style="display:none;"></textarea>
+          <textarea id="cp-desc-auto" style="display:none;"></textarea>
+          <textarea id="cp-comment-auto" style="display:none;"></textarea>
+        </div>
         <!-- 🧩 決算まとめ：作成済みの決算 PJ の分析動画を選んで並べ、冒頭と最後を付けて1本に（1 PJ = 1 日分）。部品は KessanViz.digest（assets/kessan-viz.js） -->
         <div id="mode-digest" class="sa" style="display:none;flex-direction:column;gap:6px;">
           <!-- タブ：動画（銘柄・文・音声）／SNS（書き出し・概要欄・投稿文・紹介文）。開いていたほうを覚える（kt-dg-tab。すみぽん 2026-11-12） -->
@@ -2304,6 +2445,11 @@ FCF|マイナス|黒字化|営業CFが投資CFを上回る状態
             <div style="font-size:11px;color:var(--text-sub);">ランキング動画のプレビュー（縦 1080×1920。横は左の「🎬 動画」で切り替え）</div>
             <div id="rk-empty" style="font-size:12px;color:var(--text-sub);padding:20px;">左の「📝 データ」で5社が入り、株価を取ると、ここに出ます。</div>
             <div id="rk-mount"></div>
+        </div>
+        <div id="capture-area-compare" class="sa" style="display:none;flex-direction:column;gap:6px;padding:8px;">
+            <div style="font-size:11px;color:var(--text-sub);">企業比較動画のプレビュー（縦 1080×1920。横は左の「🎬 動画」で切り替え）</div>
+            <div id="cp-empty" style="font-size:12px;color:var(--text-sub);padding:20px;">左の「🔎 調査」で会社が入り、「📄 決算」で指標を読むと、ここに出ます。</div>
+            <div id="cp-mount"></div>
         </div>
         <div id="capture-area-digest" class="sa" style="display:none;flex-direction:column;gap:6px;padding:8px;">
             <div style="font-size:11px;color:var(--text-sub);">決算まとめ 1920×1080 プレビュー。文・音声・書き出しは左のパネルで</div>
@@ -3074,10 +3220,10 @@ FCF|マイナス|黒字化|営業CFが投資CFを上回る状態
         const ktYtKind = () => (typeof ytGen === 'function' && ytGen()) ? 'yt' : 'price';
         const ktLegacyYt = k => (k.startsWith('gen:') ? { kind: 'yt', key: k.slice(4) } : { kind: 'price', key: k });
         const KT_FILES = KTStore.mediaNs('files', ktIdbNs('kessanToolFiles', 'files'), {        // 決算資料PDF・サムネ背景・分析動画の表紙画像（ev:cover:h／v）
-            kindOf: k => ((k === 'earn' || k.startsWith('ev:')) ? 'earnings' : k.startsWith('rk:') ? 'ranking' : ktYtKind()),
+            kindOf: k => ((k === 'earn' || k.startsWith('ev:')) ? 'earnings' : k.startsWith('rk:') ? 'ranking' : k.startsWith('cp:') ? 'compare' : ktYtKind()),
             legacy: k => ({ kind: k === 'earn' ? 'earnings' : 'price', key: k }) });
         const KT_TTS   = KTStore.mediaNs('tts',   ktIdbNs('kessanTool-vdTts', 'parts'), {       // スライドごとの音声（ev:＝決算の動画、vd:＝横動画）
-            kindOf: k => (k.startsWith('ev:') ? 'earnings' : k.startsWith('dg:') ? 'digest' : k.startsWith('rk:') ? 'ranking' : ktYtKind()),
+            kindOf: k => (k.startsWith('ev:') ? 'earnings' : k.startsWith('dg:') ? 'digest' : k.startsWith('rk:') ? 'ranking' : k.startsWith('cp:') ? 'compare' : ktYtKind()),
             legacy: k => ({ kind: k.startsWith('ev:') ? 'earnings' : 'price', key: k }) });
         const KT_YA    = KTStore.mediaNs('ya',    ktIdbNs('kessanTool-ytAudio', 'kv'), {        // 横動画：ナレーション音声と作業状態
             kindOf: () => ktYtKind(), legacy: ktLegacyYt });
@@ -4302,6 +4448,9 @@ point_2=`;
             document.getElementById('mode-ranking').style.display        = mode === 'ranking' ? 'flex' : 'none';
             document.getElementById('capture-area-ranking').style.display = mode === 'ranking' ? 'flex' : 'none';
             if (mode === 'ranking' && typeof rkShow === 'function') setTimeout(rkShow, 0);
+            document.getElementById('mode-compare').style.display        = mode === 'compare' ? 'flex' : 'none';
+            document.getElementById('capture-area-compare').style.display = mode === 'compare' ? 'flex' : 'none';
+            if (mode === 'compare' && typeof cpShow === 'function') setTimeout(cpShow, 0);
             document.getElementById('capture-area-price').style.display = (mode === 'price' || mode === 'yt') ? '' : 'none';   // YT動画の右側は、株価分析の横動画と同じもの
             if (typeof ytModeApply === 'function') ytModeApply(mode === 'yt');
 
@@ -5516,7 +5665,7 @@ risk_3=`;
             await KTStore.ready({ collect: (tab, st) => { const c = tabIoCollectFields(tab); c.title = ktTabTitle(tab, (st && st.fields) || {}); return c; } });
             // 種別：このタブで開いていたもの（再読み込み）→ 無ければ、最後に開いていたもの（新しく開いたとき）
             let ktMode0 = 'earnings'; try { ktMode0 = sessionStorage.getItem('kt-mode') || localStorage.getItem('kt-mode-last') || 'earnings'; } catch (e) {}
-            if (!['earnings', 'stock', 'price', 'yt', 'digest', 'ranking'].includes(ktMode0)) ktMode0 = 'earnings';
+            if (!['earnings', 'stock', 'price', 'yt', 'digest', 'ranking', 'compare'].includes(ktMode0)) ktMode0 = 'earnings';
             YT_CTX = ktMode0 === 'yt' ? 'gen' : 'stock';
             setupDateSync();
 
@@ -5530,7 +5679,7 @@ risk_3=`;
             // 動画タブの欄（vdInit・ytRestoreFields）は、サーバーの行を読む前の localStorage（前に開いていた画面）から入っている。
             // 新規（行が無い）種別は restoreState で上書きされず前の内容が残るので、先に全種別を空に戻してから、行のある種別だけ restoreState で入れ直す（2026-10-06）
             const ktPreReset = KTStore.mode === 'server' && typeof ktResetKindFields === 'function';
-            if (ktPreReset) ['earnings', 'stock', 'price', 'yt', 'digest', 'ranking'].forEach(k => { try { ktResetKindFields(k); } catch (e) {} });
+            if (ktPreReset) ['earnings', 'stock', 'price', 'yt', 'digest', 'ranking', 'compare'].forEach(k => { try { ktResetKindFields(k); } catch (e) {} });
             const restored = restoreState();
             // 復元で決算日が空のまま（保存した PJ に決算日が無い／全種別を空に戻した後）なら、初期値を入れる
             { const p = document.getElementById('p-date'); if (p && !p.value) { p.value = earnDefaultDate(); p.dispatchEvent(new Event('change')); } }
@@ -15598,6 +15747,7 @@ const TAB_IO={
   // 右側のサムネイル（#thumb-view）は株価分析と共用の画面なので、YT動画を開いている間だけ YT動画の欄として扱う（tabIoElements）
   yt:      {label:'YT動画',    roots:['#mode-yt'],                                           codeId:null,            nameId:'yt-g-theme'},
   ranking: {label:'ランキング', roots:['#mode-ranking'],                                      codeId:null,            nameId:'rk-theme'},
+  compare: {label:'企業比較', roots:['#mode-compare'],                                      codeId:null,            nameId:'cp-theme'},
   digest:  {label:'決算まとめ', roots:['#mode-digest','#dg-thbox'],                            codeId:null,            nameId:'dg-title'},   // #dg-thbox＝右側のサムネの欄（文・中段の一文）。前は右側が保存の範囲に入っておらず、サムネの文が PJ に残らなかった（2026-11-08）
 };
 // ============================================================
@@ -15731,6 +15881,7 @@ function ktKindAfterOpen(kind,json){
   const j=json||{};
   if(kind==='digest'){try{dgAfterOpen(json);}catch(e){console.warn('[digest]',e);}return;}
   if(kind==='ranking'){try{rkAfterOpen(json);}catch(e){console.warn('[ranking]',e);}return;}
+  if(kind==='compare'){try{cpAfterOpen(json);}catch(e){console.warn('[compare]',e);}return;}
   if(kind==='earnings'){
     window._earnFetched=j.earnFetched||null;
     {const p=document.getElementById('p-date');if(p&&(!json||!p.value)){p.value=earnDefaultDate();p.dispatchEvent(new Event('change'));}}   // 新規、または開いた PJ に決算日が無いときは初期値
@@ -15771,6 +15922,7 @@ function ktKindAfterOpen(kind,json){
 async function ktKindReload(kind){
   if(kind==='digest'){await dgLoadItems(true);return;}
   if(kind==='ranking'){await ktReloadRanking();return;}
+  if(kind==='compare'){await ktReloadCompare();return;}
   if(kind==='earnings'){
     window._earnFiles=[];await restoreEarnFiles();
   }
@@ -15851,6 +16003,7 @@ function ktTabReady(tab){
   if(tab==='price')return !!v('inp-ticker');
   if(tab==='digest')return typeof dgIds==='function'&&dgIds().length>0;
   if(tab==='ranking')return !!String((document.getElementById('rk-theme')||{}).value||'').trim();
+  if(tab==='compare')return !!String((document.getElementById('cp-theme')||{}).value||'').trim();
   return true;
 }
 function ktTabTitle(tab,fields){
@@ -18612,6 +18765,679 @@ function rkImgPrompt(slot){
   const who=(r.name||'')+(r.code?'（'+r.code+'）':'');
   const what=[a.about,a.strength].filter(Boolean).join('。');
   return rule+'「'+who+'」の事業・製品・技術を、イメージで表す（社名から、その会社らしい製品や、それが使われる場面を選ぶ）。ほかの会社の画像と同じ絵（製造装置が並ぶ工場の中 など）にならないようにする。'+(what?'参考：'+what+'。':'');
+}
+// 🆚 企業比較：同じ事業の2〜4社を決算の数字で比べる縦ショート（部品は KessanViz.compare）。設計 docs/design/2026-11-30_企業比較動画.md
+// 指標ごとに数字の優劣（GOOD・DRAW）はつけるが、動画全体として「どの銘柄がいい」とは言わない。ラベルは AI がつけ、ツールは食い違いを警告するだけ。
+// 欄（PJ に保存）：cp-theme（会社名かテーマ）・cp-hook・cp-research・cp-c{1..4}-code/name/cty/mkt/note・cp-yt-title・cp-desc・cp-comment・cp-voice-*
+// 裏の欄（JSON）：cp-prices {コード:{asof,days,currency}}・cp-fx {asof,rates:{USD:155.2}}・cp-kabu {コード:{per,pbr,marketCap}}（株探の値。計算できないときだけ使う）
+//                 cp-yahoo {コード:シンボル}・cp-about {コード:{about}}・cp-fin {companies:{id:{period_label,doc_kind,currency,note,per_share}},metrics:[…]}
+//                 cp-ai（台本作成の答え）・cp-settings（部品の設定）
+// ファイル（KT_FILES）：cp:img:top（トップ画像）・cp:fin:<コード>（決算資料）。読み上げ（KT_TTS）：cp:nar:<場面 id>。BGM は分析動画と共通の bgm:viz
+// 使い回す関数（ランキング）：rkV・rkSet・rkBusy・rkParseJson・rkFcPrompt・rkFcCk・rkFix・rkDecodeHtml・rkHtmlFile・rkShrinkImage・RK_YF_SUFFIX・RK_ENGINES・rkEngineUrl・rkNoteHits・jpDateRk
+// ============================================================
+let _cpHandle=null,_cpImg={},_cpFin={},_cpMediaKey='',_cpMountTimer=null,_cpQr={};
+function cpJson(id,def){try{const v=JSON.parse(rkV(id)||'null');return v==null?def:v;}catch(e){return def;}}
+function cpSetJson(id,o){rkSet(id,o==null?'':JSON.stringify(o));}
+function cpTouch(){try{KTStore.touch('compare','input');}catch(e){}if(typeof saveState==='function')saveState();}
+function cpStatus(msg,kind){
+  const color=kind==='error'?'#ef4444':kind==='ok'?'#16a34a':'var(--text-sub)';
+  const el=document.getElementById('cp-status');if(el){el.textContent=msg||'';el.style.display=msg?'block':'none';el.style.color=color;}
+  if(_rkNear&&_rkNear.isConnected&&_rkNear.closest('#mode-compare')){let n=_rkNear.nextElementSibling;
+    if(!n||!n.classList.contains('rk-near')){n=document.createElement('div');n.className='rk-near';n.style.cssText='font-size:11px;font-weight:700;white-space:pre-wrap;';_rkNear.after(n);}
+    n.textContent=msg||'';n.style.display=msg?'block':'none';n.style.color=color;}
+}
+const cpNorm=c=>String(c||'').trim().toUpperCase().replace(/\.T$/,'').replace(/^(NASDAQ|NYSE|TSE)[:：]\s*/,'');
+function cpRows(){return [1,2,3,4].map(n=>({n,code:cpNorm(rkV('cp-c'+n+'-code')),name:rkV('cp-c'+n+'-name').trim(),cty:rkV('cp-c'+n+'-cty').trim(),mkt:rkV('cp-c'+n+'-mkt').trim(),note:rkV('cp-c'+n+'-note').trim()}));}
+const cpActive=()=>cpRows().filter(r=>r.code||r.name);
+/** 会社の id（動画のデータ・指標の値の行き先）：コード。無ければ「N番号」 */
+const cpId=r=>r.code||('N'+r.n);
+function cpYahooSymbol(r){
+  if(!r||!r.code)return '';
+  const y=cpJson('cp-yahoo',{})[r.code];if(y)return String(y).toUpperCase();
+  const m=String(r.mkt||'')+' '+String(r.cty||'');
+  const hit=RK_YF_SUFFIX.find(([re])=>re.test(m));if(!hit)return '';
+  const code=hit[1]==='.HK'?String(r.code).replace(/^0+/,'').padStart(4,'0'):r.code;
+  return code+hit[1];
+}
+// 株価の取り方：'jp'＝株探（日本）・'us'＝株探（米国）・'yf'＝Yahoo Finance（日米以外）・null＝取れない
+function cpPriceKind(r){
+  const m=String(r.mkt||''),c=String(r.cty||'');
+  if(!r.code||/非上場/.test(m))return null;
+  if(/東証|東京|TSE|プライム|スタンダード|グロース|名証|福証|札証/i.test(m))return 'jp';
+  if(/NYSE|NASDAQ|ナスダック|ニューヨーク|米国|アメリカ|AMEX/i.test(m))return 'us';
+  if(/日本/.test(c)&&!m)return 'jp';
+  if(/米国|アメリカ/.test(c)&&!m)return 'us';
+  if(cpYahooSymbol(r))return 'yf';
+  if(m||c)return null;
+  return rkMarket(r.code);
+}
+/** 会社の通貨：株価を取ったときの通貨 → 市場から */
+function cpCurrency(r){const p=cpJson('cp-prices',{})[r.code];if(p&&p.currency)return String(p.currency).toUpperCase();const k=cpPriceKind(r);return k==='us'?'USD':'JPY';}
+function cpChanged(sns){cpTouch();if(sns)return;clearTimeout(_cpMountTimer);_cpMountTimer=setTimeout(()=>{cpRenderSide();cpMount();},600);}
+function cpTab(t){
+  const tabs=['research','fin','script','video','sns'];
+  t=tabs.includes(t)?t:'research';ktTabSet('kt-cp-tab',t);
+  document.querySelectorAll('#mode-compare .sa-subtab[data-ctab]').forEach(b=>b.classList.toggle('active',b.dataset.ctab===t));
+  tabs.forEach(k=>{const el=document.getElementById('cp-pane-'+k);if(el)el.style.display=k===t?'flex':'none';});
+  if(t==='fin')cpRenderCheck();
+}
+// トップ画像・決算資料をドラッグ＆ドロップで（トップ画像の欄と、各社の行の下の欄）
+function cpDropInit(){
+  const root=document.getElementById('mode-compare');if(!root||root._cpDrop)return;root._cpDrop=true;
+  const zone=e=>e.target&&e.target.closest?e.target.closest('.rk-tools'):null;
+  root.addEventListener('dragover',e=>{const z=zone(e);if(!z)return;e.preventDefault();z.style.outline='2px dashed #0891b2';});
+  root.addEventListener('dragleave',e=>{const z=zone(e);if(z)z.style.outline='';});
+  root.addEventListener('drop',async e=>{
+    const z=zone(e);if(!z)return;e.preventDefault();z.style.outline='';
+    const f=e.dataTransfer&&e.dataTransfer.files&&e.dataTransfer.files[0];if(!f)return;
+    if(z.id==='cp-top-tools'){if(/^image\//.test(f.type))await cpPickImg('top',{files:[f]});return;}
+    const n=parseInt((z.id.match(/^cp-c(\d)-tools$/)||[])[1],10);const r=cpRows().find(x=>x.n===n);if(!r||!r.code)return;
+    await cpPickFin(r.code,{files:[f]});
+  });
+}
+function cpShow(){cpDropInit();cpVoiceInit();cpTab(ktTabGet('kt-cp-tab')||'research');cpRenderSide();cpLoadMedia().then(()=>{cpRenderSide();cpMount();});}
+function cpAfterOpen(json){
+  if(_cpHandle){try{_cpHandle.unmount();}catch(e){}_cpHandle=null;}
+  const host=document.getElementById('cp-mount');if(host)host.innerHTML='';
+  _cpImg={};_cpFin={};_cpMediaKey='';
+  cpRenderSide();
+}
+async function cpLoadMedia(force){
+  const pid=(KTStore.cur&&KTStore.cur.compare)||'';
+  const rows=cpActive();
+  const key=pid+'|'+rows.map(cpId).join(',');
+  if(!force&&key===_cpMediaKey)return;
+  _cpMediaKey=key;
+  const get=async k=>{try{return await KT_FILES.get(k);}catch(e){return null;}};
+  const img={top:await get('cp:img:top')},fin={};
+  for(const r of rows)if(r.code)fin[r.code]=await get('cp:fin:'+r.code);
+  _cpImg=img;_cpFin=fin;
+}
+async function ktReloadCompare(){await cpLoadMedia(true);cpRenderSide();cpMount();}
+
+// ---- 声（ランキングと同じ：Gemini／この PC の VOICEVOX・AivisSpeech） ----
+const cpEngine=()=>rkV('cp-voice-engine')||'gemini';
+async function cpVoiceInit(){
+  const id=cpEngine(),sel=document.getElementById('cp-voice-sel'),info=document.getElementById('cp-voice-info'),sp=document.getElementById('cp-voice-speed-box');
+  if(!sel)return;
+  const local=id!=='gemini';
+  sel.style.display=local?'':'none';if(sp)sp.style.display=local?'':'none';
+  if(!local){if(info)info.textContent='Gemini の声（⚙ 設定の声・モデル）。読み上げは1回で作って場面ごとに切ります';return;}
+  const url=await rkEngineUrl(id);
+  if(!url){if(info)info.textContent=RK_ENGINES[id].name+' が動いていません（この PC でエンジンを起動してください）';sel.innerHTML='';return;}
+  let list=[];try{const r=await fetch(url+'/speakers');list=r.ok?await r.json():[];}catch(e){}
+  const opts=[];(list||[]).forEach(s=>(s.styles||[]).forEach(st=>opts.push({id:st.id,name:s.name+((s.styles||[]).length>1?'（'+st.name+'）':'')})));
+  const cur=rkV('cp-voice-speaker');
+  sel.innerHTML=opts.map(o=>'<option value="'+o.id+'">'+esc(o.name)+'</option>').join('');
+  const def=id==='voicevox'?'14':'';
+  sel.value=cur&&opts.some(o=>String(o.id)===cur)?cur:(opts.some(o=>String(o.id)===def)?def:String((opts[0]||{}).id||''));
+  rkSet('cp-voice-speaker',sel.value);rkSet('cp-voice-name',sel.selectedOptions[0]?sel.selectedOptions[0].textContent:'');
+  cpDescRender(false);
+  if(info)info.textContent=RK_ENGINES[id].name+' が動いています（'+url.replace('http://','')+'）。場面ごとに作ります';
+}
+async function cpTts(text){
+  const id=cpEngine();
+  if(id==='gemini')return dgTts(text);
+  const url=await rkEngineUrl(id);
+  if(!url)throw new Error(RK_ENGINES[id].name+' が動いていません');
+  const speaker=rkV('cp-voice-speaker')||'14';
+  const q=await fetch(url+'/audio_query?text='+encodeURIComponent(text)+'&speaker='+speaker,{method:'POST'});
+  if(!q.ok)throw new Error(RK_ENGINES[id].name+' が '+q.status+' を返しました（audio_query）');
+  const query=await q.json();
+  query.speedScale=Number(rkV('cp-voice-speed'))||1;
+  const r=await fetch(url+'/synthesis?speaker='+speaker,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(query)});
+  if(!r.ok)throw new Error(RK_ENGINES[id].name+' が '+r.status+' を返しました（synthesis）');
+  return {blob:new Blob([await r.arrayBuffer()],{type:'audio/wav'}),seconds:null};
+}
+const cpAudioStore={
+  get:async k=>{try{return k==='bgm'?await KT_YN.get('bgm:viz'):await KT_TTS.get('cp:'+k);}catch(e){return null;}},
+  put:async(k,rec)=>{if(k==='bgm')await KT_YN.put('bgm:viz',rec);else await KT_TTS.put('cp:'+k,rec);},
+  del:async k=>{if(k==='bgm')await KT_YN.del('bgm:viz');else await KT_TTS.del('cp:'+k);},
+};
+
+// ---- 参考の指標（時価総額・PER・PBR）：決算資料の1株あたりの数字と株数から、基準日の株価で計算。出せないときだけ株探の値 ----
+function cpNum(s){const n=parseFloat(String(s==null?'':s).replace(/[,，\s]/g,'').replace(/[−－]/g,'-'));return isFinite(n)?n:null;}
+/** 株探の時価総額（「1兆2,345億円」「8,901億円」「1,234億ドル」）→ 億 */
+function cpOku(s){const t=String(s||'').replace(/[,，\s]/g,'');if(!t)return null;const c=t.match(/([\d.]+)兆/),o=t.match(/([\d.]+)億/),m=t.match(/([\d.]+)百万/);
+  let v=0,hit=false;if(c){v+=parseFloat(c[1])*10000;hit=true;}if(o){v+=parseFloat(o[1]);hit=true;}if(!hit&&m){v+=parseFloat(m[1])/100;hit=true;}return hit?v:null;}
+function cpRefMetrics(companies){
+  const fin=cpJson('cp-fin',{})||{},kabu=cpJson('cp-kabu',{}),cs=fin.companies||{};
+  const mk=(id,name,kind,unit)=>({id,name,kind,tier:'ref',better:null,unit,values:[]});
+  const mcap=mk('ref_mcap','時価総額','money',null),per=mk('ref_per','PER','multiple','倍'),pbr=mk('ref_pbr','PBR','multiple','倍');
+  const fromKabu=new Set(),perBasis=new Set();
+  for(const c of companies){
+    const ps=(cs[c.id]||{}).per_share||{},kb=kabu[c.code]||{};
+    const price=c.prices.length?c.prices[c.prices.length-1].close:null;
+    const shares=cpNum(ps.shares),eF=cpNum(ps.eps_forecast),eA=cpNum(ps.eps_actual),bps=cpNum(ps.bps);
+    // 時価総額（各社の通貨の億）
+    let v=price&&shares?price*shares/1e8:null;
+    if(v==null&&cpOku(kb.marketCap)!=null){v=cpOku(kb.marketCap);fromKabu.add('時価総額');}
+    mcap.values.push({companyId:c.id,value:v==null?null:Math.round(v*10)/10});
+    // PER：会社予想の1株利益 → 無ければ直近の通期実績。赤字は「赤字」
+    let pv=null,pt=null;const eps=eF!=null?eF:eA;
+    if(price&&eps!=null){if(eps>0){pv=price/eps;perBasis.add(eF!=null?'会社予想':'直近の通期実績');}else pt='赤字';}
+    else if(cpNum(kb.per)!=null){pv=cpNum(kb.per);fromKabu.add('PER');}
+    per.values.push({companyId:c.id,value:pv==null?null:Math.round(pv*10)/10,text:pt});
+    let bv=null;
+    if(price&&bps!=null&&bps>0)bv=price/bps;else if(cpNum(kb.pbr)!=null){bv=cpNum(kb.pbr);fromKabu.add('PBR');}
+    pbr.values.push({companyId:c.id,value:bv==null?null:Math.round(bv*100)/100});
+  }
+  const list=[mcap,per,pbr].filter(m=>m.values.some(v=>v.value!=null||v.text));
+  return {list,fromKabu:[...fromKabu],perBasis:[...perBasis]};
+}
+
+// ---- 画面の欄 → 部品のデータ ----
+function cpData(){
+  const prices=cpJson('cp-prices',{}),fin=cpJson('cp-fin',{})||{},cs=fin.companies||{};
+  const companies=cpActive().map(r=>{
+    const id=cpId(r),k=cpPriceKind(r),p=(k&&prices[r.code])||{};
+    return {id,name:r.name||r.code,code:r.code,market:r.mkt||(k==='jp'?'東証':k==='us'?'米国':''),country:r.cty||(k==='jp'?'日本':k==='us'?'米国':''),currency:cpCurrency(r),
+      period_label:String((cs[id]||{}).period_label||'').trim()||null,prices:k&&Array.isArray(p.days)?p.days:[],note_url:r.note||null,note_title:null};
+  });
+  const asof=companies.map(c=>c.prices.length?c.prices[c.prices.length-1].date:'').filter(Boolean).sort().pop()||'';
+  const ids=new Set(companies.map(c=>c.id));
+  const metrics=(Array.isArray(fin.metrics)?fin.metrics:[]).map(m=>({...m,values:(m.values||[]).filter(v=>ids.has(v.companyId))}));
+  const ref=cpRefMetrics(companies);
+  const notes=[];
+  if(ref.list.length&&asof){
+    let t=ref.list.map(m=>m.name).join('・')+'は'+jpDateRk(asof).replace(/^\d+年/,'')+'の株価で計算';
+    if(ref.perBasis.length)t+='（PER は'+ref.perBasis.join('・')+'の1株利益）';
+    if(ref.fromKabu.length)t+='。'+ref.fromKabu.join('・')+'の一部は株探の値';
+    notes.push(t);
+  }
+  return {theme:rkV('cp-theme').trim(),hook:rkV('cp-hook').trim()||null,top_image:_cpImg.top||null,companies,metrics:metrics.concat(ref.list),
+    fx:cpJson('cp-fx',null),price_asof:asof,notes};
+}
+async function cpMount(){
+  if(window._ktKind!=='compare')return;
+  const data=cpData();
+  const host=document.getElementById('cp-mount'),empty=document.getElementById('cp-empty');
+  const ready=data.companies.length>=2&&data.metrics.length>0;
+  if(empty)empty.style.display=ready?'none':'';
+  if(!ready){if(_cpHandle){try{_cpHandle.unmount();}catch(e){}_cpHandle=null;}return;}
+  let KV;try{KV=await evVizLoad();}catch(e){cpStatus(e.message,'error');return;}
+  if(!KV.compare){cpStatus('描画の部品が古いままです。画面を読み込み直してください','error');return;}
+  for(const c of data.companies){if(!c.note_url)continue;if(!_cpQr[c.note_url])_cpQr[c.note_url]=await dgQr(c.note_url);c.note_qr=_cpQr[c.note_url]||null;}
+  let settings=KV.compare.ensureSettings(cpJson('cp-settings',null));
+  const noteUrl=dgNoteUrl();
+  if(!settings.note_qr||settings.note_qr_url!==noteUrl){settings={...settings,note_qr:await dgQr(noteUrl),note_qr_url:noteUrl};cpSetJson('cp-settings',settings);}
+  const props={data,settings,controlsEl:document.getElementById('cp-controls'),tts:cpTts,ttsPerScene:cpEngine()!=='gemini',audioStore:cpAudioStore,transcribe:evVizTranscribe,importBgm:evVizImportBgm,
+    fileName:'企業比較_'+(cpThemeFlat()||'無題'),onChange:st=>{cpSetJson('cp-settings',st);cpTouch();}};
+  if(_cpHandle)_cpHandle.update(props);else if(host)_cpHandle=KV.compare.mount(host,props);
+}
+
+// ---- 株価（6か月）・為替（通貨が違うときだけ）・社名・株探の PER など ----
+function cpPriceInfo(){
+  const el=document.getElementById('cp-price-info');if(!el)return;
+  const prices=cpJson('cp-prices',{});
+  const all=cpActive(),rows=all.filter(r=>cpPriceKind(r));
+  if(!all.length){el.textContent='';return;}
+  const got=rows.filter(r=>(prices[r.code]||{}).days&&prices[r.code].days.length>1);
+  const ends=[...new Set(got.map(r=>prices[r.code].asof))].sort();
+  const none=all.filter(r=>!cpPriceKind(r)).map(r=>r.name||r.code);
+  el.textContent=got.length+'/'+rows.length+'社'+(ends.length?'・'+ends.join('／')+' まで':'')+(got.length<rows.length?'（未取得：'+rows.filter(r=>!got.includes(r)).map(r=>r.code).join('・')+'）':'')+(none.length?'。株価を取れない会社：'+none.join('・'):'');
+  const fx=cpJson('cp-fx',null),fe=document.getElementById('cp-fx-info');
+  if(fe){const curs=[...new Set(all.map(cpCurrency))];
+    fe.textContent=curs.length>1?(fx&&fx.rates&&Object.keys(fx.rates).length?'為替（金額を円に換算）：'+Object.entries(fx.rates).map(([k,v])=>k+' '+v+'円').join('・')+'（'+fx.asof+'）':'⚠ 通貨が違う会社があります。「📈 株価・為替を取得」で為替を取ってください'):'';}
+}
+async function cpFetchFx(){
+  const curs=[...new Set(cpActive().map(cpCurrency))];
+  if(curs.length<2){cpSetJson('cp-fx',null);return '';}
+  const rates={};let asof='';const errs=[];
+  for(const c of curs.filter(x=>x!=='JPY')){
+    try{const r=await fetch('/api/fetch-yahoo?symbol='+encodeURIComponent(c+'JPY=X')+'&months=1');const j=await r.json();
+      if(!j.ok||!(j.days||[]).length)throw new Error(j.reason||'取れませんでした');
+      const d=j.days[j.days.length-1];rates[c]=d.close;if(d.date>asof)asof=d.date;}
+    catch(e){errs.push(c+'：'+(e.message||e));}
+  }
+  cpSetJson('cp-fx',{asof:asof||new Date().toISOString().slice(0,10),rates});
+  return errs.join('\n');
+}
+async function cpFetchPrices(btn){
+  const rows=cpActive().filter(r=>cpPriceKind(r));
+  if(!rows.length){if(btn)alert('株価を取れる会社（上場している会社）がありません');cpPriceInfo();return;}
+  const prices=cpJson('cp-prices',{}),kabu=cpJson('cp-kabu',{});const errs=[];
+  const el=document.getElementById('cp-price-info');
+  if(btn)btn.disabled=true;
+  try{
+    for(const r of rows){
+      if(el)el.textContent=r.code+' を取得中…';
+      try{
+        const k=cpPriceKind(r),yf=k==='yf'?cpYahooSymbol(r):'';
+        const res=await fetch(yf?`/api/fetch-yahoo?symbol=${encodeURIComponent(yf)}&months=6`:`/api/fetch-stock?code=${encodeURIComponent(r.code)}&market=${k}&pages=7`);
+        const j=await res.json();
+        if(!j.ok)throw new Error(j.reason||'取得できませんでした');
+        const days=(j.days||[]).map(d=>({date:String(d.date||''),close:cpNum(String(d.close).replace(/[円$]/g,''))})).filter(d=>/^\d{4}-\d{2}-\d{2}$/.test(d.date)&&d.close>0).sort((a,b)=>a.date<b.date?-1:1);
+        if(days.length<2)throw new Error('日足がありません');
+        const asof=days[days.length-1].date,from=rkMonthsAgo(asof,6);
+        prices[r.code]={asof,days:days.filter(d=>d.date>=from),currency:yf?String(j.currency||'').toUpperCase():(k==='us'?'USD':'JPY'),src:yf?'yahoo':'kabutan'};
+        if(!yf)kabu[r.code]={per:j.per||'',pbr:j.pbr||'',marketCap:j.marketCap||''};
+        if(!r.name&&j.name&&!yf)rkSet('cp-c'+r.n+'-name',j.name);
+      }catch(e){errs.push(r.code+'：'+(e.message||e));}
+    }
+    cpSetJson('cp-prices',prices);cpSetJson('cp-kabu',kabu);
+    if(el)el.textContent='為替を取得中…';
+    const fe=await cpFetchFx();if(fe)errs.push('為替：'+fe);
+    cpTouch();
+  }finally{if(btn)btn.disabled=false;}
+  cpPriceInfo();
+  if(errs.length)alert('取れなかったものがあります\n'+errs.join('\n'));
+  cpRenderSide();cpMount();
+}
+
+// ---- ① 比べる会社（会社名でもテーマでも。外の AI で決める → CK → 欄に入れる） ----
+const cpThemeFlat=()=>rkV('cp-theme').replace(/\s*\n\s*/g,'').trim();
+const CP_RESEARCH_SHAPE=`\`\`\`json
+{
+  "theme": "動画のテーマ（例：電線メーカー3社）。改行したいところは「\\n」",
+  "common": "比べる会社に共通する事業・市場・技術（根拠つき。1〜2文）",
+  "hook": "表紙の題（引き）。何を比べると何がわかるか。「\\n」で3行以内、1行12字以内。社名は入れない",
+  "companies": [
+    {"code": "証券コードかティッカー", "name": "社名（日本語の通称でよい）", "country": "上場している国（例：日本・米国・韓国）", "market": "上場している市場（例：東証プライム・NASDAQ・KRX）", "yahoo": "日本・米国以外の上場だけ：Yahoo Finance のシンボル（例：000660.KS）", "about": "その会社の事業と、比べる事業の位置づけ（40字以内）", "urls": ["確かめた URL"]}
+  ],
+  "notes": "確かめきれなかった点・気になる点"
+}
+\`\`\``;
+function cpResearchPrompt(){
+  return `次の入力から、投資家向けの縦のショート動画「決算の数字で比べる企業比較」で比べる会社を決めてください。Web で調べて確かめてください。
+
+## 入力
+${rkV('cp-theme').trim()}
+
+## 決め方
+- 入力が会社名（「電線三社」のような呼び方も含む）なら、その会社を正しく特定する。
+- 入力がテーマなら、そのテーマで同じ事業・市場・技術を持つ上場企業を2〜4社（基本は3社）選ぶ。売上の中でその事業が大きい会社を優先する。
+- 比べる会社には、共通する事業・市場・技術があること（「common」に根拠を書く）。規模が極端に違う会社どうしは避ける。
+- 上場している会社だけ（決算資料と株価が要るため）。日本・米国以外の上場でもよい。
+- 証券コード・ティッカー・上場市場は、取引所や会社の公式の情報で確かめる。
+- 特定の銘柄をすすめる言い方はしない。
+
+## 出力
+説明のあと、最後に次の形の JSON を出してください（companies の並びが動画の並びになります。入力に書かれた順があればその順）。
+${CP_RESEARCH_SHAPE}`;
+}
+function cpCopyResearch(btn){if(!cpThemeFlat()){alert('1. に会社名かテーマを入れてください');return;}copyText(cpResearchPrompt(),btn);}
+function cpFcResearch(btn){const r=rkV('cp-research').trim();if(!r){alert('調査の答えを貼り付けてください');return;}copyText(rkFcPrompt(cpResearchPrompt(),r),btn);}
+async function cpPasteTo(id){try{const t=await navigator.clipboard.readText();rkSet(id,t);cpTouch();}catch(e){alert('クリップボードを読めませんでした。手で貼り付けてください。');}}
+async function cpApplyResearch(){
+  const j=rkParseJson(rkV('cp-research'));
+  if(!j||!Array.isArray(j.companies)){alert('答えの中に JSON が見つかりませんでした（最後の ```json の囲みを確かめてください）');return;}
+  const notes={};cpRows().forEach(r=>{if(r.code)notes[r.code]=r.note;});
+  const list=j.companies.map(c=>({...c,code:cpNorm(c.code)})).filter(c=>c.code||c.name).slice(0,4);
+  const yahoo={},about={},aiNames={};
+  for(let n=1;n<=4;n++){
+    const c=list[n-1];
+    if(!c){['code','name','note','cty','mkt'].forEach(k=>rkSet('cp-c'+n+'-'+k,''));continue;}
+    rkSet('cp-c'+n+'-code',c.code);rkSet('cp-c'+n+'-cty',String(c.country||'').trim());rkSet('cp-c'+n+'-mkt',String(c.market||'').trim());rkSet('cp-c'+n+'-note',(c.code&&notes[c.code])||'');
+    if(c.code&&c.yahoo)yahoo[c.code]=String(c.yahoo).trim().toUpperCase();
+    aiNames[n]=String(c.name||'');
+    const row={code:c.code,mkt:String(c.market||''),cty:String(c.country||'')};
+    rkSet('cp-c'+n+'-name',cpPriceKind(row)&&cpPriceKind(row)!=='yf'?'':aiNames[n]);   // 日米は株探の社名
+    about[c.code||('N'+n)]={about:String(c.about||''),urls:Array.isArray(c.urls)?c.urls:[]};
+  }
+  cpSetJson('cp-yahoo',yahoo);cpSetJson('cp-about',{...about,_common:String(j.common||'')});
+  if(j.theme&&String(j.theme).trim())rkSet('cp-theme',String(j.theme).replace(/\\n/g,'\n').trim());
+  if(j.hook&&!rkV('cp-hook').trim())rkSet('cp-hook',String(j.hook).replace(/\\n|／/g,'\n'));
+  cpTouch();cpRenderSide();
+  await cpFetchPrices(null);
+  for(let n=1;n<=4;n++)if(!rkV('cp-c'+n+'-name').trim()&&aiNames[n])rkSet('cp-c'+n+'-name',aiNames[n]);
+  await cpNoteAuto(false);
+  cpTouch();
+  const msgs=['会社を入れ、株価・為替・社名・note の記事を取りました'];
+  if(list.length<2)msgs.push('⚠ 会社が'+list.length+'社しかありません（2〜4社）');
+  if(j.common)msgs.push('共通：'+j.common);
+  if(j.notes)msgs.push('メモ：'+j.notes);
+  const v=document.getElementById('cp-verdict');if(v){v.textContent=msgs.join('\n');v.style.whiteSpace='pre-wrap';v.style.display='block';v.style.color=list.length<2?'#ef4444':'#16a34a';}
+  cpLoadMedia(true).then(()=>{cpRenderSide();cpMount();});
+}
+
+// ---- note の記事（ランキングと同じ：タイトルの（）のコードが一致する記事が ⭐） ----
+async function cpNoteAuto(force,btn){
+  const el=document.getElementById('cp-note-view');
+  if(btn)btn.disabled=true;
+  try{
+    let list;try{list=await ndupLoad(!!force);}catch(e){if(el)el.textContent='note の記事を調べられませんでした（'+(e.message||e)+'）';return;}
+    for(const r of cpActive()){const hits=rkNoteHits(list,r);const cur=rkV('cp-c'+r.n+'-note').trim();if(hits.length&&(force||!cur))rkSet('cp-c'+r.n+'-note',hits[0].url);}
+    cpTouch();cpRenderNotes();cpChanged();
+  }finally{if(btn)btn.disabled=false;}
+}
+function cpRenderNotes(){
+  const el=document.getElementById('cp-note-view');if(!el)return;
+  const list=Array.isArray(_ndupList)?_ndupList:[];
+  const rows=cpActive();
+  if(!rows.length){el.innerHTML='';return;}
+  const byDate=list.slice().sort((a,b)=>String(b.publishAt||'').localeCompare(String(a.publishAt||'')));
+  const opt=(it,star)=>'<option value="'+esc(it.url)+'">'+esc((star?'⭐ ':'　 ')+String(it.publishAt||'').slice(0,10)+'  '+(it.title||''))+'</option>';
+  el.innerHTML=rows.map(r=>{
+    const hits=rkNoteHits(list,r),hitSet=new Set(hits.map(it=>it.url));
+    const cur=rkV('cp-c'+r.n+'-note').trim();
+    const extra=cur&&!list.some(it=>it.url===cur)?'<option value="'+esc(cur)+'">'+esc(cur)+'</option>':'';
+    return '<div style="display:flex;gap:4px;align-items:center;"><b style="flex:none;width:6em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">'+esc(r.name||r.code)+'</b>'
+      +'<select style="flex:1;min-width:0;font-size:11px;" onchange="rkSet(\'cp-c'+r.n+'-note\',this.value);cpChanged()">'
+      +'<option value="">（記事なし）</option>'+extra+hits.map(it=>opt(it,true)).join('')+byDate.filter(it=>!hitSet.has(it.url)).map(it=>opt(it,false)).join('')+'</select></div>';
+  }).join('');
+  rows.forEach((r,i)=>{const sel=el.querySelectorAll('select')[i];if(sel)sel.value=rkV('cp-c'+r.n+'-note').trim();});
+}
+
+// ---- 決算資料（各社の欄に。ランキングと同じ取り込み方） ----
+function cpOpenIR(code){
+  const r=cpActive().find(x=>x.code===code);if(!r)return;
+  const k=cpPriceKind(r);
+  const q=k==='jp'?(r.name||r.code)+' 決算短信':k==='us'?r.code+' SEC 8-K earnings release':(r.name||r.code)+' investor relations earnings release';
+  window.open('https://www.google.com/search?q='+encodeURIComponent(q),'_blank');
+}
+async function cpSetFin(code,obj){_cpFin[code]=obj;await KT_FILES.put('cp:fin:'+code,obj);cpTouch();}
+async function cpPickFin(code,input){
+  const f=input.files&&input.files[0];if(!f)return;
+  try{const obj=/\.html?$/i.test(f.name)||/html/.test(f.type)?rkHtmlFile(f.name,rkDecodeHtml(await f.arrayBuffer())):(await readFilesAsBase64([f]))[0];await cpSetFin(code,obj);}
+  catch(e){alert('読み込めませんでした：'+(e.message||e));}
+  cpRenderSide();
+}
+async function cpFinText(code){
+  let t='';
+  try{t=String(await navigator.clipboard.readText()||'').trim();}catch(e){alert('クリップボードを読めませんでした');return;}
+  if(t.length<200){alert('本文が短すぎます（'+t.length+'字）。決算資料のページで Ctrl+A → Ctrl+C してから押してください');return;}
+  if(/enable javascript|javascript を有効|JavaScriptを有効/i.test(t)&&t.length<2000){alert('JavaScript を求めるページの文字です。本文が出ているページでコピーしてください');return;}
+  const bytes=new TextEncoder().encode(t);let bin='';for(let i=0;i<bytes.length;i+=0x8000)bin+=String.fromCharCode(...bytes.subarray(i,i+0x8000));
+  await cpSetFin(code,{name:code+'_本文.txt',mimeType:'text/plain',size:bytes.length,data:btoa(bin)});
+  cpRenderSide();
+}
+async function cpFinUrl(code,btn,url){
+  let u=String(url||'').trim();
+  if(!u){try{u=String(await navigator.clipboard.readText()||'').trim();}catch(e){alert('クリップボードを読めませんでした。枠に URL を貼ってください。');return;}}
+  if(!/^https:\/\//i.test(u)){alert('URL（https://〜）ではありません：'+u.slice(0,80));return;}
+  const inp=document.getElementById('cp-furl-'+code);if(inp)inp.value=u;
+  if(btn)btn.disabled=true;
+  try{
+    const res=await fetch('/api/fetch-doc?url='+encodeURIComponent(u));const d=await res.json();
+    if(!d.ok)throw new Error(d.reason||'取得できませんでした');
+    await cpSetFin(code,{name:d.name,mimeType:d.mimeType,size:d.size,data:d.data,url:u});
+  }catch(e){alert('取れませんでした：'+(e.message||e)+(/sec\.gov/i.test(u)?'\n\nSEC（8-K）は自動の取得を断ることがあります。ページを Ctrl+S で保存した HTML を「📎 添付」で入れてください':''));}
+  finally{if(btn)btn.disabled=false;}
+  cpRenderSide();
+}
+async function cpDelFin(code){delete _cpFin[code];try{await KT_FILES.del('cp:fin:'+code);}catch(e){}cpTouch();cpRenderSide();}
+
+// ---- ② 指標を選んで数字を読む（Gemini 1回で全社。手で作る道は ChatGPT ＋ CK） ----
+const cpFinTargets=()=>cpActive().filter(r=>r.code&&cpPriceKind(r));
+const cpFinZipName=(r,i)=>{const f=_cpFin[r.code];return f?((i+1)+'_'+r.code+'_'+String(f.name||'決算資料').replace(/[\/:*?"<>|]/g,'')):'';};
+function cpFinPrompt(manual){
+  const t=cpFinTargets(),about=cpJson('cp-about',{});
+  const lines=t.map((r,i)=>'- '+(r.name||r.code)+'（'+r.code+'・'+(r.mkt||r.cty||'')+'・通貨 '+cpCurrency(r)+'）… '+(manual?'ZIP の中の「'+cpFinZipName(r,i)+'」':'添付「'+((_cpFin[r.code]||{}).name||'')+'」')).join('\n');
+  return `${manual?'添付の ZIP の中の':'添付の'}決算資料をもとに、次の会社を「決算の数字」で比べる動画の指標を選び、数字を読み取ってください。資料に書かれた数字（と、そこから確実に計算できる数字）だけを使います。
+
+## 会社（この並び）
+${lines}
+${about._common?'\n共通の事業：'+about._common+'\n':''}
+## 指標の選び方
+- 決まった指標はない。共通する事業と業界の特性から、比べる意味のある指標を選ぶ。
+- 全社の資料に載っているか、載っている数字から確実に計算できるものだけ。分からない値は推定しない（null にして text に「資料になし」）。
+- 同じ期間・同じ定義で比べる。実績と予想、四半期単独と累計を混ぜない。会計基準やセグメントの範囲が違うときは notes に書く。
+- 金額・率・成長率を組み合わせ、規模だけの比較にしない。業界に固有の重要な指標を優先する（銀行に一般企業と同じ指標を当てはめない）。
+- 「大きい＝投資先として有利」とは言わない。
+- 指標は2つの段に分ける：
+  - "main"（動画で1つずつ動かして見せる、いちばん大事な指標）を3〜4個。
+  - "table"（最後の表にだけ出す指標）を2〜4個。
+- 時価総額・PER・PBR は選ばない（ツールが株価から計算して表に足す）。
+
+## 指標の種類（kind）
+- "money"：金額（売上高・営業利益など）。value は各社の通貨の「億」（日本株は億円、米国株は億ドル、ほかはその国の通貨の億）。小数1けたまで。百万円なら100で割る。円への換算はツールがする。
+- "quantity"：数量（販売台数など。unit に単位）
+- "ratio"：0〜100% が自然な上限の割合（自己資本比率・構成比など）。value は % の数（12.5）
+- "growth"：増減率（前年同期比など）。value は % の数（マイナスもある）。赤字転落・黒字転換など率を出せないときは value を null、text に「黒字転換」など
+- "multiple"：倍率・回転率（unit に「倍」「回」）
+- "other"：ほか（unit に単位）
+- 営業利益率のように 0〜100% に収まらないこともある率は "other"（unit「%」）にしてよい。
+
+## ラベル（指標ごとの数字の優劣。銘柄の推奨ではない）
+- better：その指標が高いほうが良い "high"、低いほうが良い "low"。
+- 各社の値に label：良い向きでいちばんの会社に "GOOD"。数字がほぼ同じ（差が1割以内、率なら1ポイント以内）で優劣をつけられない会社どうしには "DRAW"。つけない会社は null。
+- GOOD を必ずつける必要はない。差が小さければ DRAW、決められなければラベルなし。
+- label をつけたら labelReason に理由（数字の比較）を書く。
+
+## 1株あたりの数字（ツールが PER・PBR・時価総額を計算する）
+- eps_forecast：会社予想の通期の1株当たり当期純利益（無ければ null）
+- eps_actual：直近の通期実績の1株当たり当期純利益（無ければ null）
+- bps：直近の1株当たり純資産（無ければ null）
+- shares：期末の発行済株式数（自己株式を除く。株）。日本株は「期末発行済株式数（自己株式を含む）」から「期末自己株式数」を引く。米国株は資料の株数（希薄化後の加重平均でよい）。無ければ null
+- 金額は各社の通貨の1株あたり（円・ドルなど）。
+
+## 出力（JSON だけ）
+{"companies":[{"code":"コード","period_label":"2026年3月期 第2四半期累計","doc_kind":"決算短信","currency":"JPY","per_share":{"eps_forecast":123.4,"eps_actual":110.2,"bps":1500.3,"shares":123456789},"note":""}],
+ "metrics":[{"id":"英数字の短い名前","name":"営業利益率","kind":"other","unit":"%","tier":"main","better":"high","definition":"営業利益÷売上高×100","caption":"画面に出す短い説明（15字以内。例：本業でもうけた割合）",
+   "values":[{"code":"コード","value":12.5,"text":null,"label":"GOOD","labelReason":"…","source":{"document":"資料の名前","page":"ページ","items":["売上高","営業利益"]}}]}],
+ "notes":"気をつける点（決算期の違い・会計基準の違い など）"}`;
+}
+async function cpCopyFinPrompt(btn){
+  const t=cpFinTargets();
+  if(t.length<2){alert('株価を取れる会社が2社以上ありません');return;}
+  const miss=t.filter(r=>!_cpFin[r.code]);
+  if(miss.length){alert('決算資料がありません：'+miss.map(r=>r.name||r.code).join('・'));return;}
+  copyText(cpFinPrompt(true),btn);
+  try{
+    const zip=new JSZip();
+    t.forEach((r,i)=>{const f=_cpFin[r.code];zip.file(cpFinZipName(r,i),f.data,{base64:true});});
+    const blob=await zip.generateAsync({type:'blob'});
+    const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='企業比較_'+(cpThemeFlat()||'決算').replace(/[\/:*?"<>|]/g,'')+'_決算資料.zip';
+    document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),3000);
+    cpStatus('プロンプトをコピーし、決算資料の ZIP を保存しました。ChatGPT に ZIP を添付してプロンプトを貼ってください','ok');
+  }catch(e){cpStatus('ZIP を作れませんでした：'+(e.message||e),'error');}
+}
+function cpFcFin(btn){const r=rkV('cp-fin-paste').trim();if(!r){alert('指標と数字の答えを貼り付けてください');return;}copyText(rkFcPrompt(cpFinPrompt(true),r),btn);}
+async function cpReadFin(btn){
+  const t=cpFinTargets();
+  if(t.length<2){alert('株価を取れる会社が2社以上ありません');return;}
+  const miss=t.filter(r=>!_cpFin[r.code]);
+  if(miss.length){alert('決算資料がありません：'+miss.map(r=>r.name||r.code).join('・'));return;}
+  if(cpJson('cp-fin',null)&&(cpJson('cp-fin',{}).metrics||[]).length&&!confirm('いまの指標と数字を読み直しますか？（手で直した数字・ラベルも上書きします）'))return;
+  rkBusy(btn,true,'指標を選んで数字を読んでいます');cpStatus('指標を選んで数字を読んでいます…（'+t.length+'社・1回。1〜2分かかります）','info');
+  try{
+    const res=await aiFetch('/api/analyze',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({prompt:cpFinPrompt(false),files:t.map(r=>_cpFin[r.code]),models:saAutoModelChain('high'),json:true,temperature:0.1})});
+    const d=await res.json();
+    if(!d.ok)throw new Error(d.error||'読み取りに失敗しました');
+    cpApplyFin(d.text);
+  }catch(e){cpStatus('❌ '+(e.message||e),'error');}
+  finally{rkBusy(btn,false);}
+}
+const CP_KINDS=['money','quantity','ratio','growth','multiple','other'];
+function cpApplyFin(text){
+  const j=rkParseJson(text);
+  if(!j||!Array.isArray(j.metrics)){cpStatus('❌ 答えの形が違います（metrics がありません）','error');return;}
+  const rows=cpActive();
+  const idOf=code=>{const c=cpNorm(code);const r=rows.find(x=>x.code===c)||rows.find(x=>x.name&&String(code||'').includes(x.name));return r?cpId(r):null;};
+  const companies={};
+  for(const c of (j.companies||[])){const id=idOf(c.code);if(!id)continue;
+    companies[id]={period_label:String(c.period_label||''),doc_kind:String(c.doc_kind||''),currency:String(c.currency||''),note:String(c.note||''),per_share:c.per_share||{}};}
+  const used=new Set();
+  const metrics=j.metrics.filter(m=>m&&m.name).map((m,i)=>{
+    let id=String(m.id||'m'+i).replace(/[^\w]/g,'_')||('m'+i);while(used.has(id))id+='_';used.add(id);
+    const kind=CP_KINDS.includes(m.kind)?m.kind:'other';
+    return {id,name:String(m.name),kind,tier:m.tier==='table'?'table':'main',better:m.better==='low'?'low':m.better==='high'?'high':null,unit:m.unit==null?null:String(m.unit),
+      definition:String(m.definition||''),caption:String(m.caption||'').trim()||null,period:null,
+      values:(m.values||[]).map(v=>({companyId:idOf(v.code),value:typeof v.value==='number'?v.value:cpNum(v.value),text:v.text||null,label:v.label==='GOOD'||v.label==='DRAW'?v.label:null,labelReason:v.labelReason||null,source:v.source||null})).filter(v=>v.companyId)};
+  });
+  cpSetJson('cp-fin',{companies,metrics,notes:String(j.notes||'')});cpTouch();
+  const main=metrics.filter(m=>m.tier==='main').length;
+  cpStatus(metrics.length+'個の指標を入れました（動かす指標 '+main+'個）'+(j.notes?'\nメモ：'+j.notes:'')+'。下の表と「確かめること」を見てください',main?'ok':'error');
+  cpRenderSide();cpMount();
+}
+// 表で直す（指標の名前・種類・段・向き・単位、各社の値・ラベル）
+function cpFinEdit(mi,key,v,ci){
+  const fin=cpJson('cp-fin',{})||{};const m=(fin.metrics||[])[mi];if(!m)return;
+  if(ci==null){
+    if(key==='del'){fin.metrics.splice(mi,1);}
+    else if(key==='up'||key==='down'){const j=mi+(key==='up'?-1:1);if(j<0||j>=fin.metrics.length)return;[fin.metrics[mi],fin.metrics[j]]=[fin.metrics[j],fin.metrics[mi]];}
+    else if(key==='better')m.better=v||null;
+    else m[key]=v;
+  }else{
+    const id=cpId(cpActive()[ci]);let x=m.values.find(y=>y.companyId===id);if(!x){x={companyId:id,value:null};m.values.push(x);}
+    if(key==='value'){const n=cpNum(v);x.value=n;x.text=n==null&&String(v).trim()?String(v).trim():null;}
+    else if(key==='label'){x.label=v||null;if(!v)x.labelReason=null;}
+    else x[key]=v;
+  }
+  cpSetJson('cp-fin',fin);cpChanged();
+}
+// 確かめること（部品の確認：ラベルと数字の食い違い・出典・為替・決算期）
+async function cpRenderCheck(){
+  const el=document.getElementById('cp-check');if(!el)return;
+  const data=cpData();if(!data.metrics.length){el.innerHTML='';return;}
+  let KV;try{KV=await evVizLoad();}catch(e){return;}
+  if(!KV.compare)return;
+  const w=KV.compare.warnings(data,KV.compare.ensureSettings(cpJson('cp-settings',null)));
+  el.innerHTML=w.length?'<div style="padding:6px 8px;background:#fff7ed;border:1px solid #fed7aa;border-radius:6px;color:#9a3412;"><b>確かめること</b><ul style="margin:4px 0 0;padding-left:18px;">'+w.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul></div>':'<div style="color:#16a34a;">✔ ラベルと数字の食い違い・足りないデータはありません</div>';
+}
+
+// ---- ③ 台本・投稿文（API 1回。台本は短く） ----
+async function cpScriptPrompt(){
+  const KV=await evVizLoad();
+  const data=cpData(),about=cpJson('cp-about',{});
+  const scenes=KV.compare.scenes(data);
+  const vt=(m,c)=>KV.compare.valueText(data,m,m.values.find(v=>v.companyId===c.id));
+  const met=data.metrics.map(m=>'- '+m.name+'（'+(m.tier==='main'?'動かす':m.tier==='table'?'表だけ':'参考・優劣なし')+(m.better?'・'+(m.better==='high'?'高いほうが良い':'低いほうが良い'):'')+'）：'
+    +data.companies.map(c=>{const v=m.values.find(x=>x.companyId===c.id);return c.name+' '+vt(m,c)+(m.tier!=='ref'&&v&&v.label?'〔'+v.label+'〕':'');}).join('、')).join('\n');
+  const stock=data.companies.filter(c=>c.prices.length>1).map(c=>c.name+' '+((c.prices[c.prices.length-1].close/c.prices[0].close-1)*100).toFixed(1)+'%').join('、');
+  const list=scenes.map(s=>'- "'+s.id+'"：'+KV.compare.sceneTitle(s,data)).join('\n');
+  const comp=data.companies.map(c=>'- '+c.name+'（'+c.code+'・'+[c.country,c.market].filter(Boolean).join('・')+'）'+(c.period_label?'：'+c.period_label:'')+((about[c.code]||{}).about?'。'+about[c.code].about:'')).join('\n');
+  return `「${cpThemeFlat()}」を決算の数字で比べる、縦のショート動画（40秒前後）の短い台本と、投稿文を作ってください。
+動画は3Dの動きと効果音が中心で、音声は短く添えるだけです。
+
+## 材料
+${about._common?'- 共通の事業：'+about._common+'\n':''}${comp}
+- 指標（画面と同じ数字。〔〕は数字の比較のラベル）
+${met}
+${stock?'- 株価（6か月）：'+stock+'\n':''}${data.fx&&data.fx.rates&&Object.keys(data.fx.rates).length?'- 金額は円に換算（'+Object.entries(data.fx.rates).map(([k,v])=>'1'+k+'='+v+'円').join('・')+'）\n':''}
+## 場面（この順に流れます）
+${list}
+
+## 台本の決まり
+- 場面ごとに1文（20字前後。長くても30字）。話し言葉で、やさしい日本語。
+- "metric:〇" は、何を比べるか（と、目立つ差）を一言。数字はすべて読まない。
+- 指標ごとに、どの会社の数字が高い・低いと言うのはよい。動画全体として、どの銘柄が良い・買い・おすすめとは言わない。総合の順位も言わない。
+- "compare" は株価の動きを一言（理由は書かない）。"table" は表にまとめたことを一言。"promo" は空でよい。
+- 材料に無い数字を入れない。
+
+## 投稿文
+- yt_title：YouTube ショートのタイトル（40字以内。社名かテーマを入れる。銘柄をすすめる言い方はしない）
+- description：概要欄の本文（3〜4文）。何を比べたか、指標ごとに目立った差。銘柄をすすめない。数字の一覧・出典・為替・note の案内・タグはツールが足すので書かない。
+- comment：固定コメント（1〜2文）。見た人が答えたくなる問いかけ（例：どの指標が気になりましたか？）。
+${rkV('cp-hook').trim()?'':'- hook：表紙の題（引き）。何を比べると何がわかるか。「\\n」で3行以内、1行12字以内。\n'}
+## 出力（JSON だけ）
+{"narration":{"場面id":"台本"},${rkV('cp-hook').trim()?'':'"hook":"…",'}"yt_title":"…","description":"…","comment":"…"}`;
+}
+async function cpCopyScriptPrompt(btn){try{copyText(await cpScriptPrompt(),btn);}catch(e){alert(e.message||e);}}
+async function cpScript(btn){
+  const data=cpData();
+  if(data.companies.length<2||!data.metrics.length){alert('会社（2社以上）と指標（📄 決算）を入れてください');return;}
+  const s=cpJson('cp-settings',null);
+  if(s&&s.narration&&Object.values(s.narration).some(n=>n&&n.text)&&!confirm('いまの台本を作り直しますか？（手で直した台本も上書きします）'))return;
+  rkBusy(btn,true,'台本を作っています');cpStatus('台本を作っています…（1回）','info');
+  try{
+    const res=await aiFetch('/api/analyze',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({prompt:await cpScriptPrompt(),models:saAutoModelChain('high'),json:true,temperature:0.5})});
+    const d=await res.json();
+    if(!d.ok)throw new Error(d.error||'台本を作れませんでした');
+    await cpApplyScript(d.text);
+  }catch(e){cpStatus('❌ '+(e.message||e),'error');}
+  finally{rkBusy(btn,false);}
+}
+async function cpApplyScript(text){
+  const j=rkParseJson(text);
+  if(!j||!j.narration){cpStatus('❌ 答えの形が違います（narration がありません）','error');return;}
+  cpSetJson('cp-ai',j);
+  if(j.hook&&!rkV('cp-hook').trim())rkSet('cp-hook',String(j.hook).replace(/\\n|／/g,'\n'));
+  const KV=await evVizLoad();
+  const nar=KV.compare.buildNarration(cpData(),j.narration||{});
+  const st=KV.compare.ensureSettings(cpJson('cp-settings',null));
+  cpSetJson('cp-settings',{...st,narration:nar});
+  if(j.yt_title)rkSet('cp-yt-title',j.yt_title);
+  cpDescRender(true);cpTouch();
+  cpStatus('台本・投稿文を入れました。「🎬 動画」で音声を作ってください（音声なしでも動画は作れます）','ok');
+  if(_cpHandle){_cpHandle.unmount();_cpHandle=null;}
+  cpRenderSide();cpMount();
+}
+// 概要欄：AI の本文 ＋ 比較の数字（ツールが作る。画面と同じ文字）＋ 為替 ＋ データ ＋ note ＋ 固定文 ＋ タグ
+async function cpDescRender(force){
+  const ai=cpJson('cp-ai',{})||{},data=cpData();
+  let KV=null;try{KV=await evVizLoad();}catch(e){}
+  const cs=(cpJson('cp-fin',{})||{}).companies||{};
+  let numBlock='';
+  if(KV&&KV.compare&&data.metrics.length){
+    numBlock='■ 比較の数字（ラベルは指標ごとの数字の比較で、銘柄のおすすめではありません）\n'+data.metrics.map(m=>'【'+m.name+'】'+(m.tier==='ref'?'（参考）':'')+'\n'+data.companies.map(c=>{const v=m.values.find(x=>x.companyId===c.id);return '・'+c.name+'：'+KV.compare.valueText(data,m,v)+(m.tier!=='ref'&&v&&v.label?'（'+v.label+'）':'');}).join('\n')).join('\n');
+    const fx=KV.compare.fxNote(data);if(fx)numBlock+='\n'+fx;
+    if(data.notes&&data.notes.length)numBlock+='\n※'+data.notes.join('\n※');
+  }
+  const notes=data.companies.filter(c=>c.note_url).map(c=>c.name+'：'+c.note_url);
+  const noteBlock=notes.length?'▼ 株価分析（note）\n'+notes.join('\n'):'▼ 個別銘柄の分析（note）\n'+dgNoteUrl();
+  const dataBlock='■ データ\n株価：'+(data.price_asof?jpDateRk(data.price_asof)+'時点の終値（6か月）':'')+'\n決算：\n'+data.companies.map(c=>'・'+c.name+'：'+[(cs[c.id]||{}).period_label,(cs[c.id]||{}).doc_kind].filter(Boolean).join(' ')).join('\n');
+  let fixed='';try{fixed=String(kgGet('dg-fixed')||DG_FIXED_DEF).trim();}catch(e){}
+  const eng=cpEngine();if(eng!=='gemini'&&rkV('cp-voice-name'))fixed=[fixed,'音声：'+RK_ENGINES[eng].name+':'+rkV('cp-voice-name').replace(/（.*）$/,'')].filter(Boolean).join('\n');
+  const tags=['#'+cpThemeFlat().replace(/\s/g,''),'#企業比較','#決算','#株式投資','#shorts'].concat(data.companies.map(c=>'#'+String(c.name).replace(/\s/g,''))).filter(t=>t.length>1);
+  const desc=[String(ai.description||'').trim(),numBlock,noteBlock,dataBlock,fixed,[...new Set(tags)].join(' ')].filter(Boolean).join('\n\n');
+  const comment=[String(ai.comment||'').trim(),notes.length?noteBlock:''].filter(Boolean).join('\n\n');
+  const put=(id,autoId,v)=>{const cur=rkV(id);if(force||!cur.trim()||cur===rkV(autoId)){rkSet(id,v);}rkSet(autoId,v);};
+  put('cp-desc','cp-desc-auto',desc);put('cp-comment','cp-comment-auto',comment);
+  cpTouch();
+}
+
+// ---- トップ画像（プロンプトをコピー → 外の AI で作った画像を取り込む） ----
+async function cpPickImg(slot,input){
+  const f=input.files&&input.files[0];if(!f)return;
+  try{const url=await rkShrinkImage(f);_cpImg[slot]=url;await KT_FILES.put('cp:img:'+slot,url);cpTouch();}
+  catch(e){alert('画像を読み込めませんでした：'+(e.message||e));}
+  cpRenderSide();cpMount();
+}
+async function cpDelImg(slot){delete _cpImg[slot];try{await KT_FILES.del('cp:img:'+slot);}catch(e){}cpTouch();cpRenderSide();cpMount();}
+function cpImgPrompt(){
+  const common=(cpJson('cp-about',{})||{})._common||'';
+  return '縦長（9:16）の写真風の画像。文字・数字・ロゴ・社名、実在の工場や製品とわかるものは入れない。「'+cpThemeFlat()+'」を比べる動画の表紙。'+(common?'共通の事業（'+common+'）が':'その事業が')+'使われている身近な場面（完成した製品・それを使う人や街 など）を、印象的なイメージで表す。工場の中・製造装置が並ぶ絵は使わない。';
+}
+
+// ---- 左の欄の描き直し ----
+function cpRenderSide(){
+  cpPriceInfo();cpRenderNotes();
+  if(!Array.isArray(_ndupList)&&cpActive().length)ndupLoad(false).then(()=>cpRenderNotes()).catch(()=>{});
+  const tt=document.getElementById('cp-top-tools');
+  if(tt){const img=_cpImg.top;tt.innerHTML=cpThemeFlat()?(img?'<img src="'+img+'">':'')+'<span style="color:var(--text-sub);">トップ画像</span>'
+    +'<button class="btn-sm" style="background:#475569;color:#fff;" onclick="copyText(cpImgPrompt(),this)" title="'+esc(cpImgPrompt())+'">💬 プロンプト</button>'
+    +'<label class="btn-sm" style="cursor:pointer;">🖼 取り込む<input type="file" accept="image/*" style="display:none;" onchange="cpPickImg(\'top\',this)"></label>'
+    +(img?'<button class="btn-sm" onclick="cpDelImg(\'top\')" title="画像を外す">×</button>':''):'';}
+  for(let n=1;n<=4;n++){
+    const el=document.getElementById('cp-c'+n+'-tools');if(!el)continue;
+    const r=cpRows().find(x=>x.n===n);
+    if(!r||!r.code||!cpPriceKind(r)){el.innerHTML='';continue;}
+    const f=_cpFin[r.code],c=esc(r.code);
+    el.innerHTML='<span style="color:var(--text-sub);">決算</span>'
+      +'<button class="btn-sm" onclick="cpOpenIR(\''+c+'\')" title="この会社の決算資料を探す（日本株は決算短信、米国株は 8-K、それ以外は決算発表資料）">🔍 IR</button>'
+      +'<input type="text" id="cp-furl-'+c+'" value="'+esc((f&&f.url)||'')+'" placeholder="資料の URL" style="width:9em;font-size:11px;padding:2px 4px;" onchange="cpFinUrl(\''+c+'\',null,this.value)" title="決算資料の URL（PDF・決算発表のページ）。貼ると取り込みます">'
+      +'<button class="btn-sm" onclick="cpFinUrl(\''+c+'\',this)" title="クリップボードの URL を取り込みます">📋 貼付</button>'
+      +'<button class="btn-sm" onclick="cpFinText(\''+c+'\')" title="決算資料のページで Ctrl+A → Ctrl+C してから押すと、その本文を資料として入れます">📋 本文</button>'
+      +'<label class="btn-sm" style="cursor:pointer;max-width:12em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;'+(f?'':'color:#d97706;')+'" title="'+esc(f?f.name:'決算資料を添付（PDF・保存した HTML）')+'">📎 '+(f?esc(f.name):'添付')+'<input type="file" accept=".pdf,application/pdf,.htm,.html,text/html,.txt" style="display:none;" onchange="cpPickFin(\''+c+'\',this)"></label>'
+      +(f?'<button class="btn-sm" onclick="cpDelFin(\''+c+'\')" title="資料を外す">×</button>':'');
+  }
+  // 指標の表（直せる）
+  const fv=document.getElementById('cp-fin-view');
+  if(fv){
+    const fin=cpJson('cp-fin',{})||{},rows=cpActive(),cs=fin.companies||{};
+    const ms=Array.isArray(fin.metrics)?fin.metrics:[];
+    const sel=(mi,key,val,opts,ci)=>'<select style="font-size:11px;" onchange="cpFinEdit('+mi+',\''+key+'\',this.value'+(ci==null?'':','+ci)+')">'+opts.map(([v,l])=>'<option value="'+v+'"'+(String(val||'')===v?' selected':'')+'>'+l+'</option>').join('')+'</select>';
+    const inp=(mi,key,val,w,ci,title)=>'<input type="text" value="'+esc(val==null?'':String(val))+'" style="width:'+w+';font-size:11px;padding:1px 3px;"'+(title?' title="'+esc(title)+'"':'')+' onchange="cpFinEdit('+mi+',\''+key+'\',this.value'+(ci==null?'':','+ci)+')">';
+    const head=rows.length?'<div style="margin-top:4px;color:var(--text-sub);">'+rows.map(r=>{const x=cs[cpId(r)]||{};return esc(r.name||r.code)+'：'+esc(x.period_label||'決算期なし')+(x.note?' ⚠ '+esc(x.note):'');}).join('<br>')+'</div>':'';
+    fv.innerHTML=head+ms.map((m,mi)=>'<div style="margin-top:6px;border-top:1px solid var(--border);padding-top:4px;">'
+      +'<div style="display:flex;gap:3px;align-items:center;flex-wrap:wrap;">'+inp(mi,'name',m.name,'9em')
+      +sel(mi,'tier',m.tier,[['main','動かす'],['table','表だけ']])
+      +sel(mi,'kind',m.kind,[['money','金額'],['quantity','数量'],['ratio','割合(0〜100%)'],['growth','増減率'],['multiple','倍率'],['other','ほか']])
+      +sel(mi,'better',m.better,[['high','高いほうが良い'],['low','低いほうが良い'],['','向きなし']])
+      +(m.kind==='money'||m.kind==='ratio'||m.kind==='growth'?'':'単位'+inp(mi,'unit',m.unit,'3em'))
+      +'<button class="btn-sm" style="padding:0 5px;" onclick="cpFinEdit('+mi+',\'up\')">▲</button><button class="btn-sm" style="padding:0 5px;" onclick="cpFinEdit('+mi+',\'down\')">▼</button><button class="btn-sm" style="padding:0 5px;" onclick="if(confirm(\'この指標を外しますか？\'))cpFinEdit('+mi+',\'del\')">×</button></div>'
+      +(m.definition?'<div style="color:var(--text-sub);">'+esc(m.definition)+'</div>':'')
+      +rows.map((r,ci)=>{const v=(m.values||[]).find(x=>x.companyId===cpId(r))||{};
+        return '<div style="display:flex;gap:3px;align-items:center;"><span style="flex:none;width:6.5em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">'+esc(r.name||r.code)+'</span>'
+          +inp(mi,'value',v.value!=null?v.value:(v.text||''),'6em',ci,m.kind==='money'?'各社の通貨の億（例 1234.5）':'')+(m.kind==='money'?'<span style="color:var(--text-sub);">億'+esc(cpCurrency(r))+'</span>':'')
+          +sel(mi,'label',v.label,[['','—'],['GOOD','GOOD'],['DRAW','DRAW']],ci)
+          +inp(mi,'labelReason',v.labelReason,'9em',ci,'ラベルの理由')
+          +'<span style="color:var(--text-sub);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;" title="'+esc(v.source?[v.source.document,v.source.page].filter(Boolean).join(' p.'):'出典なし')+'">'+(v.source&&v.source.document?'📄':'⚠出典なし')+'</span></div>';}).join('')
+      +'</div>').join('');
+  }
+  cpRenderCheck();
 }
 // 🧩 決算まとめ：作成済みの決算 PJ の分析動画を選んで並べ、冒頭と最後を付けて 1 本に（部品は KessanViz.digest）
 // 欄（PJ に保存）：dg-date（日付）・dg-title（一覧の名前）・dg-ids（選んだ決算 PJ の id。並び順。JSON）・dg-settings（部品の設定 JSON）・dg-note-url・dg-desc（概要欄）・dg-yt-title
