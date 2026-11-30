@@ -19135,8 +19135,9 @@ async function cpApplyResearch(){
   }
   cpSetJson('cp-yahoo',yahoo);cpSetJson('cp-about',{...about,_common:String(j.common||'')});
   if(j.theme&&String(j.theme).trim())rkSet('cp-theme',String(j.theme).replace(/\\n/g,'\n').trim());
-  if(j.hook&&!rkV('cp-hook').trim())rkSet('cp-hook',String(j.hook).replace(/\\n|／/g,'\n'));
-  if(j.group!=null&&!rkV('cp-group').trim())rkSet('cp-group',String(j.group||'').trim());
+  // 「欄に入れる」は作り直しの操作なので、表紙の問い・呼び名は AI の答えで上書きする（空のときだけだと前の文が残った。すみぽん 2026-11-30）
+  if(j.hook)rkSet('cp-hook',String(j.hook).replace(/\\n|／/g,'\n'));
+  if(j.group!=null)rkSet('cp-group',String(j.group||'').trim());
   // 決算資料の URL（AI が出したもの）。会社ごとに覚えておき、ツールが取り込む
   const docs={};list.forEach(c=>{if(c.code&&Array.isArray(c.docs))docs[c.code]=c.docs.filter(d=>d&&/^https:\/\//i.test(String(d.url||''))).map(d=>({kind:String(d.kind||''),url:String(d.url).trim()}));});
   cpSetJson('cp-docs',docs);
