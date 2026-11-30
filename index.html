@@ -18268,7 +18268,7 @@ ${RK_CHECK_RULE}
 - 根拠の判定の1〜3をどう満たすか（1行ずつ）
 - 表紙の題（引き）：このランキングを見ると何がわかるか・何の役に立つかが一目でわかる言い方。ランキングの根拠から言えることだけ。「／」で3行以内、1行12字以内。「TOP5」は付けない。
 
-最後に、候補の一覧を次の形の JSON で出してください。
+最後に、候補の一覧を次の形の JSON で、\`\`\`json 〜 \`\`\` のコードブロックに入れて出してください。
 \`\`\`json
 {"candidates": [{"theme": "テーマ（例：HBM）", "metric": "比べるもの（例：世界シェア）", "hook": "表紙の題（「／」で行を分ける）", "source": "出典名と調査年"}]}
 \`\`\``;
@@ -18371,7 +18371,7 @@ ${RK_SOURCE_RULE}
 5. 3位〜1位の上場している会社は、最新の決算の資料の URL を「docs」に入れる：日本株は決算短信と決算説明資料、米国株は 8-K の Exhibit 99.1（あれば 99.2 も）、それ以外は決算発表資料。会社の IR・TDnet・SEC の公式の URL で、資料そのもの（PDF など）を指すもの。4位・5位は空でよい。
 
 ## 出力
-説明のあと、最後に次の形の JSON を出してください（companies は1位から5位まで。rank は出典の順位）。
+説明のあと、最後に次の形の JSON を、\`\`\`json 〜 \`\`\` のコードブロックに入れて出してください（companies は1位から5位まで。rank は出典の順位）。
 ${RK_JSON_SHAPE}`;
 }
 function rkCopyResearch(btn){
@@ -18380,7 +18380,8 @@ function rkCopyResearch(btn){
 }
 // 答えの中の JSON（```json の囲みがあれば最後のもの。無ければ最初の { から最後の } まで）
 function rkParseJson(text){
-  const s=String(text||'');
+  // ChatGPT の画面からコピーすると、空白が「&#x20;」、行の終わりに改行の印「\」（日本語のフォントで「¥」）が入ることがある
+  const s=String(text||'').replace(/&#x20;|&#32;|&nbsp;/g,' ').replace(/[\\¥][ \t]*(\r?\n)/g,'$1');
   const blocks=[...s.matchAll(/```(?:json)?\s*([\s\S]*?)```/g)].map(m=>m[1]);
   const cands=blocks.length?blocks.reverse():[];
   const a=s.indexOf('{'),b=s.lastIndexOf('}');if(a>=0&&b>a)cands.push(s.slice(a,b+1));
@@ -18563,7 +18564,7 @@ ${lines}
 - 資料が決算の発表でないとき（株主総会・自社株買いの報告など）は、すべての value を null にする。
 - note は、空にした項目があるときと、その国のふつうの決算の数字と違う数字（会社独自の調整後の数字など）を使ったときだけ、理由を短く書く（例「決算の資料ではない（株主総会の報告）」「営業利益は載っていない」「前年同期の数字は載っていない（前の四半期と比べている）」）。それ以外は空にする。
 
-## 出力（JSON だけ）
+## 出力（JSON だけ。\`\`\`json 〜 \`\`\` のコードブロックに入れる）
 {"items":[{"code":"コード","period_label":"…","unit":"億円","doc_kind":"決算短信","note":"","rows":[{"label":"売上高","value":1234.5,"yoy_pct":5.2,"yoy_text":null}]}]}`;
 }
 // ZIP の中の名前（各社の資料に順位とコードを付ける）
@@ -18679,7 +18680,7 @@ ${list}
 ${rkV('rk-hook').trim()?'':`## 画面の文字
 - hook：表紙の題（引き）。このランキングを見ると何がわかるか・何の役に立つかが一目でわかる言い方。ランキングの根拠から言えることだけ。「\n」で3行以内、1行12字以内。「TOP5」は付けない。`}
 
-## 出力（JSON だけ）
+## 出力（JSON だけ。\`\`\`json 〜 \`\`\` のコードブロックに入れる）
 {"narration":{"場面id":"台本"},${rkV('rk-hook').trim()?'':'"hook":"…",'}"yt_title":"…","description":"…","comment":"…"}`;
 }
 async function rkCopyScriptPrompt(btn){try{copyText(await rkScriptPrompt(),btn);}catch(e){alert(e.message||e);}}
@@ -19112,7 +19113,7 @@ ${rkV('cp-theme').trim()}
 - 各社の最新の決算の資料の URL を「docs」に入れる：日本株は決算短信と決算説明資料、米国株は 8-K の Exhibit 99.1（あれば 99.2 も）、それ以外は決算発表資料。会社の IR・TDnet・SEC の公式の URL で、資料そのもの（PDF など）を指すもの。
 
 ## 出力
-説明のあと、最後に次の形の JSON を出してください（companies の並びが動画の並びになります。入力に書かれた順があればその順）。
+説明のあと、最後に次の形の JSON を、\`\`\`json 〜 \`\`\` のコードブロックに入れて出してください（companies の並びが動画の並びになります。入力に書かれた順があればその順）。
 ${CP_RESEARCH_SHAPE}`;
 }
 function cpCopyResearch(btn){if(!cpThemeFlat()){alert('1. に会社名かテーマを入れてください');return;}copyText(cpResearchPrompt(),btn);}
@@ -19295,7 +19296,7 @@ ${about._common?'\n共通の事業：'+about._common+'\n':''}
 - shares：期末の発行済株式数（自己株式を除く。株）。日本株は「期末発行済株式数（自己株式を含む）」から「期末自己株式数」を引く。米国株は資料の株数（希薄化後の加重平均でよい）。無ければ null
 - 金額は各社の通貨の1株あたり（円・ドルなど）。
 
-## 出力（JSON だけ）
+## 出力（JSON だけ。\`\`\`json 〜 \`\`\` のコードブロックに入れる）
 {"companies":[{"code":"コード","period_label":"2026年3月期 第2四半期累計","doc_kind":"決算短信","currency":"JPY","per_share":{"eps_forecast":123.4,"eps_actual":110.2,"bps":1500.3,"shares":123456789},"note":""}],
  "metrics":[{"id":"英数字の短い名前","name":"営業利益率","kind":"other","unit":"%","tier":"main","better":"high","definition":"営業利益÷売上高×100","caption":"画面に出す短い説明（15字以内。例：本業でもうけた割合）",
    "values":[{"code":"コード","value":12.5,"text":null,"label":"GOOD","labelReason":"…","source":{"document":"資料の名前","page":"ページ","items":["売上高","営業利益"]}}]}],
@@ -19424,7 +19425,7 @@ ${list}
 - description：概要欄の本文（3〜4文）。表紙の問いへの答えになるように、数字からわかる各社の強み・弱み。銘柄をすすめない。数字の一覧・出典・為替・note の案内・タグはツールが足すので書かない。
 - comment：固定コメント（1〜2文）。見た人が答えたくなる問いかけ（例：どの指標が気になりましたか？）。
 
-## 出力（JSON だけ）
+## 出力（JSON だけ。\`\`\`json 〜 \`\`\` のコードブロックに入れる）
 {"narration":{"場面id":"台本"},"hook":"…","valuation":{"ref_mcap":{"better":"high か low か null","labels":{"会社id":"GOOD か DRAW"},"reason":"…"}},"yt_title":"…","description":"…","comment":"…"}
 （会社id：${data.companies.map(c=>c.name+'＝'+c.id).join('、')}）`;
 }
