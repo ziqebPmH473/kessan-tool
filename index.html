@@ -18723,7 +18723,8 @@ function rkDescRender(force){
   const src=data.source;
   const srcBlock='■ ランキングの根拠\n'+[src.name,[src.year,src.definition].filter(Boolean).join('・')].filter(Boolean).join('（')+(src.year||src.definition?'）':'')+(src.url?'\n'+src.url:'');
   const fins=[...data.companies].sort((a,b)=>b.rank-a.rank).filter(c=>c.financial).map(c=>c.rank+'位 '+c.name+'：'+c.financial.period_label+' '+(c.financial.source.split(' ').pop()||''));
-  const dataBlock='■ データ\n株価：'+(data.price_asof?jpDateRk(data.price_asof)+'時点の終値（6か月）':'')+(fins.length?'\n決算：\n'+fins.join('\n'):'');
+  const asofL=(window.KessanViz&&KessanViz.ranking&&KessanViz.ranking.asofLabel)?KessanViz.ranking.asofLabel(data.companies):'';
+  const dataBlock='■ データ\n株価：'+(asofL?asofL+'の終値（6か月）':data.price_asof?jpDateRk(data.price_asof)+'時点の終値（6か月）':'')+(fins.length?'\n決算：\n'+fins.join('\n'):'');
   let fixed='';try{fixed=String(kgGet('dg-fixed')||DG_FIXED_DEF).trim();}catch(e){}
   const eng=rkEngine();if(eng!=='gemini'&&rkV('rk-voice-name'))fixed=[fixed,'音声：'+RK_ENGINES[eng].name+':'+rkV('rk-voice-name').replace(/（.*）$/,'')].filter(Boolean).join('\n');
   const tags=['#'+rkThemeFlat(),'#'+data.metric_label+'ランキング','#ランキング','#株式投資','#shorts'].concat(data.companies.map(c=>'#'+String(c.name).replace(/\s/g,''))).filter(t=>t.length>1);
@@ -19471,7 +19472,8 @@ async function cpDescRender(force){
   }
   const notes=data.companies.filter(c=>c.note_url).map(c=>c.name+'：'+c.note_url);
   const noteBlock=notes.length?'▼ 株価分析（note）\n'+notes.join('\n'):'▼ 個別銘柄の分析（note）\n'+dgNoteUrl();
-  const dataBlock='■ データ\n株価：'+(data.price_asof?jpDateRk(data.price_asof)+'時点の終値（6か月）':'')+'\n決算：\n'+data.companies.map(c=>'・'+c.name+'：'+[(cs[c.id]||{}).period_label,(cs[c.id]||{}).doc_kind].filter(Boolean).join(' ')).join('\n');
+  const asofL=(KV&&KV.ranking&&KV.ranking.asofLabel)?KV.ranking.asofLabel(data.companies):'';
+  const dataBlock='■ データ\n株価：'+(asofL?asofL+'の終値（6か月）':data.price_asof?jpDateRk(data.price_asof)+'時点の終値（6か月）':'')+'\n決算：\n'+data.companies.map(c=>'・'+c.name+'：'+[(cs[c.id]||{}).period_label,(cs[c.id]||{}).doc_kind].filter(Boolean).join(' ')).join('\n');
   let fixed='';try{fixed=String(kgGet('dg-fixed')||DG_FIXED_DEF).trim();}catch(e){}
   const eng=cpEngine();if(eng!=='gemini'&&rkV('cp-voice-name'))fixed=[fixed,'音声：'+RK_ENGINES[eng].name+':'+rkV('cp-voice-name').replace(/（.*）$/,'')].filter(Boolean).join('\n');
   const tags=['#'+cpThemeFlat().replace(/\s/g,''),'#企業比較','#決算','#株式投資','#shorts'].concat(data.companies.map(c=>'#'+String(c.name).replace(/\s/g,''))).filter(t=>t.length>1);
