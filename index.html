@@ -1924,14 +1924,31 @@ body:not(.kt-yt) #yt-root>.sa-subtabs{position:static;}
             </div>
           </div>
           <div id="rk-pane-sns" style="display:none;flex-direction:column;gap:6px;">
+            <div style="font-size:11px;color:var(--text-sub);">目的は note への誘導。どの文も note の案内を先に、1位の答えはコメントの下の方に置きます（1行目には出しません）。<button class="btn-sm" onclick="rkDescRender(true)" title="台本作成の文と調査・決算の欄から、全部の SNS の文を作り直します（手で直した文は消えます）">🔄 全部作り直す</button></div>
             <div class="tool-section">
               <div class="section-heading">YouTube ショート</div>
               <div style="display:flex;gap:6px;align-items:center;"><span style="font-size:11px;font-weight:700;">タイトル</span><button class="btn-sm" onclick="copyText(document.getElementById('rk-yt-title').value,this)" style="margin-left:auto;background:#0d9488;color:#fff;">📋 コピー</button></div>
               <input type="text" id="rk-yt-title" oninput="rkChanged(true)">
-              <div style="display:flex;gap:6px;align-items:center;"><span style="font-size:11px;font-weight:700;">概要欄（1位の答えを含む）</span><button class="btn-sm" onclick="rkDescRender(true)" style="margin-left:auto;" title="台本作成の文と調査・決算の欄から作り直します（手で直した文は消えます）">🔄 作り直す</button><button class="btn-sm" onclick="copyText(document.getElementById('rk-desc').value,this)" style="background:#0d9488;color:#fff;">📋 コピー</button></div>
+              <div style="display:flex;gap:6px;align-items:center;"><span style="font-size:11px;font-weight:700;">概要欄（note の案内 → ランキング。1位の答えは下の方）</span><button class="btn-sm" onclick="copyText(document.getElementById('rk-desc').value,this)" style="margin-left:auto;background:#0d9488;color:#fff;">📋 コピー</button></div>
               <textarea id="rk-desc" rows="12" oninput="rkChanged(true)"></textarea>
-              <div style="display:flex;gap:6px;align-items:center;"><span style="font-size:11px;font-weight:700;">固定コメント（1位の答え）</span><button class="btn-sm" onclick="copyText(document.getElementById('rk-comment').value,this)" style="margin-left:auto;background:#0d9488;color:#fff;">📋 コピー</button></div>
-              <textarea id="rk-comment" rows="6" oninput="rkChanged(true)"></textarea>
+              <div style="display:flex;gap:6px;align-items:center;"><span style="font-size:11px;font-weight:700;">固定コメント（1行目は答えを出さない）</span><button class="btn-sm" onclick="copyText(document.getElementById('rk-comment').value,this)" style="margin-left:auto;background:#0d9488;color:#fff;">📋 コピー</button></div>
+              <textarea id="rk-comment" rows="8" oninput="rkChanged(true)"></textarea>
+            </div>
+            <div class="tool-section">
+              <div class="section-heading">Instagram（リール）</div>
+              <div style="font-size:11px;color:var(--text-sub);">タイトルなし・URL は書けません（note はプロフィールのリンクへ）</div>
+              <div style="display:flex;gap:6px;align-items:center;"><span style="font-size:11px;font-weight:700;">説明文</span><button class="btn-sm" onclick="copyText(document.getElementById('rk-ig-caption').value,this)" style="margin-left:auto;background:#0d9488;color:#fff;">📋 コピー</button></div>
+              <textarea id="rk-ig-caption" rows="8" oninput="rkChanged(true)"></textarea>
+              <div style="display:flex;gap:6px;align-items:center;"><span style="font-size:11px;font-weight:700;">コメント（1行目は答えを出さない）</span><button class="btn-sm" onclick="copyText(document.getElementById('rk-ig-comment').value,this)" style="margin-left:auto;background:#0d9488;color:#fff;">📋 コピー</button></div>
+              <textarea id="rk-ig-comment" rows="6" oninput="rkChanged(true)"></textarea>
+            </div>
+            <div class="tool-section">
+              <div class="section-heading">TikTok</div>
+              <div style="font-size:11px;color:var(--text-sub);">タイトルなし・URL は書けません。説明文は長めのほうが再生されやすいので長めに</div>
+              <div style="display:flex;gap:6px;align-items:center;"><span style="font-size:11px;font-weight:700;">説明文（長め）</span><button class="btn-sm" onclick="copyText(document.getElementById('rk-tt-caption').value,this)" style="margin-left:auto;background:#0d9488;color:#fff;">📋 コピー</button></div>
+              <textarea id="rk-tt-caption" rows="12" oninput="rkChanged(true)"></textarea>
+              <div style="display:flex;gap:6px;align-items:center;"><span style="font-size:11px;font-weight:700;">コメント（1行目は答えを出さない）</span><button class="btn-sm" onclick="copyText(document.getElementById('rk-tt-comment').value,this)" style="margin-left:auto;background:#0d9488;color:#fff;">📋 コピー</button></div>
+              <textarea id="rk-tt-comment" rows="6" oninput="rkChanged(true)"></textarea>
             </div>
           </div>
           <!-- 保存する裏の欄（画面には出さない。hidden ではなく display:none の textarea） -->
@@ -1946,6 +1963,10 @@ body:not(.kt-yt) #yt-root>.sa-subtabs{position:static;}
           <textarea id="rk-settings" style="display:none;"></textarea>
           <textarea id="rk-desc-auto" style="display:none;"></textarea>
           <textarea id="rk-comment-auto" style="display:none;"></textarea>
+          <textarea id="rk-ig-caption-auto" style="display:none;"></textarea>
+          <textarea id="rk-ig-comment-auto" style="display:none;"></textarea>
+          <textarea id="rk-tt-caption-auto" style="display:none;"></textarea>
+          <textarea id="rk-tt-comment-auto" style="display:none;"></textarea>
         </div>
         <!-- 🆚 企業比較：同じ事業の2〜4社を決算の数字で比べる縦ショート。部品は KessanViz.compare（assets/kessan-viz.js）。設計 docs/design/2026-11-30_企業比較動画.md -->
         <div id="mode-compare" class="sa" style="display:none;flex-direction:column;gap:6px;">
@@ -18751,10 +18772,14 @@ ${list}
 - 材料に無い数字を入れない。
 - "promo" は note の案内。材料に「note の株価分析記事：あり」の会社が無ければ、特定の記事ではなく「noteで個別銘柄の分析を発信している（記事一覧へ）」ことを案内する。
 
-## 投稿文
+## 投稿文（目的は note の株価分析記事への誘導。ランキングを伝えることではない）
+- note_hook：概要欄のいちばん上に置く note の案内（1〜2文）。この動画の会社の詳しい株価分析が note で読めること・何がわかるかを言う。URL はツールが足す。
 - yt_title：YouTube ショートのタイトル（1位を伏せる。40字以内）
-- description：概要欄の本文。ランキングの結果（5位から1位まで。1位の答えも書く）と、1位の会社の概要・強み（2位までの紹介と同じ形）。決算の数字・株価には触れない。出典・note の案内・タグはツールが足すので書かない。
-- comment：固定コメント。「正解は…」で1位の社名とコード、${data.metric_label}を書き、1位の概要・強みを2〜3文で。
+- description：概要欄の本文（note の案内のあとに置く）。ランキングの結果（5位から1位まで。1位の答えも書く）と、1位の会社の概要・強み。決算の数字・株価には触れない。出典・note の案内・タグはツールが足すので書かない。
+- comment_lead：コメントの1行目に置く問いかけ（1位の答えは書かない）。
+- comment：1位の答え（「正解は…」で1位の社名とコード、${data.metric_label}、1位の概要・強みを2〜3文）。ツールがコメントの下の方に置く。
+- ig_caption：Instagram の説明文（3〜5文）。note の案内を先に（詳しい株価分析はプロフィールのリンクの note から）。タイトル・URL は書かない。1位の答えは書かない。タグはツールが足す。
+- tt_caption：TikTok の説明文（長め。8〜12文）。note の案内を先に（プロフィールのリンクの note から）、そのあとランキングの見どころ（1位は伏せる）、最後に問いかけ。タイトル・URL は書かない。1位の答えは書かない。タグはツールが足す。
 
 ${rkV('rk-hook').trim()?'':`## 画面の文字
 - hook：表紙の題（引き）。このランキングを見ると何がわかるか・何の役に立つかが一目でわかる言い方。ランキングの根拠から言えることだけ。「\n」で3行以内、1行12字以内。「TOP5」は付けない。`}
@@ -18764,7 +18789,7 @@ ${rkV('rk-hook').trim()?'':`## 画面の文字
 - 台本に出てくる語だけ。ふつうに読める語は入れない。
 
 ## 出力（JSON だけ。\`\`\`json 〜 \`\`\` のコードブロックに入れる）
-{"narration":{"場面id":"台本"},"dict":[{"surface":"表記","pronunciation":"ヨミ","accent":0}],${rkV('rk-hook').trim()?'':'"hook":"…",'}"yt_title":"…","description":"…","comment":"…"}`;
+{"narration":{"場面id":"台本"},"dict":[{"surface":"表記","pronunciation":"ヨミ","accent":0}],${rkV('rk-hook').trim()?'':'"hook":"…",'}"note_hook":"…","yt_title":"…","description":"…","comment_lead":"…","comment":"…","ig_caption":"…","tt_caption":"…"}`;
 }
 async function rkCopyScriptPrompt(btn){try{copyText(await rkScriptPrompt(),btn);}catch(e){alert(e.message||e);}}
 async function rkScript(btn){
@@ -18801,10 +18826,18 @@ async function rkApplyScript(text){
   rkRenderSide();rkMount();
 }
 // 概要欄・コメント：AI の本文 ＋ note の案内 ＋ 根拠 ＋ データの日付 ＋ 固定文 ＋ タグ（根拠・URL は欄から。AI には書かせない）
+// SNS の文（すみぽん 2026-12-01）：目的は note への誘導。どれも note の案内を先に。1位の答えはコメントの下の方（1行目に出すと丸見え）。
+// インスタ・TikTok はタイトルなし・URL なし（note はプロフィールのリンクへ）。TikTok は長め。タグは「・」や「ホールディングス」を外し、汎用のタグは入れない
+function rkTagName(n){return String(n||'').replace(/ホールディングス|株式会社|（株）|\(株\)|[\s・･·\-\/／&＆.．,，'’]/g,'');}
 function rkDescRender(force){
   const ai=rkJson('rk-ai',{})||{},data=rkData();
-  const notes=[...data.companies].sort((a,b)=>a.rank-b.rank).filter(c=>c.note_url).map(c=>c.name+'：'+c.note_url);
-  const noteBlock=notes.length?'▼ 株価分析（note）\n'+notes.join('\n'):'';
+  const byRank=[...data.companies].sort((a,b)=>a.rank-b.rank);
+  const first=byRank.find(c=>c.rank===1);
+  const notes=byRank.filter(c=>c.note_url).map(c=>(c.rank===1?'1位の銘柄（答えはコメントで）':c.name)+'：'+c.note_url);
+  const noteTop=dgNoteUrl();
+  const noteHook=String(ai.note_hook||'').trim();
+  // YouTube：note の案内（記事が無ければ note のトップ）を先に
+  const noteBlockYt=[noteHook,notes.length?'▼ 株価分析（note）\n'+notes.join('\n'):'▼ 個別銘柄の分析（note）\n'+noteTop].filter(Boolean).join('\n');
   const src=data.source;
   const srcBlock='■ ランキングの根拠\n'+[src.name,[src.year,src.definition].filter(Boolean).join('・')].filter(Boolean).join('（')+(src.year||src.definition?'）':'')+(src.url?'\n'+src.url:'');
   const fins=[...data.companies].sort((a,b)=>b.rank-a.rank).filter(c=>c.financial).map(c=>c.rank+'位 '+c.name+'：'+c.financial.period_label+' '+(c.financial.source.split(' ').pop()||''));
@@ -18812,11 +18845,24 @@ function rkDescRender(force){
   const dataBlock='■ データ\n株価：'+(asofL?asofL+'の終値（6か月）':data.price_asof?jpDateRk(data.price_asof)+'時点の終値（6か月）':'')+(fins.length?'\n決算：\n'+fins.join('\n'):'');
   let fixed='';try{fixed=String(kgGet('dg-fixed')||DG_FIXED_DEF).trim();}catch(e){}
   const eng=rkEngine();if(eng!=='gemini'&&rkV('rk-voice-name'))fixed=[fixed,'音声：'+RK_ENGINES[eng].name+':'+rkV('rk-voice-name').replace(/（.*）$/,'')].filter(Boolean).join('\n');
-  const tags=['#'+rkThemeFlat(),'#'+data.metric_label+'ランキング','#ランキング','#株式投資','#shorts'].concat(data.companies.map(c=>'#'+String(c.name).replace(/\s/g,''))).filter(t=>t.length>1);
-  const desc=[String(ai.description||'').trim(),noteBlock,srcBlock,dataBlock,fixed,[...new Set(tags)].join(' ')].filter(Boolean).join('\n\n');
-  const comment=[String(ai.comment||'').trim(),noteBlock].filter(Boolean).join('\n\n');
+  // タグ：テーマ・比べるもの・社名だけ（汎用の #株式投資 #shorts は入れない）。インスタ・TikTok は1位の社名を入れない（答えが見える）
+  const tagOf=t=>{const x=rkTagName(t);return x?'#'+x:'';};
+  const baseTags=[tagOf(rkThemeFlat()),tagOf(data.metric_label+'ランキング')];
+  const tagsYt=[...new Set(baseTags.concat(byRank.map(c=>tagOf(c.name))).filter(Boolean))].join(' ');
+  const tagsSns=[...new Set(baseTags.concat(byRank.filter(c=>c.rank!==1).map(c=>tagOf(c.name))).filter(Boolean))].join(' ');
+  const desc=[noteBlockYt,String(ai.description||'').trim(),srcBlock,dataBlock,fixed,tagsYt].filter(Boolean).join('\n\n');
+  // コメント：1行目は問いかけと note の案内（答えは出さない）。答えはネタバレの区切りの下
+  const lead=String(ai.comment_lead||'').trim()||'1位はどこだと思いますか？';
+  const answer=String(ai.comment||'').trim();
+  const spoiler=answer?'\n\n▼ 1位の答え（見る前に予想してみてください）\n\n\n\n'+answer:'';
+  const commentYt=lead+'\n'+(notes.length?notes.join('\n'):'個別銘柄の分析は note で：'+noteTop)+spoiler;
+  const commentSns=lead+'\n詳しい株価分析はプロフィールのリンク（note）から'+spoiler;
+  const igCap=[String(ai.ig_caption||'').trim(),tagsSns].filter(Boolean).join('\n\n');
+  const ttCap=[String(ai.tt_caption||'').trim(),tagsSns].filter(Boolean).join('\n\n');
   const put=(id,autoId,v)=>{const cur=rkV(id);if(force||!cur.trim()||cur===rkV(autoId)){rkSet(id,v);}rkSet(autoId,v);};
-  put('rk-desc','rk-desc-auto',desc);put('rk-comment','rk-comment-auto',comment);
+  put('rk-desc','rk-desc-auto',desc);put('rk-comment','rk-comment-auto',commentYt);
+  put('rk-ig-caption','rk-ig-caption-auto',igCap);put('rk-ig-comment','rk-ig-comment-auto',commentSns);
+  put('rk-tt-caption','rk-tt-caption-auto',ttCap);put('rk-tt-comment','rk-tt-comment-auto',commentSns);
   rkTouch();
 }
 function jpDateRk(iso){const m=String(iso).match(/^(\d{4})-(\d{2})-(\d{2})/);return m?(+m[1])+'年'+(+m[2])+'月'+(+m[3])+'日':iso;}
@@ -20781,11 +20827,11 @@ const KB_SNS={
     else out.push({sns:'x',text:v('evv:x'),video:last.file});
     return {out,why};
   }},
-  // ランキング（縦 1 分の動画）：縦の動画 → YouTube ショート（タイトル・概要欄）。コメントは投稿のあとに自分で（2026-11-30）
+  // ランキング（縦 1 分の動画）：縦の動画 → YouTube ショート（タイトル・概要欄）・Instagram・TikTok（説明文。タイトル・URL なし）。コメントは投稿のあとに自分で（2026-12-01 すみぽん「インスタ、tiktok も」）
   'rk-yt-title':{name:'ランキング',key:'rk',plan:(v,last)=>{
     const out=[],why=[];
     if(!last)why.push('動画をこのタブでまだ書き出していません');
-    else if(last.orient==='portrait')out.push({sns:'youtube',title:v('rk-yt-title'),description:v('rk-desc'),video:last.file});
+    else if(last.orient==='portrait')out.push({sns:'youtube',title:v('rk-yt-title'),description:v('rk-desc'),video:last.file},{sns:'instagram',text:v('rk-ig-caption'),video:last.file},{sns:'tiktok',text:v('rk-tt-caption'),video:last.file});
     else why.push('直前の動画（'+last.file.name+'）は横の動画です。ランキングは縦の動画を書き出してください');
     return {out,why};
   }},
