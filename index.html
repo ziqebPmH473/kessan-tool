@@ -18467,7 +18467,7 @@ ${list}
 - "price:〇" は、材料の株価の動き（上がった・下がった・高値からどれだけ下か）だけを言う。株価が動いた理由は書かない。
 - "financial:〇" と "first" は、すべての数字を読まず、増収増益・減収減益などの今の状態と、目立つ点を言う。
 - "intro" は、表紙の題（「${KV.ranking.introLead(data)}」）をツールが前に付けるので、そのあとの短い1文（約1秒）だけを書く。
-- "about" は、1位のヒントだけ（ランキングの中身は言わない）。「1位は」で始め、国・事業の特徴など材料からわかることを2文で。話す文がそのまま画面の真ん中に大きく出るので、短い文で区切る。
+- "about" は、何のランキングか（「${KV.ranking.aboutLead(data)}」）をツールが前に付けるので、そのあとの「1位は」で始まる1位のヒント（1〜2文）だけを書く。出典は言わない。話す文がそのまま画面の真ん中に大きく出るので、短い文で区切る。
 - 1位（${first?first.name+(first.code?'・'+first.code:''):''}）の社名・略称・コード・ブランド名・その会社だけの製品名を、どの場面の台本にも入れない。1位のヒントは、事業の特徴で言う。
 - "compare" は、株価のある会社だけをくらべる場面（株価が無い会社は出ない）。何社かは場面の一覧の数に合わせる。
 - 材料に無い数字を入れない。
@@ -18605,7 +18605,7 @@ function rkImgPrompt(slot){
   const avoid='工場の中・製造装置が並ぶ絵は使わない（ほかの場面と同じ絵になる）。';
   if(slot==='top')return rule+'「'+theme+(metric?'の'+metric:'')+'」がテーマの動画の表紙。'+theme+'が使われている身近な場面（完成した製品・それを使う人や街・データセンター など）を、印象的なイメージで表す。'+avoid;
   if(slot==='about'){const f=rkRows().find(x=>x.rank===1)||{},fa=rkJson('rk-about',{})[rkKey(f)]||{};
-    return rule+'ランキングの1位の会社の事業がわかる場面を、表紙とは違う場面・色合いで表す（会社名は出さない）。'+avoid+([fa.about,fa.strength].filter(Boolean).length?'参考：'+[fa.about,fa.strength].filter(Boolean).join('。')+'。':'');}
+    return rule+'ランキングの1位の会社「'+(f.name||'')+(f.code?'（'+f.code+'）':'')+'」の事業がわかる場面を、表紙とは違う場面・色合いで表す（画像に社名は入れない）。'+avoid+([fa.about,fa.strength].filter(Boolean).length?'参考：'+[fa.about,fa.strength].filter(Boolean).join('。')+'。':'');}
   const a=rkJson('rk-about',{})[slot]||{};
   const r=rkRows().find(x=>rkKey(x)===slot)||{};
   const who=(r.name||'')+(r.code?'（'+r.code+'）':'');
