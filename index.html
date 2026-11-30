@@ -1918,6 +1918,8 @@ body:not(.kt-yt) #yt-root>.sa-subtabs{position:static;}
                 <input type="text" id="rk-voice-speaker" style="display:none;"><input type="text" id="rk-voice-name" style="display:none;">
               </div>
               <div id="rk-voice-info" style="font-size:11px;color:var(--text-sub);"></div>
+              <label style="font-size:11px;color:#555;font-weight:bold;">読み方（VOICEVOX・AivisSpeech。台本作成で AI が入れます）</label>
+              <textarea id="rk-dict" rows="3" placeholder="表記=ヨミ を1行ずつ（例の形：ABC=エービーシー）" style="font-size:11px;resize:vertical;" oninput="rkChanged()" title="音声エンジンの辞書に入れて読ませます。Gemini の声には効きません。直したら、その場面の音声を作り直してください"></textarea>
               <div id="rk-controls"></div>
             </div>
           </div>
@@ -2059,6 +2061,8 @@ body:not(.kt-yt) #yt-root>.sa-subtabs{position:static;}
                 <input type="text" id="cp-voice-speaker" style="display:none;"><input type="text" id="cp-voice-name" style="display:none;">
               </div>
               <div id="cp-voice-info" style="font-size:11px;color:var(--text-sub);"></div>
+              <label style="font-size:11px;color:#555;font-weight:bold;">読み方（VOICEVOX・AivisSpeech。台本作成で AI が入れます）</label>
+              <textarea id="cp-dict" rows="3" placeholder="表記=ヨミ を1行ずつ（例の形：ABC=エービーシー）" style="font-size:11px;resize:vertical;" oninput="cpChanged()" title="音声エンジンの辞書に入れて読ませます。Gemini の声には効きません。直したら、その場面の音声を作り直してください"></textarea>
               <div id="cp-controls"></div>
             </div>
           </div>
@@ -18123,12 +18127,39 @@ async function rkVoiceInit(){
   rkDescRender(false);   // 概要欄の「音声：VOICEVOX:〇〇」を、使う声に合わせる（手で直した概要欄はそのまま）
   if(info)info.textContent=RK_ENGINES[id].name+' が動いています（'+url.replace('http://','')+'）。場面ごとに作ります';
 }
+// ---- 読み方（VOICEVOX・AivisSpeech の辞書。えらび図鑑の管理ツールと同じ作り。すみぽん 2026-11-30） ----
+// 欄は「表記=ヨミ」を1行ずつ。台本作成の AI が dict で出し、ツールが足す。読む前にエンジンの user_dict に入れる（priority 10）
+function ktDictParse(text){return String(text||'').split(/\r?\n/).map(l=>{const m=l.match(/^\s*(.+?)\s*[=＝]\s*(.+?)\s*$/);return m?{surface:m[1],pronunciation:m[2].replace(/[ぁ-ゖ]/g,c=>String.fromCharCode(c.charCodeAt(0)+0x60))}:null;}).filter(Boolean);}
+function ktDictMerge(id,list){
+  const cur=ktDictParse(rkV(id)),have=new Set(cur.map(x=>x.surface));
+  const add=(list||[]).filter(x=>x&&x.surface&&x.pronunciation&&!have.has(String(x.surface).trim())).map(x=>String(x.surface).trim()+'='+String(x.pronunciation).trim());
+  if(add.length)rkSet(id,[rkV(id).trim(),...add].filter(Boolean).join('\n'));
+}
+const _ktDictDone={};
+async function ktDictApply(url,entries){
+  const sig=JSON.stringify(entries);if(_ktDictDone[url]===sig)return;
+  try{
+    const cur=await fetch(url+'/user_dict').then(r=>r.ok?r.json():{}).catch(()=>({}));
+    const bySurface={};Object.keys(cur||{}).forEach(k=>{bySurface[cur[k].surface]=k;});
+    for(const en of entries){
+      const old=bySurface[en.surface];
+      if(old)await fetch(url+'/user_dict_word/'+old,{method:'DELETE'}).catch(()=>{});
+      const q='surface='+encodeURIComponent(en.surface)+'&pronunciation='+encodeURIComponent(en.pronunciation)+'&accent_type=0&priority=10';
+      await fetch(url+'/user_dict_word?'+q,{method:'POST'}).catch(()=>{});
+    }
+    _ktDictDone[url]=sig;
+  }catch(e){console.warn('[dict]',e);}
+}
+// 読む文：カタカナの語の間の「・」は外す（ラム・リサーチ → ラムリサーチ。読むと間があくため）
+const ktTtsText=t=>String(t||'').replace(/([ァ-ヶー])・(?=[ァ-ヶー])/g,'$1');
 async function rkTts(text){
   const id=rkEngine();
   if(id==='gemini')return dgTts(text);
   const url=await rkEngineUrl(id);
   if(!url)throw new Error(RK_ENGINES[id].name+' が動いていません');
   const speaker=rkV('rk-voice-speaker')||'14';
+  await ktDictApply(url,ktDictParse(rkV('rk-dict')));
+  text=ktTtsText(text);
   const q=await fetch(url+'/audio_query?text='+encodeURIComponent(text)+'&speaker='+speaker,{method:'POST'});
   if(!q.ok)throw new Error(RK_ENGINES[id].name+' が '+q.status+' を返しました（audio_query）');
   const query=await q.json();
@@ -18217,6 +18248,7 @@ async function rkMount(){
   // note の案内の QR は記事ごと（2社なら2つ。すみぽん 2026-11-30）。URL ごとに1回だけ作る
   for(const c of data.companies){if(!c.note_url)continue;if(!_rkQr[c.note_url])_rkQr[c.note_url]=await dgQr(c.note_url);c.note_qr=_rkQr[c.note_url]||null;}
   let settings=KV.ranking.ensureSettings(rkJson('rk-settings',null));
+  settings={...settings,readings:ktDictParse(rkV('rk-dict'))};
   // note の案内の QR（共通設定の note のトップ URL。変わったら作り直す）
   const noteUrl=dgNoteUrl();
   if(!settings.note_qr||settings.note_qr_url!==noteUrl){settings={...settings,note_qr:await dgQr(noteUrl),note_qr_url:noteUrl};rkSetJson('rk-settings',settings);}
@@ -18727,8 +18759,12 @@ ${list}
 ${rkV('rk-hook').trim()?'':`## 画面の文字
 - hook：表紙の題（引き）。このランキングを見ると何がわかるか・何の役に立つかが一目でわかる言い方。ランキングの根拠から言えることだけ。「\n」で3行以内、1行12字以内。「TOP5」は付けない。`}
 
+## 読み方（dict）
+- 読み上げの音声エンジン（VOICEVOX など）が読み間違えやすい語を、表記と読み（カタカナ）の組で出す：社名・英字・略語・数字まじりの語・業界の言葉・「TOP5」のような表記。読みは実際の呼び方（例えば英字の略語は1語として続けて読む）。
+- 台本に出てくる語だけ。ふつうに読める語は入れない。
+
 ## 出力（JSON だけ。\`\`\`json 〜 \`\`\` のコードブロックに入れる）
-{"narration":{"場面id":"台本"},${rkV('rk-hook').trim()?'':'"hook":"…",'}"yt_title":"…","description":"…","comment":"…"}`;
+{"narration":{"場面id":"台本"},"dict":[{"surface":"表記","pronunciation":"ヨミ","accent":0}],${rkV('rk-hook').trim()?'':'"hook":"…",'}"yt_title":"…","description":"…","comment":"…"}`;
 }
 async function rkCopyScriptPrompt(btn){try{copyText(await rkScriptPrompt(),btn);}catch(e){alert(e.message||e);}}
 async function rkScript(btn){
@@ -18749,6 +18785,7 @@ async function rkApplyScript(text){
   const j=rkParseJson(text);
   if(!j||!j.narration){rkStatus('❌ 答えの形が違います（narration がありません）','error');return;}
   rkSetJson('rk-ai',j);
+  if(Array.isArray(j.dict))ktDictMerge('rk-dict',j.dict);
   if(j.hook&&!rkV('rk-hook').trim())rkSet('rk-hook',String(j.hook).replace(/／/g,'\n'));
   const KV=await evVizLoad();
   const data=rkData();
@@ -18975,6 +19012,8 @@ async function cpTts(text){
   const url=await rkEngineUrl(id);
   if(!url)throw new Error(RK_ENGINES[id].name+' が動いていません');
   const speaker=rkV('cp-voice-speaker')||'14';
+  await ktDictApply(url,ktDictParse(rkV('cp-dict')));
+  text=ktTtsText(text);
   const q=await fetch(url+'/audio_query?text='+encodeURIComponent(text)+'&speaker='+speaker,{method:'POST'});
   if(!q.ok)throw new Error(RK_ENGINES[id].name+' が '+q.status+' を返しました（audio_query）');
   const query=await q.json();
@@ -19064,6 +19103,7 @@ async function cpMount(){
   if(!KV.compare){cpStatus('描画の部品が古いままです。画面を読み込み直してください','error');return;}
   for(const c of data.companies){if(!c.note_url)continue;if(!_cpQr[c.note_url])_cpQr[c.note_url]=await dgQr(c.note_url);c.note_qr=_cpQr[c.note_url]||null;}
   let settings=KV.compare.ensureSettings(cpJson('cp-settings',null));
+  settings={...settings,readings:ktDictParse(rkV('cp-dict'))};
   const noteUrl=dgNoteUrl();
   if(!settings.note_qr||settings.note_qr_url!==noteUrl){settings={...settings,note_qr:await dgQr(noteUrl),note_qr_url:noteUrl};cpSetJson('cp-settings',settings);}
   const props={data,settings,controlsEl:document.getElementById('cp-controls'),tts:cpTts,ttsPerScene:cpEngine()!=='gemini',audioStore:cpAudioStore,transcribe:evVizTranscribe,importBgm:evVizImportBgm,
@@ -19473,8 +19513,12 @@ ${list}
 - description：概要欄の本文（3〜4文）。表紙の問いへの答えになるように、数字からわかる各社の強み・弱み。銘柄をすすめない。数字の一覧・出典・為替・note の案内・タグはツールが足すので書かない。
 - comment：固定コメント（1〜2文）。見た人が答えたくなる問いかけ（例：どの指標が気になりましたか？）。
 
+## 読み方（dict）
+- 読み上げの音声エンジン（VOICEVOX など）が読み間違えやすい語を、表記と読み（カタカナ）の組で出す：社名・英字・略語・数字まじりの語・業界の言葉・「TOP5」のような表記。読みは実際の呼び方（例えば英字の略語は1語として続けて読む）。
+- 台本に出てくる語だけ。ふつうに読める語は入れない。
+
 ## 出力（JSON だけ。\`\`\`json 〜 \`\`\` のコードブロックに入れる）
-{"narration":{"場面id":"台本"},"hook":"…","valuation":{"ref_mcap":{"better":"high か low か null","labels":{"会社id":"GOOD か DRAW"},"reason":"…"}},"yt_title":"…","description":"…","comment":"…"}
+{"narration":{"場面id":"台本"},"dict":[{"surface":"表記","pronunciation":"ヨミ","accent":0}],"hook":"…","valuation":{"ref_mcap":{"better":"high か low か null","labels":{"会社id":"GOOD か DRAW"},"reason":"…"}},"yt_title":"…","description":"…","comment":"…"}
 （会社id：${data.companies.map(c=>c.name+'＝'+c.id).join('、')}）`;
 }
 async function cpCopyScriptPrompt(btn){try{copyText(await cpScriptPrompt(),btn);}catch(e){alert(e.message||e);}}
@@ -19496,6 +19540,7 @@ async function cpApplyScript(text){
   const j=rkParseJson(text);
   if(!j||!j.narration){cpStatus('❌ 答えの形が違います（narration がありません）','error');return;}
   cpSetJson('cp-ai',j);
+  if(Array.isArray(j.dict))ktDictMerge('cp-dict',j.dict);
   if(j.hook)rkSet('cp-hook',String(j.hook).replace(/\\n|／/g,'\n'));   // 台本作成は作り直しなので上書き（引きは数字から作る）
   if(j.valuation&&typeof j.valuation==='object')cpSetJson('cp-val',j.valuation);
   const KV=await evVizLoad();
