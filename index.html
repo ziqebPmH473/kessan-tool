@@ -1977,7 +1977,7 @@ body:not(.kt-yt) #yt-root>.sa-subtabs{position:static;}
               <button class="btn-sub" onclick="cpApplyResearch()" style="margin-top:4px;background:#0d9488;color:#fff;" title="貼付欄の答えの最後の JSON から、会社・コード・国・市場を入れ、続けて株価・為替・社名・note の記事を取ります">📋 欄に入れる（株価・為替・社名・note も取る）</button>
               <div id="cp-verdict" style="display:none;font-size:11px;font-weight:700;"></div>
               <label style="font-size:11px;color:#555;font-weight:bold;margin-top:4px;">表紙（AI が作ります。直してもよい）</label>
-              <textarea id="cp-hook" rows="2" placeholder="表紙の問い（どういう視点で見るか）。例：売上は多いのに／なぜ時価総額に差がつく？" style="font-size:13px;resize:vertical;" oninput="cpChanged()" title="表紙の上に出す問い。改行で行を分けます。空のままなら調査か台本作成で AI が入れます"></textarea>
+              <textarea id="cp-hook" rows="2" placeholder="表紙の引き（いちばん大きく出す一言）。台本作成で数字から作ります。直してもよい" style="font-size:13px;resize:vertical;" oninput="cpChanged()" title="表紙の上に出す問い。改行で行を分けます。空のままなら調査か台本作成で AI が入れます"></textarea>
               <input type="text" id="cp-group" placeholder="3社以上の呼び名（例：電線御三家）。2社なら空（「A VS B」になります）" style="font-size:12px;" oninput="cpChanged()" title="3社以上のとき、表紙に大きく出す呼び名。社名は下に小さく出します。2社のときは空で「A VS B」">
             </div>
             <div class="tool-section">
@@ -2079,6 +2079,7 @@ body:not(.kt-yt) #yt-root>.sa-subtabs{position:static;}
           <textarea id="cp-kabu" style="display:none;"></textarea>
           <textarea id="cp-yahoo" style="display:none;"></textarea>
           <textarea id="cp-docs" style="display:none;"></textarea>
+          <textarea id="cp-val" style="display:none;"></textarea>
           <textarea id="cp-docs-st" style="display:none;"></textarea>
           <textarea id="cp-about" style="display:none;"></textarea>
           <textarea id="cp-fin" style="display:none;"></textarea>
@@ -18966,17 +18967,16 @@ function cpRefMetrics(companies){
     if(price&&bps!=null&&bps>0)bv=price/bps;else if(cpNum(kb.pbr)!=null){bv=cpNum(kb.pbr);fromKabu.add('PBR');}
     pbr.values.push({companyId:c.id,value:bv==null?null:Math.round(bv*100)/100});
   }
-  // 時価総額は「市場の評価」として優劣をつける（表に出し、いちばん大きい会社に GOOD。差が1割以内なら DRAW）。
-  // 決算の数字だけだと片方だけが強く見えることがあった（テスラとトヨタ。すみぽん 2026-11-30）
-  // 通貨が違えば円に直して比べる（cp-fx のレート。無ければ優劣をつけない）
-  const fxr=(cpJson('cp-fx',null)||{}).rates||{};
-  const yen=v=>{const c=companies.find(x=>x.id===v.companyId),cur=String((c&&c.currency)||'JPY').toUpperCase();const r=cur==='JPY'?1:fxr[cur];return r?v.value*r:null;};
-  const mv=mcap.values.filter(v=>v.value!=null&&yen(v)!=null);
-  if(mv.length>=2&&mv.length===mcap.values.filter(v=>v.value!=null).length&&mv.every(v=>v.value>0)){
-    mcap.tier='table';mcap.better='high';
-    const hi=Math.max(...mv.map(yen));
-    const near=mv.filter(v=>yen(v)>=hi*0.9);
-    for(const v of mv){if(yen(v)>=hi*0.9){v.label=near.length>1?'DRAW':'GOOD';v.labelReason='時価総額（市場の評価）が'+(near.length>1?'ほぼ同じ':'いちばん大きい');}}
+  // 時価総額・PER・PBR はいつも表に載せる（「参考」にしない）。比べるか（良い向き・ラベル）は台本作成の AI が、数字を見て決める（cp-val）。
+  // 必ず比べるわけではない（すみぽん 2026-11-30）
+  const val=cpJson('cp-val',{})||{};
+  for(const m of [mcap,per,pbr]){
+    m.tier='table';
+    const x=val[m.id];
+    if(x&&(x.better==='high'||x.better==='low')){
+      m.better=x.better;
+      for(const v of m.values){const l=x.labels&&x.labels[v.companyId];if(l==='GOOD'||l==='DRAW'){v.label=l;v.labelReason=String(x.reason||'');}}
+    }
   }
   const list=[mcap,per,pbr].filter(m=>m.values.some(v=>v.value!=null||v.text));
   return {list,fromKabu:[...fromKabu],perBasis:[...perBasis]};
@@ -19085,7 +19085,7 @@ async function cpFetchPrices(btn){
 const cpThemeFlat=()=>rkV('cp-theme').replace(/\s*\n\s*/g,'').trim();
 const CP_RESEARCH_SHAPE=`\`\`\`json
 {
-  "theme": "動画のテーマ（例：電線メーカー3社）。改行したいところは「\\n」",
+  "theme": "動画のテーマ（比べる会社の集まりを表す短い言葉。「決算比較」「比較」という言葉は入れない）。改行したいところは「\\n」",
   "common": "比べる会社に共通する事業・市場・技術（根拠つき。1〜2文）",
   "group": "3社以上のときの呼び名。2社なら空",
   "hook": "表紙の問い（どういう視点で見るか）。比べると強み・弱みがわかり、投資判断の助けになる問いかけ。「\\n」で3行以内、1行12字以内",
@@ -19268,7 +19268,8 @@ ${about._common?'\n共通の事業：'+about._common+'\n':''}
 - 指標は2つの段に分ける：
   - "main"（動画で1つずつ動かして見せる、いちばん大事な指標）を3〜4個。
   - "table"（最後の表にだけ出す指標）を2〜4個。
-- 時価総額・PER・PBR は選ばない（ツールが株価から計算して表に足す。時価総額は「市場の評価」として、いちばん大きい会社に GOOD がつく）。
+- 時価総額・PER・PBR は選ばない（ツールが株価から計算して、表の最後に「市場の評価」として足す）。
+- metrics は、表に並べる順に出す：規模（売上・利益）→ 収益性（利益率）→ 成長性（増減率）→ 効率・財務の安全性 → 業界に固有の指標。
 - 比べる会社それぞれの強みと弱みが見えるように選ぶ。どの会社にも、良い向きでいちばんになる指標が少なくとも1つ入るように、規模・利益率・成長率・効率・財務の安全性など違う面から選ぶ。片方の会社だけがすべて良く見える選び方はしない（決算の数字で強みが出ない会社は、時価総額など市場の評価の面に強みがあることが多い）。
 
 ## 指標の種類（kind）
@@ -19384,7 +19385,7 @@ async function cpScriptPrompt(){
   const data=cpData(),about=cpJson('cp-about',{});
   const scenes=KV.compare.scenes(data);
   const vt=(m,c)=>KV.compare.valueText(data,m,m.values.find(v=>v.companyId===c.id));
-  const met=data.metrics.map(m=>'- '+m.name+'（'+(m.tier==='main'?'動かす':m.tier==='table'?'表だけ':'参考・優劣なし')+(m.better?'・'+(m.better==='high'?'高いほうが良い':'低いほうが良い'):'')+'）：'
+  const met=data.metrics.map(m=>'- '+m.name+(/^ref_/.test(m.id)?'〔id: '+m.id+'〕':'')+'（'+(m.tier==='main'?'動かす':/^ref_/.test(m.id)?'市場の評価・表だけ':'表だけ')+(m.better?'・'+(m.better==='high'?'高いほうが良い':'低いほうが良い'):'')+'）：'
     +data.companies.map(c=>{const v=m.values.find(x=>x.companyId===c.id);return c.name+' '+vt(m,c)+(m.tier!=='ref'&&v&&v.label?'〔'+v.label+'〕':'');}).join('、')).join('\n');
   const stock=data.companies.filter(c=>c.prices.length>1).map(c=>c.name+' '+((c.prices[c.prices.length-1].close/c.prices[0].close-1)*100).toFixed(1)+'%').join('、');
   const list=scenes.map(s=>'- "'+s.id+'"：'+KV.compare.sceneTitle(s,data)).join('\n');
@@ -19407,14 +19408,24 @@ ${list}
 - 指標ごとに、どの会社の数字が高い・低いと言うのはよい。動画全体として、どの銘柄が良い・買い・おすすめとは言わない。総合の順位も言わない。
 - "compare" は株価の動きを一言（理由は書かない）。"table" は表にまとめたことを一言。"promo" は空でよい。
 - 材料に無い数字を入れない。
+- 「決算比較」という言葉は使わない（台本・投稿文とも）。
+
+## 表紙の引き（hook）
+- ランキングの表紙と同じ考え方：これを見ると何がわかるか・自分にどう関係するかが一目でわかり、見たくなる一言。材料の数字の意外な差・ねじれ（規模と市場の評価が逆、など）から作る。
+- 材料の数字から言えることだけ。銘柄をすすめる言い方はしない。「\\n」で3行以内、1行12字以内。社名は入れない（表紙の下に社名が出る）。
+
+## 市場の評価（valuation）
+- 時価総額・PER・PBR（〔id〕のついた行）は表に必ず載る。比べる意味があるものだけ、良い向き（better: "high"／"low"）と、各社のラベル（GOOD／DRAW）を決める。比べる意味が無ければ better を null にする。
+- どの会社にも強みが見える比較にする（ほかの指標で強みが出ない会社は、市場の評価に強みがあることが多い）。
 
 ## 投稿文
 - yt_title：YouTube ショートのタイトル（40字以内。社名かテーマを入れる。銘柄をすすめる言い方はしない）
 - description：概要欄の本文（3〜4文）。表紙の問いへの答えになるように、数字からわかる各社の強み・弱み。銘柄をすすめない。数字の一覧・出典・為替・note の案内・タグはツールが足すので書かない。
 - comment：固定コメント（1〜2文）。見た人が答えたくなる問いかけ（例：どの指標が気になりましたか？）。
-${rkV('cp-hook').trim()?'':'- hook：表紙の問い（どういう視点で見るか）。比べると強み・弱みがわかり、投資判断の助けになる問いかけ。材料の数字から言えることだけ。「\\n」で3行以内、1行12字以内。\n'}
+
 ## 出力（JSON だけ）
-{"narration":{"場面id":"台本"},${rkV('cp-hook').trim()?'':'"hook":"…",'}"yt_title":"…","description":"…","comment":"…"}`;
+{"narration":{"場面id":"台本"},"hook":"…","valuation":{"ref_mcap":{"better":"high か low か null","labels":{"会社id":"GOOD か DRAW"},"reason":"…"}},"yt_title":"…","description":"…","comment":"…"}
+（会社id：${data.companies.map(c=>c.name+'＝'+c.id).join('、')}）`;
 }
 async function cpCopyScriptPrompt(btn){try{copyText(await cpScriptPrompt(),btn);}catch(e){alert(e.message||e);}}
 async function cpScript(btn){
@@ -19435,7 +19446,8 @@ async function cpApplyScript(text){
   const j=rkParseJson(text);
   if(!j||!j.narration){cpStatus('❌ 答えの形が違います（narration がありません）','error');return;}
   cpSetJson('cp-ai',j);
-  if(j.hook&&!rkV('cp-hook').trim())rkSet('cp-hook',String(j.hook).replace(/\\n|／/g,'\n'));
+  if(j.hook)rkSet('cp-hook',String(j.hook).replace(/\\n|／/g,'\n'));   // 台本作成は作り直しなので上書き（引きは数字から作る）
+  if(j.valuation&&typeof j.valuation==='object')cpSetJson('cp-val',j.valuation);
   const KV=await evVizLoad();
   const nar=KV.compare.buildNarration(cpData(),j.narration||{});
   const st=KV.compare.ensureSettings(cpJson('cp-settings',null));
