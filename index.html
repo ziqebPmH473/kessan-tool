@@ -1808,8 +1808,6 @@ body:not(.kt-yt) #yt-root>.sa-subtabs{position:static;}
               </div>
               <textarea id="rk-theme-report" placeholder="テーマ出しの答えを貼り付け（候補がボタンで出ます）" style="font-size:11px;height:60px;" oninput="rkChanged(true);rkRenderThemeCands()"></textarea>
               <div id="rk-theme-cands" style="display:flex;flex-wrap:wrap;gap:4px;"></div>
-              <label style="font-size:11px;color:#555;font-weight:bold;">表紙の題（AI が作ります。直してもよい）</label>
-              <textarea id="rk-hook" rows="3" placeholder="表紙の題（引き）。テーマ出しの候補を選ぶと入ります。空のままなら台本作成で AI が入れます（TOP5 は自動で付きます）" style="font-size:13px;resize:vertical;" oninput="rkChanged()" title="表紙に大きく出す題。改行で行を分けます。ランキングの根拠から言えることだけにしてください。空ならテーマ＋比べるものを出します。テーマ出しの候補を選ぶか、台本作成で入ります"></textarea>
             </div>
             <div class="tool-section">
               <div class="section-heading">2. 根拠と5社</div>
@@ -1828,6 +1826,8 @@ body:not(.kt-yt) #yt-root>.sa-subtabs{position:static;}
               </div>
               <button class="btn-sub" onclick="rkApplyResearch()" style="margin-top:4px;background:#0d9488;color:#fff;" title="貼付欄の答えの最後の JSON から、5社・数値・国・市場・出典・概要と強みを入れ、続けて株価・社名・note の記事を取ります">📋 欄に入れる（株価・社名・note も取る）</button>
               <div id="rk-verdict" style="display:none;font-size:11px;font-weight:700;"></div>
+              <label style="font-size:11px;color:#555;font-weight:bold;">表紙の題（AI が作ります。直してもよい）</label>
+              <textarea id="rk-hook" rows="3" placeholder="表紙の題（引き）。「2. 根拠と5社」の調査で AI が作り、「欄に入れる」で入ります（TOP5 は自動で付きます）" style="font-size:13px;resize:vertical;" oninput="rkChanged()" title="表紙に大きく出す題。改行で行を分けます。ランキングの根拠から言えることだけにしてください。空ならテーマ＋比べるものを出します。「2. 根拠と5社」の「欄に入れる」で入ります"></textarea>
               <div style="font-size:12px;font-weight:bold;color:var(--text-sub);margin-top:6px;border-bottom:1px solid #ccc;padding-bottom:2px;">▼ 出典</div>
               <div style="display:grid;grid-template-columns:auto 1fr;gap:3px 6px;align-items:center;font-size:11px;">
                 <span>出典名</span><input type="text" id="rk-src-name" placeholder="正式な名前（概要欄に入れます）" oninput="rkChanged()">
@@ -18240,6 +18240,7 @@ const RK_SOURCE_RULE=`## 根拠のルール
 const RK_JSON_SHAPE=`\`\`\`json
 {
   "check": {"verdict": "OK か NG", "reason": "判定の理由（根拠の判定の1〜3のどれを満たす・満たさないか）"},
+  "hook": "表紙の題（「\\n」で行を分ける）",
   "source": {"name": "出典名（調査会社・資料名）", "short": "動画に出す短い出典名（調査会社名だけ。例：Morningstar）", "year": "調査年（例：2025年調査）", "definition": "市場の定義・比べ方（例：金額ベース）", "url": "出典の URL"},
   "companies": [
     {"rank": 1, "code": "証券コードかティッカー（非上場は空）", "name": "社名", "country": "上場している国（非上場は本社の国。例：日本・米国・韓国）", "market": "上場している市場（例：東証プライム・NASDAQ・KRX。非上場は「非上場」）", "yahoo": "日本・米国以外の上場だけ：Yahoo Finance のシンボル（例：000660.KS・2330.TW・ASML.AS）", "value_label": "数値（出典の書き方）", "about": "事業の概要（40字以内）", "strength": "強み・注目点（40字以内）", "urls": ["概要・強みの出典 URL"], "docs": [{"kind": "決算短信 か 決算説明資料（米国は 8-K Exhibit 99.1 か 99.2）", "url": "資料そのものの URL（PDF など。一覧ページではない）"}]}
@@ -18266,11 +18267,10 @@ ${RK_CHECK_RULE}
 - 出典名・調査年・比べ方・URL
 - 上位5社（順位・社名・国・上場市場・証券コードかティッカー・数値）
 - 根拠の判定の1〜3をどう満たすか（1行ずつ）
-- 表紙の題（引き）：このランキングを見ると何がわかるか・何の役に立つかが一目でわかる言い方。ランキングの根拠から言えることだけ。「／」で3行以内、1行12字以内。「TOP5」は付けない。
 
 最後に、候補の一覧を次の形の JSON で、\`\`\`json 〜 \`\`\` のコードブロックに入れて出してください。
 \`\`\`json
-{"candidates": [{"theme": "テーマ（例：HBM）", "metric": "比べるもの（例：世界シェア）", "hook": "表紙の題（「／」で行を分ける）", "source": "出典名と調査年"}]}
+{"candidates": [{"theme": "テーマ（例：HBM）", "metric": "比べるもの（例：世界シェア）", "source": "出典名と調査年"}]}
 \`\`\``;
 }
 // テーマ出しの答えの候補を、ボタンで選べるように（押すとテーマと比べるものに入る）
@@ -18282,7 +18282,6 @@ function rkRenderThemeCands(){
 function rkPickTheme(i){
   const j=rkParseJson(rkV('rk-theme-report'));const c=j&&j.candidates&&j.candidates.filter(c=>c&&c.theme)[i];if(!c)return;
   rkSet('rk-theme',String(c.theme).replace(/の(世界)?シェア$/,''));if(c.metric)rkSet('rk-metric',c.metric);
-  if(c.hook)rkSet('rk-hook',String(c.hook).split(/[／\/]/).map(x=>x.trim()).filter(Boolean).join('\n'));
   rkChanged();
 }
 // ②ファクト：株分析の②（saCopyFactCheck）と同じ文に、元の指示（①のプロンプト）とレポート（貼った答え）を付けるだけ。③再CK・④修正は共通（copyRecheck・copyCorrection）
@@ -18368,7 +18367,8 @@ ${RK_SOURCE_RULE}
 2. 根拠の判定を OK／NG で出す。
 3. 各社の事業の概要と、強み・注目点を、その会社の公式資料をもとにまとめる。
 4. 出典の URL を必ず付ける。証券コード・ティッカーを確かめる。
-5. 3位〜1位の上場している会社は、最新の決算の資料の URL を「docs」に入れる：日本株は決算短信と決算説明資料、米国株は 8-K の Exhibit 99.1（あれば 99.2 も）、それ以外は決算発表資料。会社の IR・TDnet・SEC の公式の URL で、資料そのもの（PDF など）を指すもの。4位・5位は空でよい。
+5. 表紙の題（hook）を作る：このランキングを見ると何がわかるか・何の役に立つかが一目でわかり、見たくなる言い方。調べたランキングの根拠から言えることだけ。「\\n」で3行以内、1行12字以内。「TOP5」は付けない。
+6. 3位〜1位の上場している会社は、最新の決算の資料の URL を「docs」に入れる：日本株は決算短信と決算説明資料、米国株は 8-K の Exhibit 99.1（あれば 99.2 も）、それ以外は決算発表資料。会社の IR・TDnet・SEC の公式の URL で、資料そのもの（PDF など）を指すもの。4位・5位は空でよい。
 
 ## 出力
 説明のあと、最後に次の形の JSON を、\`\`\`json 〜 \`\`\` のコードブロックに入れて出してください（companies は1位から5位まで。rank は出典の順位）。
@@ -18415,7 +18415,9 @@ async function rkApplyResearch(){
   rkSetJson('rk-about',about);rkSetJson('rk-check',{verdict,reason:String(ck.reason||''),});
   // 3〜1位の決算資料の URL（AI が出したもの）。「欄に入れる」のあとツールが取り込む
   const docs={};list.forEach(c=>{if(c.code&&c.rank<=3&&Array.isArray(c.docs))docs[c.code]=c.docs.filter(d=>d&&/^https:\/\//i.test(String(d.url||''))).map(d=>({kind:String(d.kind||''),url:String(d.url).trim()}));});
-  rkSetJson('rk-docs',docs);rkTouch();
+  rkSetJson('rk-docs',docs);
+  if(j.hook)rkSet('rk-hook',String(j.hook).replace(/\\n|／/g,'\n'));   // 表紙の題は調査の答えで（作り直しの操作なので上書き）
+  rkTouch();
   rkRenderSide();
   await rkFetchPrices(null);
   for(let r=1;r<=5;r++)if(!rkV('rk-c'+r+'-name').trim()&&aiNames[r])rkSet('rk-c'+r+'-name',aiNames[r]);   // 株探で取れなかった社名は AI の社名
@@ -19413,8 +19415,8 @@ ${list}
 - 「決算比較」という言葉は使わない（台本・投稿文とも）。
 
 ## 表紙の引き（hook）
-- ランキングの表紙と同じ考え方：これを見ると何がわかるか・自分にどう関係するかが一目でわかり、見たくなる一言。材料の数字の意外な差・ねじれ（規模と市場の評価が逆、など）から作る。
-- 材料の数字から言えることだけ。銘柄をすすめる言い方はしない。「\\n」で3行以内、1行12字以内。社名は入れない（表紙の下に社名が出る）。
+- ランキングの表紙と同じ考え方：何を比べる動画か（どの面で比べて、何がわかるか）が一目でわかり、見たくなる一言。数字の差・ねじれだけを並べない（それだけでは何の動画かわからない）。
+- 材料の数字から言えることだけ。銘柄をすすめる言い方はしない。「\\n」で2行以内、1行12字以内。社名は入れない（表紙の上に「A VS B」が大きく出る）。
 
 ## 市場の評価（valuation）
 - 時価総額・PER・PBR（〔id〕のついた行）は表に必ず載る。比べる意味があるものだけ、良い向き（better: "high"／"low"）と、各社のラベル（GOOD／DRAW）を決める。比べる意味が無ければ better を null にする。
