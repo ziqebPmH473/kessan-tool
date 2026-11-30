@@ -19060,7 +19060,8 @@ function cpRefMetrics(companies){
   const val=cpJson('cp-val',{})||{};
   for(const m of [mcap,per,pbr]){
     m.tier='table';
-    const x=val[m.id];
+    // PER・PBR はラベルをつけない（買う側は低いほうが良く、市場の評価としては高いほうが良い。立場で逆になる。すみぽん 2026-11-30）
+    const x=m.id==='ref_mcap'?val[m.id]:null;
     if(x&&(x.better==='high'||x.better==='low')){
       m.better=x.better;
       for(const v of m.values){const l=x.labels&&x.labels[v.companyId];if(l==='GOOD'||l==='DRAW'){v.label=l;v.labelReason=String(x.reason||'');}}
@@ -19505,7 +19506,8 @@ ${list}
 - 材料の数字から言えることだけ。銘柄をすすめる言い方はしない。「\\n」で2行以内、1行12字以内。社名は入れない（表紙の上に「A VS B」が大きく出る）。
 
 ## 市場の評価（valuation）
-- 時価総額・PER・PBR（〔id〕のついた行）は表に必ず載る。比べる意味があるものだけ、良い向き（better: "high"／"low"）と、各社のラベル（GOOD／DRAW）を決める。比べる意味が無ければ better を null にする。
+- 時価総額・PER・PBR（〔id〕のついた行）は表に必ず載る。PER・PBR は数字を載せるだけでラベルはつけない（高い・低いの良し悪しが立場で逆になるため）。
+- 時価総額は、比べる意味があるときだけ良い向き（better: "high"／"low"）と各社のラベル（GOOD／DRAW）を決める。比べる意味が無ければ better を null にする。
 - どの会社にも強みが見える比較にする（ほかの指標で強みが出ない会社は、市場の評価に強みがあることが多い）。
 
 ## 投稿文
