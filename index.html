@@ -1795,7 +1795,6 @@ body:not(.kt-yt) #yt-root>.sa-subtabs{position:static;}
                 <input type="text" id="rk-metric" value="世界シェア" placeholder="比べるもの" style="flex:1;min-width:0;" oninput="rkChanged()">
                 <input type="text" id="rk-label" placeholder="TOP5" style="flex:none;width:6em;min-width:0;" oninput="rkChanged()" title="表紙の表記（空なら「TOP＋社数」）。例：ワースト5">
               </div>
-              <textarea id="rk-hook" rows="3" placeholder="表紙の題（引き）。例：なくなると／スマホもAIも／作れなくなる企業（TOP5 は自動で付きます）" style="font-size:13px;resize:vertical;" oninput="rkChanged()" title="表紙に大きく出す題。改行で行を分けます。ランキングの根拠から言えることだけにしてください。空ならテーマ＋比べるものを出します。テーマ出しの候補を選ぶか、台本作成で入ります"></textarea>
               <div class="rk-tools" id="rk-top-tools" style="margin-left:0;"></div>
               <div class="rk-tools" id="rk-about-tools" style="margin-left:0;"></div>
               <div class="input-row" style="margin-top:4px;">
@@ -1807,6 +1806,8 @@ body:not(.kt-yt) #yt-root>.sa-subtabs{position:static;}
               </div>
               <textarea id="rk-theme-report" placeholder="テーマ出しの答えを貼り付け（候補がボタンで出ます）" style="font-size:11px;height:60px;" oninput="rkChanged(true);rkRenderThemeCands()"></textarea>
               <div id="rk-theme-cands" style="display:flex;flex-wrap:wrap;gap:4px;"></div>
+              <label style="font-size:11px;color:#555;font-weight:bold;">表紙の題（AI が作ります。直してもよい）</label>
+              <textarea id="rk-hook" rows="3" placeholder="表紙の題（引き）。テーマ出しの候補を選ぶと入ります。空のままなら台本作成で AI が入れます（TOP5 は自動で付きます）" style="font-size:13px;resize:vertical;" oninput="rkChanged()" title="表紙に大きく出す題。改行で行を分けます。ランキングの根拠から言えることだけにしてください。空ならテーマ＋比べるものを出します。テーマ出しの候補を選ぶか、台本作成で入ります"></textarea>
             </div>
             <div class="tool-section">
               <div class="section-heading">2. 根拠と5社</div>
