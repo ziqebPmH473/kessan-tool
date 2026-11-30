@@ -1974,8 +1974,9 @@ body:not(.kt-yt) #yt-root>.sa-subtabs{position:static;}
               </div>
               <button class="btn-sub" onclick="cpApplyResearch()" style="margin-top:4px;background:#0d9488;color:#fff;" title="貼付欄の答えの最後の JSON から、会社・コード・国・市場を入れ、続けて株価・為替・社名・note の記事を取ります">📋 欄に入れる（株価・為替・社名・note も取る）</button>
               <div id="cp-verdict" style="display:none;font-size:11px;font-weight:700;"></div>
-              <label style="font-size:11px;color:#555;font-weight:bold;margin-top:4px;">表紙の題（AI が作ります。直してもよい）</label>
-              <textarea id="cp-hook" rows="2" placeholder="表紙の題（引き）。空のままなら調査か台本作成で AI が入れます" style="font-size:13px;resize:vertical;" oninput="cpChanged()"></textarea>
+              <label style="font-size:11px;color:#555;font-weight:bold;margin-top:4px;">表紙（AI が作ります。直してもよい）</label>
+              <textarea id="cp-hook" rows="2" placeholder="表紙の問い（どういう視点で見るか）。例：売上は多いのに／なぜ時価総額に差がつく？" style="font-size:13px;resize:vertical;" oninput="cpChanged()" title="表紙の上に出す問い。改行で行を分けます。空のままなら調査か台本作成で AI が入れます"></textarea>
+              <input type="text" id="cp-group" placeholder="3社以上の呼び名（例：電線御三家）。2社なら空（「A VS B」になります）" style="font-size:12px;" oninput="cpChanged()" title="3社以上のとき、表紙に大きく出す呼び名。社名は下に小さく出します。2社のときは空で「A VS B」">
             </div>
             <div class="tool-section">
               <div class="section-heading">2. 会社（2〜4社。各社の下に決算資料）</div>
@@ -2075,6 +2076,8 @@ body:not(.kt-yt) #yt-root>.sa-subtabs{position:static;}
           <textarea id="cp-fx" style="display:none;"></textarea>
           <textarea id="cp-kabu" style="display:none;"></textarea>
           <textarea id="cp-yahoo" style="display:none;"></textarea>
+          <textarea id="cp-docs" style="display:none;"></textarea>
+          <textarea id="cp-docs-st" style="display:none;"></textarea>
           <textarea id="cp-about" style="display:none;"></textarea>
           <textarea id="cp-fin" style="display:none;"></textarea>
           <textarea id="cp-ai" style="display:none;"></textarea>
@@ -18079,7 +18082,7 @@ async function rkLoadMedia(force){
   const img={},fin={};
   const get=async k=>{try{return await KT_FILES.get(k);}catch(e){return null;}};
   img.top=await get('rk:img:top');img.about=await get('rk:img:about');
-  for(const r of rows){const k=rkKey(r);img[k]=await get('rk:img:'+k);if(r.code)fin[r.code]=await get('rk:fin:'+r.code);}
+  for(const r of rows){const k=rkKey(r);img[k]=await get('rk:img:'+k);if(r.code)fin[r.code]=finArr(await get('rk:fin:'+r.code));}
   _rkImg=img;_rkFin=fin;
 }
 async function ktReloadRanking(){await rkLoadMedia(true);rkRenderSide();rkMount();}
@@ -18432,11 +18435,13 @@ function rkRenderVerdict(){
 // ---- ④ 決算（3〜1位の決算資料 → 数字） ----
 function rkFinTargets(){return [3,2,1].map(r=>rkRow(r)).filter(r=>r&&rkPriceKind(r));}
 async function rkPickFin(code,input){
-  const f=input.files&&input.files[0];if(!f)return;
+  const files=[...(input.files||[])];if(!files.length)return;
   try{
-    // 保存した HTML（8-K のページを Ctrl+S で保存したもの）は、文字に直して渡す（表は「｜」区切り）。印刷 → PDF だと全ページにならないため
-    const obj=/\.html?$/i.test(f.name)||/html/.test(f.type)?rkHtmlFile(f.name,rkDecodeHtml(await f.arrayBuffer())):(await readFilesAsBase64([f]))[0];
-    await rkSetFin(code,obj);
+    for(const f of files){
+      // 保存した HTML（8-K のページを Ctrl+S で保存したもの）は、文字に直して渡す（表は「｜」区切り）。印刷 → PDF だと全ページにならないため
+      const obj=/\.html?$/i.test(f.name)||/html/.test(f.type)?rkHtmlFile(f.name,rkDecodeHtml(await f.arrayBuffer())):(await readFilesAsBase64([f]))[0];
+      await rkSetFin(code,obj);
+    }
   }catch(e){alert('読み込めませんでした：'+(e.message||e));}
   rkRenderSide();
 }
@@ -18447,10 +18452,13 @@ async function rkFinText(code,btn){
   if(t.length<200){alert('本文が短すぎます（'+t.length+'字）。決算資料のページで Ctrl+A → Ctrl+C してから押してください');return;}
   if(/enable javascript|javascript を有効|JavaScriptを有効/i.test(t)&&t.length<2000){alert('JavaScript を求めるページの文字です。本文が出ているページ（SEC なら URL に ix?doc= が無いページ）でコピーしてください');return;}
   const bytes=new TextEncoder().encode(t);let bin='';for(let i=0;i<bytes.length;i+=0x8000)bin+=String.fromCharCode(...bytes.subarray(i,i+0x8000));
-  await rkSetFin(code,{name:code+'_本文.txt',mimeType:'text/plain',size:bytes.length,data:btoa(bin)});
+  await rkSetFin(code,{name:code+'_本文'+(finArr(_rkFin[code]).filter(x=>/_本文\d*\.txt$/.test(x.name||'')).length+1)+'.txt',mimeType:'text/plain',size:bytes.length,data:btoa(bin)});
   rkRenderSide();
 }
-async function rkSetFin(code,obj){_rkFin[code]=obj;await KT_FILES.put('rk:fin:'+code,obj);rkTouch();}
+// 決算資料は会社ごとに複数（決算短信・決算説明資料など。すみぽん 2026-11-30）。保存は配列（前の1つだけの形も読める）
+const finArr=v=>Array.isArray(v)?v:(v?[v]:[]);
+// 足す（同じ URL・同じ名前の資料は入れ替える）
+async function rkSetFin(code,obj){const a=finArr(_rkFin[code]).filter(x=>!(obj.url&&x.url===obj.url)&&x.name!==obj.name);a.push(obj);_rkFin[code]=a;await KT_FILES.put('rk:fin:'+code,a);rkTouch();}
 // HTML → 文字（functions/api/fetch-doc.js と同じ形。表は行ごとに「セル｜セル」）
 // HTML のバイト列 → 文字。meta の charset を見る。無ければ UTF-8 で読み、読めない字があれば windows-1252（SEC の古い HTML）
 function rkDecodeHtml(buf){
@@ -18499,10 +18507,14 @@ async function rkFinUrl(code,btn,url){
   finally{if(btn)btn.disabled=false;}
   rkRenderSide();
 }
-async function rkDelFin(code){delete _rkFin[code];try{await KT_FILES.del('rk:fin:'+code);}catch(e){}rkTouch();rkRenderSide();}
+async function rkDelFin(code,i){
+  const a=finArr(_rkFin[code]);if(i!=null)a.splice(i,1);
+  if(i==null||!a.length){delete _rkFin[code];try{await KT_FILES.del('rk:fin:'+code);}catch(e){}}else{_rkFin[code]=a;await KT_FILES.put('rk:fin:'+code,a);}
+  rkTouch();rkRenderSide();
+}
 function rkFinPrompt(manual){
   const t=rkFinTargets();
-  const lines=t.map(r=>'- '+r.rank+'位：'+(r.name||r.code)+'（'+r.code+'）… '+(manual?'ZIP の中の':'添付')+'「'+(manual?rkFinZipName(r):((_rkFin[r.code]||{}).name||''))+'」').join('\n');
+  const lines=t.map(r=>'- '+r.rank+'位：'+(r.name||r.code)+'（'+r.code+'）… '+(manual?'ZIP の中の':'添付')+finArr(_rkFin[r.code]).map((f,i)=>'「'+(manual?rkFinZipName(r,i):(f.name||''))+'」').join('')+'（同じ会社の資料が複数あるときは、あわせて読む）').join('\n');
   return `${manual?'添付の ZIP の中の':'添付の'}決算資料から、各社の最新決算の数字を読み取ってください。資料に書かれた数字だけを使います。
 
 ${lines}
@@ -18523,17 +18535,17 @@ ${lines}
 {"items":[{"code":"コード","period_label":"…","unit":"億円","doc_kind":"決算短信","note":"","rows":[{"label":"売上高","value":1234.5,"yoy_pct":5.2,"yoy_text":null}]}]}`;
 }
 // ZIP の中の名前（各社の資料に順位とコードを付ける）
-const rkFinZipName=r=>{const f=_rkFin[r.code];return f?(r.rank+'位_'+r.code+'_'+String(f.name||'決算資料').replace(/[\/:*?"<>|]/g,'')):'';};
+const rkFinZipName=(r,i=0)=>{const f=finArr(_rkFin[r.code])[i];return f?(r.rank+'位_'+r.code+'_'+(i+1)+'_'+String(f.name||'決算資料').replace(/[\/:*?"<>|]/g,'')):'';};
 async function rkCopyFinPrompt(btn){
   const t=rkFinTargets();
   if(!t.length){alert('3〜1位のコードが入っていません');return;}
-  const miss=t.filter(r=>!_rkFin[r.code]);
+  const miss=t.filter(r=>!finArr(_rkFin[r.code]).length);
   if(miss.length){alert('決算資料がありません：'+miss.map(r=>r.rank+'位 '+(r.name||r.code)).join('・'));return;}
   copyText(rkFinPrompt(true),btn);
   // 添付する資料をまとめた ZIP を保存（ChatGPT に ZIP を添付してプロンプトを貼る）
   try{
     const zip=new JSZip();
-    for(const r of t){const f=_rkFin[r.code];zip.file(rkFinZipName(r),f.data,{base64:true});}
+    for(const r of t)finArr(_rkFin[r.code]).forEach((f,i)=>zip.file(rkFinZipName(r,i),f.data,{base64:true}));
     const blob=await zip.generateAsync({type:'blob'});
     const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='ランキング_'+(rkThemeFlat()||'決算').replace(/[\/:*?"<>|]/g,'')+'_決算資料.zip';
     document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),3000);
@@ -18543,11 +18555,11 @@ async function rkCopyFinPrompt(btn){
 async function rkReadFin(btn){
   const t=rkFinTargets();
   if(!t.length){alert('③ に3〜1位のコードが入っていません');return;}
-  const miss=t.filter(r=>!_rkFin[r.code]);
+  const miss=t.filter(r=>!finArr(_rkFin[r.code]).length);
   if(miss.length){alert('決算資料がありません：'+miss.map(r=>r.rank+'位 '+(r.name||r.code)).join('・'));return;}
   rkBusy(btn,true,'決算の数字を読んでいます');rkStatus('決算の数字を読んでいます…（'+t.length+'社・1回。1分ほどかかります）','info');
   try{
-    const res=await aiFetch('/api/analyze',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({prompt:rkFinPrompt(false),files:t.map(r=>_rkFin[r.code]),models:saAutoModelChain('high'),json:true,temperature:0.1})});
+    const res=await aiFetch('/api/analyze',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({prompt:rkFinPrompt(false),files:t.flatMap(r=>finArr(_rkFin[r.code])),models:saAutoModelChain('high'),json:true,temperature:0.1})});
     const d=await res.json();
     if(!d.ok)throw new Error(d.error||'読み取りに失敗しました');
     rkApplyFin(d.text);
@@ -18741,14 +18753,14 @@ function rkRenderSide(){
     if(!r||!(r.code||r.name)){el.innerHTML='';continue;}
     let h='';
     h+=imgTools(rkKey(r),'画像');
-    if(n<=3&&rkPriceKind(r)){const f=_rkFin[r.code],c=esc(r.code);
+    if(n<=3&&rkPriceKind(r)){const fs=finArr(_rkFin[r.code]),c=esc(r.code);
       h+=(h?'<span style="color:var(--border);">｜</span>':'')+'<span style="color:var(--text-sub);">決算</span>'
         +'<button class="btn-sm" onclick="rkOpenIR(\''+c+'\')" title="この会社の決算資料を探す（日本株は決算短信、米国株は 8-K、それ以外は決算発表資料）">🔍 IR</button>'
-        +'<input type="text" id="rk-furl-'+c+'" value="'+esc((f&&f.url)||'')+'" placeholder="資料の URL" style="width:9em;font-size:11px;padding:2px 4px;" onchange="rkFinUrl(\''+c+'\',null,this.value)" title="決算資料の URL（PDF・決算発表のページ）。貼ると取り込みます">'
+        +'<input type="text" id="rk-furl-'+c+'" value="" placeholder="資料の URL" style="width:9em;font-size:11px;padding:2px 4px;" onchange="rkFinUrl(\''+c+'\',null,this.value)" title="決算資料の URL（PDF・決算発表のページ）。貼ると取り込みます">'
         +'<button class="btn-sm" onclick="rkFinUrl(\''+c+'\',this)" title="クリップボードの URL を枠に貼って取り込みます">📋 貼付</button>'
         +'<button class="btn-sm" onclick="rkFinText(\''+c+'\',this)" title="決算資料のページで Ctrl+A → Ctrl+C してから押すと、その本文を資料として入れます（ファイルの保存・添付が要りません）">📋 本文</button>'
-        +'<label class="btn-sm" style="cursor:pointer;max-width:12em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;'+(f?'':'color:#d97706;')+'" title="'+esc(f?f.name:'決算資料を添付（PDF。8-K などのページは Ctrl+S で保存した HTML でよい）')+'">📎 '+(f?esc(f.name):'添付')+'<input type="file" accept=".pdf,application/pdf,.htm,.html,text/html,.txt" style="display:none;" onchange="rkPickFin(\''+c+'\',this)"></label>'
-        +(f?'<button class="btn-sm" onclick="rkDelFin(\''+c+'\')" title="資料を外す">×</button>':'');}
+        +'<label class="btn-sm" style="cursor:pointer;'+(fs.length?'':'color:#d97706;')+'" title="決算資料を添付（複数まとめて選べます。決算短信・決算説明資料など。PDF、8-K などのページは Ctrl+S で保存した HTML でよい）">📎 '+(fs.length?'追加':'添付')+'<input type="file" multiple accept=".pdf,application/pdf,.htm,.html,text/html,.txt" style="display:none;" onchange="rkPickFin(\''+c+'\',this)"></label>'
+        +fs.map((f,i)=>'<span class="btn-sm" style="max-width:12em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:#ecfeff;" title="'+esc((f.name||'')+(f.url?'\n'+f.url:''))+'">📄 '+esc(f.name||'資料')+'</span><button class="btn-sm" onclick="rkDelFin(\''+c+'\','+i+')" title="この資料を外す">×</button>').join('');}
     el.innerHTML=h;
   }
 }
@@ -18850,7 +18862,7 @@ async function cpLoadMedia(force){
   _cpMediaKey=key;
   const get=async k=>{try{return await KT_FILES.get(k);}catch(e){return null;}};
   const img={top:await get('cp:img:top')},fin={};
-  for(const r of rows)if(r.code)fin[r.code]=await get('cp:fin:'+r.code);
+  for(const r of rows)if(r.code)fin[r.code]=finArr(await get('cp:fin:'+r.code));
   _cpImg=img;_cpFin=fin;
 }
 async function ktReloadCompare(){await cpLoadMedia(true);cpRenderSide();cpMount();}
@@ -18945,7 +18957,7 @@ function cpData(){
     if(ref.fromKabu.length)t+='。'+ref.fromKabu.join('・')+'の一部は株探の値';
     notes.push(t);
   }
-  return {theme:rkV('cp-theme').trim(),hook:rkV('cp-hook').trim()||null,top_image:_cpImg.top||null,companies,metrics:metrics.concat(ref.list),
+  return {theme:rkV('cp-theme').trim(),hook:rkV('cp-hook').trim()||null,group:rkV('cp-group').trim()||null,top_image:_cpImg.top||null,companies,metrics:metrics.concat(ref.list),
     fx:cpJson('cp-fx',null),price_asof:asof,notes};
 }
 async function cpMount(){
@@ -19031,9 +19043,10 @@ const CP_RESEARCH_SHAPE=`\`\`\`json
 {
   "theme": "動画のテーマ（例：電線メーカー3社）。改行したいところは「\\n」",
   "common": "比べる会社に共通する事業・市場・技術（根拠つき。1〜2文）",
-  "hook": "表紙の題（引き）。何を比べると何がわかるか。「\\n」で3行以内、1行12字以内。社名は入れない",
+  "group": "3社以上のときの呼び名（例：電線御三家・メガバンク3行）。2社なら空",
+  "hook": "表紙の問い（どういう視点で見るか）。比べると強み・弱みがわかり、投資判断の助けになる問いかけ（例：売上は多いのに、なぜ時価総額に差がつく？）。「\\n」で3行以内、1行12字以内",
   "companies": [
-    {"code": "証券コードかティッカー", "name": "社名（日本語の通称でよい）", "country": "上場している国（例：日本・米国・韓国）", "market": "上場している市場（例：東証プライム・NASDAQ・KRX）", "yahoo": "日本・米国以外の上場だけ：Yahoo Finance のシンボル（例：000660.KS）", "about": "その会社の事業と、比べる事業の位置づけ（40字以内）", "urls": ["確かめた URL"]}
+    {"code": "証券コードかティッカー", "name": "社名（日本語の通称でよい）", "country": "上場している国（例：日本・米国・韓国）", "market": "上場している市場（例：東証プライム・NASDAQ・KRX）", "yahoo": "日本・米国以外の上場だけ：Yahoo Finance のシンボル（例：000660.KS）", "about": "その会社の事業と、比べる事業の位置づけ（40字以内）", "urls": ["確かめた URL"], "docs": [{"kind": "決算短信 か 決算説明資料（米国は 8-K Exhibit 99.1 か 99.2）", "url": "資料そのものの URL（PDF など。一覧ページではない）"}]}
   ],
   "notes": "確かめきれなかった点・気になる点"
 }
@@ -19051,6 +19064,7 @@ ${rkV('cp-theme').trim()}
 - 上場している会社だけ（決算資料と株価が要るため）。日本・米国以外の上場でもよい。
 - 証券コード・ティッカー・上場市場は、取引所や会社の公式の情報で確かめる。
 - 特定の銘柄をすすめる言い方はしない。
+- 各社の最新の決算の資料の URL を「docs」に入れる：日本株は決算短信と決算説明資料、米国株は 8-K の Exhibit 99.1（あれば 99.2 も）、それ以外は決算発表資料。会社の IR・TDnet・SEC の公式の URL で、資料そのもの（PDF など）を指すもの。
 
 ## 出力
 説明のあと、最後に次の形の JSON を出してください（companies の並びが動画の並びになります。入力に書かれた順があればその順）。
@@ -19078,12 +19092,17 @@ async function cpApplyResearch(){
   cpSetJson('cp-yahoo',yahoo);cpSetJson('cp-about',{...about,_common:String(j.common||'')});
   if(j.theme&&String(j.theme).trim())rkSet('cp-theme',String(j.theme).replace(/\\n/g,'\n').trim());
   if(j.hook&&!rkV('cp-hook').trim())rkSet('cp-hook',String(j.hook).replace(/\\n|／/g,'\n'));
+  if(j.group!=null&&!rkV('cp-group').trim())rkSet('cp-group',String(j.group||'').trim());
+  // 決算資料の URL（AI が出したもの）。会社ごとに覚えておき、ツールが取り込む
+  const docs={};list.forEach(c=>{if(c.code&&Array.isArray(c.docs))docs[c.code]=c.docs.filter(d=>d&&/^https:\/\//i.test(String(d.url||''))).map(d=>({kind:String(d.kind||''),url:String(d.url).trim()}));});
+  cpSetJson('cp-docs',docs);
   cpTouch();cpRenderSide();
   await cpFetchPrices(null);
   for(let n=1;n<=4;n++)if(!rkV('cp-c'+n+'-name').trim()&&aiNames[n])rkSet('cp-c'+n+'-name',aiNames[n]);
   await cpNoteAuto(false);
+  const got=await cpFetchDocs(null);
   cpTouch();
-  const msgs=['会社を入れ、株価・為替・社名・note の記事を取りました'];
+  const msgs=['会社を入れ、株価・為替・社名・note の記事・決算資料（'+got.ok+'件'+(got.ng?'。取れなかった '+got.ng+'件は各社の欄のリンクから':'')+'）を取りました'];
   if(list.length<2)msgs.push('⚠ 会社が'+list.length+'社しかありません（2〜4社）');
   if(j.common)msgs.push('共通：'+j.common);
   if(j.notes)msgs.push('メモ：'+j.notes);
@@ -19126,10 +19145,11 @@ function cpOpenIR(code){
   const q=k==='jp'?(r.name||r.code)+' 決算短信':k==='us'?r.code+' SEC 8-K earnings release':(r.name||r.code)+' investor relations earnings release';
   window.open('https://www.google.com/search?q='+encodeURIComponent(q),'_blank');
 }
-async function cpSetFin(code,obj){_cpFin[code]=obj;await KT_FILES.put('cp:fin:'+code,obj);cpTouch();}
+// 決算資料は会社ごとに複数（決算短信・決算説明資料など）。同じ URL・同じ名前は入れ替える
+async function cpSetFin(code,obj){const a=finArr(_cpFin[code]).filter(x=>!(obj.url&&x.url===obj.url)&&x.name!==obj.name);a.push(obj);_cpFin[code]=a;await KT_FILES.put('cp:fin:'+code,a);cpTouch();}
 async function cpPickFin(code,input){
-  const f=input.files&&input.files[0];if(!f)return;
-  try{const obj=/\.html?$/i.test(f.name)||/html/.test(f.type)?rkHtmlFile(f.name,rkDecodeHtml(await f.arrayBuffer())):(await readFilesAsBase64([f]))[0];await cpSetFin(code,obj);}
+  const files=[...(input.files||[])];if(!files.length)return;
+  try{for(const f of files){const obj=/\.html?$/i.test(f.name)||/html/.test(f.type)?rkHtmlFile(f.name,rkDecodeHtml(await f.arrayBuffer())):(await readFilesAsBase64([f]))[0];await cpSetFin(code,obj);}}
   catch(e){alert('読み込めませんでした：'+(e.message||e));}
   cpRenderSide();
 }
@@ -19139,7 +19159,7 @@ async function cpFinText(code){
   if(t.length<200){alert('本文が短すぎます（'+t.length+'字）。決算資料のページで Ctrl+A → Ctrl+C してから押してください');return;}
   if(/enable javascript|javascript を有効|JavaScriptを有効/i.test(t)&&t.length<2000){alert('JavaScript を求めるページの文字です。本文が出ているページでコピーしてください');return;}
   const bytes=new TextEncoder().encode(t);let bin='';for(let i=0;i<bytes.length;i+=0x8000)bin+=String.fromCharCode(...bytes.subarray(i,i+0x8000));
-  await cpSetFin(code,{name:code+'_本文.txt',mimeType:'text/plain',size:bytes.length,data:btoa(bin)});
+  await cpSetFin(code,{name:code+'_本文'+(finArr(_cpFin[code]).filter(x=>/_本文\d*\.txt$/.test(x.name||'')).length+1)+'.txt',mimeType:'text/plain',size:bytes.length,data:btoa(bin)});
   cpRenderSide();
 }
 async function cpFinUrl(code,btn,url){
@@ -19156,14 +19176,39 @@ async function cpFinUrl(code,btn,url){
   finally{if(btn)btn.disabled=false;}
   cpRenderSide();
 }
-async function cpDelFin(code){delete _cpFin[code];try{await KT_FILES.del('cp:fin:'+code);}catch(e){}cpTouch();cpRenderSide();}
+// AI が出した決算資料の URL を、まだ入っていない分だけ取り込む（取れなかったものは各社の欄にリンクで出す）
+async function cpFetchDocs(btn){
+  const docs=cpJson('cp-docs',{})||{},st=cpJson('cp-docs-st',{})||{};let ok=0,ng=0;
+  if(btn)rkBusy(btn,true,'決算資料を取り込んでいます');
+  try{
+    for(const [code,list] of Object.entries(docs)){
+      for(const d of list){
+        if(finArr(_cpFin[code]).some(x=>x.url===d.url)){st[d.url]='ok';continue;}
+        cpStatus('決算資料を取り込んでいます… '+code+' '+(d.kind||''),'info');
+        try{
+          const res=await fetch('/api/fetch-doc?url='+encodeURIComponent(d.url));const x=await res.json();
+          if(!x.ok)throw new Error(x.reason||'取得できませんでした');
+          const name=(d.kind?d.kind.replace(/[\/:*?"<>|\s]/g,'')+'_':'')+x.name;
+          await cpSetFin(code,{name,mimeType:x.mimeType,size:x.size,data:x.data,url:d.url});st[d.url]='ok';ok++;
+        }catch(e){st[d.url]='ng:'+(e.message||e);ng++;}
+      }
+    }
+  }finally{if(btn)rkBusy(btn,false);}
+  cpSetJson('cp-docs-st',st);cpStatus(ok||ng?'決算資料：取り込み '+ok+'件'+(ng?'・取れなかった '+ng+'件（各社の欄のリンクから開いて「📎 追加」か「📋 本文」で）':''):'','ok');
+  cpRenderSide();return {ok,ng};
+}
+async function cpDelFin(code,i){
+  const a=finArr(_cpFin[code]);if(i!=null)a.splice(i,1);
+  if(i==null||!a.length){delete _cpFin[code];try{await KT_FILES.del('cp:fin:'+code);}catch(e){}}else{_cpFin[code]=a;await KT_FILES.put('cp:fin:'+code,a);}
+  cpTouch();cpRenderSide();
+}
 
 // ---- ② 指標を選んで数字を読む（Gemini 1回で全社。手で作る道は ChatGPT ＋ CK） ----
 const cpFinTargets=()=>cpActive().filter(r=>r.code&&cpPriceKind(r));
-const cpFinZipName=(r,i)=>{const f=_cpFin[r.code];return f?((i+1)+'_'+r.code+'_'+String(f.name||'決算資料').replace(/[\/:*?"<>|]/g,'')):'';};
+const cpFinZipName=(r,i,j=0)=>{const f=finArr(_cpFin[r.code])[j];return f?((i+1)+'_'+r.code+'_'+(j+1)+'_'+String(f.name||'決算資料').replace(/[\/:*?"<>|]/g,'')):'';};
 function cpFinPrompt(manual){
   const t=cpFinTargets(),about=cpJson('cp-about',{});
-  const lines=t.map((r,i)=>'- '+(r.name||r.code)+'（'+r.code+'・'+(r.mkt||r.cty||'')+'・通貨 '+cpCurrency(r)+'）… '+(manual?'ZIP の中の「'+cpFinZipName(r,i)+'」':'添付「'+((_cpFin[r.code]||{}).name||'')+'」')).join('\n');
+  const lines=t.map((r,i)=>'- '+(r.name||r.code)+'（'+r.code+'・'+(r.mkt||r.cty||'')+'・通貨 '+cpCurrency(r)+'）… '+(manual?'ZIP の中の':'添付')+finArr(_cpFin[r.code]).map((f,j)=>'「'+(manual?cpFinZipName(r,i,j):(f.name||''))+'」').join('')+'（同じ会社の資料が複数あるときは、あわせて読む）').join('\n');
   return `${manual?'添付の ZIP の中の':'添付の'}決算資料をもとに、次の会社を「決算の数字」で比べる動画の指標を選び、数字を読み取ってください。資料に書かれた数字（と、そこから確実に計算できる数字）だけを使います。
 
 ## 会社（この並び）
@@ -19211,12 +19256,12 @@ ${about._common?'\n共通の事業：'+about._common+'\n':''}
 async function cpCopyFinPrompt(btn){
   const t=cpFinTargets();
   if(t.length<2){alert('株価を取れる会社が2社以上ありません');return;}
-  const miss=t.filter(r=>!_cpFin[r.code]);
+  const miss=t.filter(r=>!finArr(_cpFin[r.code]).length);
   if(miss.length){alert('決算資料がありません：'+miss.map(r=>r.name||r.code).join('・'));return;}
   copyText(cpFinPrompt(true),btn);
   try{
     const zip=new JSZip();
-    t.forEach((r,i)=>{const f=_cpFin[r.code];zip.file(cpFinZipName(r,i),f.data,{base64:true});});
+    t.forEach((r,i)=>finArr(_cpFin[r.code]).forEach((f,j)=>zip.file(cpFinZipName(r,i,j),f.data,{base64:true})));
     const blob=await zip.generateAsync({type:'blob'});
     const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='企業比較_'+(cpThemeFlat()||'決算').replace(/[\/:*?"<>|]/g,'')+'_決算資料.zip';
     document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),3000);
@@ -19227,12 +19272,12 @@ function cpFcFin(btn){const r=rkV('cp-fin-paste').trim();if(!r){alert('指標と
 async function cpReadFin(btn){
   const t=cpFinTargets();
   if(t.length<2){alert('株価を取れる会社が2社以上ありません');return;}
-  const miss=t.filter(r=>!_cpFin[r.code]);
+  const miss=t.filter(r=>!finArr(_cpFin[r.code]).length);
   if(miss.length){alert('決算資料がありません：'+miss.map(r=>r.name||r.code).join('・'));return;}
   if(cpJson('cp-fin',null)&&(cpJson('cp-fin',{}).metrics||[]).length&&!confirm('いまの指標と数字を読み直しますか？（手で直した数字・ラベルも上書きします）'))return;
   rkBusy(btn,true,'指標を選んで数字を読んでいます');cpStatus('指標を選んで数字を読んでいます…（'+t.length+'社・1回。1〜2分かかります）','info');
   try{
-    const res=await aiFetch('/api/analyze',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({prompt:cpFinPrompt(false),files:t.map(r=>_cpFin[r.code]),models:saAutoModelChain('high'),json:true,temperature:0.1})});
+    const res=await aiFetch('/api/analyze',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({prompt:cpFinPrompt(false),files:t.flatMap(r=>finArr(_cpFin[r.code])),models:saAutoModelChain('high'),json:true,temperature:0.1})});
     const d=await res.json();
     if(!d.ok)throw new Error(d.error||'読み取りに失敗しました');
     cpApplyFin(d.text);
@@ -19311,16 +19356,17 @@ ${list}
 
 ## 台本の決まり
 - 場面ごとに1文（20字前後。長くても30字）。話し言葉で、やさしい日本語。
-- "metric:〇" は、何を比べるか（と、目立つ差）を一言。数字はすべて読まない。
+- "intro" は、表紙の問い（${rkV('cp-hook').trim()?'「'+rkV('cp-hook').replace(/\s*\n\s*/g,'')+'」':'hook'}）をそのまま読む。
+- "metric:〇" は、目立つ差が何を意味するか（強み・弱み）を一言。数字はすべて読まない。画面に出ている説明（円に換算した・何の指標か）は言わない。
 - 指標ごとに、どの会社の数字が高い・低いと言うのはよい。動画全体として、どの銘柄が良い・買い・おすすめとは言わない。総合の順位も言わない。
 - "compare" は株価の動きを一言（理由は書かない）。"table" は表にまとめたことを一言。"promo" は空でよい。
 - 材料に無い数字を入れない。
 
 ## 投稿文
 - yt_title：YouTube ショートのタイトル（40字以内。社名かテーマを入れる。銘柄をすすめる言い方はしない）
-- description：概要欄の本文（3〜4文）。何を比べたか、指標ごとに目立った差。銘柄をすすめない。数字の一覧・出典・為替・note の案内・タグはツールが足すので書かない。
+- description：概要欄の本文（3〜4文）。表紙の問いへの答えになるように、数字からわかる各社の強み・弱み。銘柄をすすめない。数字の一覧・出典・為替・note の案内・タグはツールが足すので書かない。
 - comment：固定コメント（1〜2文）。見た人が答えたくなる問いかけ（例：どの指標が気になりましたか？）。
-${rkV('cp-hook').trim()?'':'- hook：表紙の題（引き）。何を比べると何がわかるか。「\\n」で3行以内、1行12字以内。\n'}
+${rkV('cp-hook').trim()?'':'- hook：表紙の問い（どういう視点で見るか）。比べると強み・弱みがわかり、投資判断の助けになる問いかけ（例：売上は多いのに、なぜ時価総額に差がつく？）。材料の数字から言えることだけ。「\\n」で3行以内、1行12字以内。\n'}
 ## 出力（JSON だけ）
 {"narration":{"場面id":"台本"},${rkV('cp-hook').trim()?'':'"hook":"…",'}"yt_title":"…","description":"…","comment":"…"}`;
 }
@@ -19404,14 +19450,15 @@ function cpRenderSide(){
     const el=document.getElementById('cp-c'+n+'-tools');if(!el)continue;
     const r=cpRows().find(x=>x.n===n);
     if(!r||!r.code||!cpPriceKind(r)){el.innerHTML='';continue;}
-    const f=_cpFin[r.code],c=esc(r.code);
+    const fs=finArr(_cpFin[r.code]),c=esc(r.code),docs=(cpJson('cp-docs',{})||{})[r.code]||[],dst=cpJson('cp-docs-st',{})||{};
     el.innerHTML='<span style="color:var(--text-sub);">決算</span>'
       +'<button class="btn-sm" onclick="cpOpenIR(\''+c+'\')" title="この会社の決算資料を探す（日本株は決算短信、米国株は 8-K、それ以外は決算発表資料）">🔍 IR</button>'
-      +'<input type="text" id="cp-furl-'+c+'" value="'+esc((f&&f.url)||'')+'" placeholder="資料の URL" style="width:9em;font-size:11px;padding:2px 4px;" onchange="cpFinUrl(\''+c+'\',null,this.value)" title="決算資料の URL（PDF・決算発表のページ）。貼ると取り込みます">'
+      +'<input type="text" id="cp-furl-'+c+'" value="" placeholder="資料の URL" style="width:9em;font-size:11px;padding:2px 4px;" onchange="cpFinUrl(\''+c+'\',null,this.value)" title="決算資料の URL（PDF・決算発表のページ）。貼ると取り込みます">'
       +'<button class="btn-sm" onclick="cpFinUrl(\''+c+'\',this)" title="クリップボードの URL を取り込みます">📋 貼付</button>'
       +'<button class="btn-sm" onclick="cpFinText(\''+c+'\')" title="決算資料のページで Ctrl+A → Ctrl+C してから押すと、その本文を資料として入れます">📋 本文</button>'
-      +'<label class="btn-sm" style="cursor:pointer;max-width:12em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;'+(f?'':'color:#d97706;')+'" title="'+esc(f?f.name:'決算資料を添付（PDF・保存した HTML）')+'">📎 '+(f?esc(f.name):'添付')+'<input type="file" accept=".pdf,application/pdf,.htm,.html,text/html,.txt" style="display:none;" onchange="cpPickFin(\''+c+'\',this)"></label>'
-      +(f?'<button class="btn-sm" onclick="cpDelFin(\''+c+'\')" title="資料を外す">×</button>':'');
+      +'<label class="btn-sm" style="cursor:pointer;'+(fs.length?'':'color:#d97706;')+'" title="決算資料を添付（複数まとめて選べます。PDF・保存した HTML）">📎 '+(fs.length?'追加':'添付')+'<input type="file" multiple accept=".pdf,application/pdf,.htm,.html,text/html,.txt" style="display:none;" onchange="cpPickFin(\''+c+'\',this)"></label>'
+      +fs.map((f,i)=>'<span class="btn-sm" style="max-width:12em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:#ecfeff;" title="'+esc((f.name||'')+(f.url?'\n'+f.url:''))+'">📄 '+esc(f.name||'資料')+'</span><button class="btn-sm" onclick="cpDelFin(\''+c+'\','+i+')" title="この資料を外す">×</button>').join('')
+      +docs.filter(d=>!fs.some(x=>x.url===d.url)).map(d=>'<a class="btn-sm" href="'+esc(d.url)+'" target="_blank" rel="noopener" style="color:#d97706;" title="'+esc('取れませんでした：'+String(dst[d.url]||'').replace(/^ng:/,'')+'\n開いて保存し「📎 追加」で入れるか、本文をコピーして「📋 本文」')+'">⚠ '+esc(d.kind||'資料')+'を開く</a>').join('');
   }
   // 指標の表（直せる）
   const fv=document.getElementById('cp-fin-view');
@@ -20374,7 +20421,7 @@ const kbBlobs=new Map();
 /** ランキングの決算資料（3〜1位。保存してある base64）を File に（ChatGPT に添付する） */
 function kbRkFinFiles(){
   try{
-    return rkFinTargets().map(r=>_rkFin[r.code]).filter(Boolean).map(o=>{
+    return rkFinTargets().flatMap(r=>finArr(_rkFin[r.code])).map(o=>{
       const bin=atob(o.data||''),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);
       return new File([u],o.name||'決算資料.pdf',{type:o.mimeType||'application/pdf'});
     });
