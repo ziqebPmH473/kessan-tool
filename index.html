@@ -20421,14 +20421,19 @@ const KB_SECS={
   rkt:{name:'ランキング テーマ出し',key:'rk',make:'rkCopyThemeIdeas(',paste:"rkPasteTo('rk-theme-report')"},   // テーマ出しは CK しない（すみぽん 2026-11-29）
   rkr:{name:'ランキング 調査',key:'rk',make:'rkCopyResearch(',fc:'rkFcResearch(',ck:'rkFcCk(',fix:'rkFix(',paste:"rkPasteTo('rk-research')"},
   // 決算：3〜1位の決算資料（PDF・HTML を文字にしたもの）を ChatGPT に添付して送る。貼付は「📋 貼付」と同じ（2026-11-30 すみぽん「ランキングのカテゴリが増えたので、これも動作するように」）
-  rkf:{name:'ランキング 決算',key:'rk',make:'rkCopyFinPrompt(',fc:'rkFcFin(',ck:'rkFcCk(',fix:'rkFix(',files:'rk-fin',paste:"rkPasteTo('rk-fin-paste').then(()=>rkApplyFin(document.getElementById('rk-fin-paste').value))"},
-  rks:{name:'ランキング 台本',key:'rk',make:'rkCopyScriptPrompt(',paste:"rkPasteTo('rk-script-paste').then(()=>rkApplyScript(document.getElementById('rk-script-paste').value))"}
+  rkf:{name:'ランキング 決算',key:'rk',make:'rkCopyFinPrompt(',fc:'rkFcFin(',ck:'rkFcCk(',fix:'rkFix(',zip:['make'],paste:"rkPasteTo('rk-fin-paste').then(()=>rkApplyFin(document.getElementById('rk-fin-paste').value))"},
+  rks:{name:'ランキング 台本',key:'rk',make:'rkCopyScriptPrompt(',paste:"rkPasteTo('rk-script-paste').then(()=>rkApplyScript(document.getElementById('rk-script-paste').value))"},
+  // 🆚 企業比較（2026-11-30 すみぽん「kessan-tool の機能を追加したので、修正して」）。FC CK・修正はランキングと同じ関数（rkFcCk・rkFix）。決算は ZIP を添付
+  cpr:{name:'企業比較 調査',key:'cp',make:'cpCopyResearch(',fc:'cpFcResearch(',ck:'rkFcCk(',fix:'rkFix(',paste:"cpPasteTo('cp-research')"},
+  cpf:{name:'企業比較 決算',key:'cp',make:'cpCopyFinPrompt(',fc:'cpFcFin(',ck:'rkFcCk(',fix:'rkFix(',zip:['make'],paste:"cpPasteTo('cp-fin-paste').then(()=>cpApplyFin(document.getElementById('cp-fin-paste').value))"},
+  cps:{name:'企業比較 台本',key:'cp',make:'cpCopyScriptPrompt(',paste:"cpPasteTo('cp-script-paste').then(()=>cpApplyScript(document.getElementById('cp-script-paste').value))"}
 };
 const KB_STEP_NAME={make:'作成',fc:'FC',ck:'FC CK',fix:'修正'};
 function kbVal(id){const el=document.getElementById(id);return el?String(el.value||'').trim():'';}
 function kbKey(kind){
   if(kind==='sa')return String((typeof getTicker==='function'&&getTicker())||(typeof getName==='function'&&getName())||'').trim();
   if(kind==='rk')return kbVal('rk-theme');
+  if(kind==='cp')return kbVal('cp-theme');
   if(kind==='yt')return(typeof ytVal==='function')?[ytVal('code'),ytVal('name')].map(s=>String(s||'').trim()).filter(Boolean).join('_'):'';
   return[kbVal('p-code'),kbVal('p-name')].filter(Boolean).join('_');
 }
@@ -20490,11 +20495,11 @@ function kbRkFinFiles(){
 function kbOnCopy(text,btn){
   if(!window.AiBridge||!AiBridge.connected||!text)return;
   // ランキングの画像のプロンプト（各社・トップの「💬 プロンプト」）：画像としてためる。できた画像は、その枠に「🖼 取り込む」と同じ処理で入れる
-  const im=btn&&btn.getAttribute?String(btn.getAttribute('onclick')||'').match(/copyText\(rkImgPrompt\('([^']+)'\)/):null;
+  const im=btn&&btn.getAttribute?String(btn.getAttribute('onclick')||'').match(/copyText\((rk|cp)ImgPrompt\((?:'([^']+)')?\)/):null;
   if(im){
-    const key=kbKey('rk');
-    AiBridge.job({kind:'image',newChat:true,project:'make',prompt:text,label:'ランキング 画像（'+(im[1]==='top'?'トップ':im[1])+'）'+(key?'（'+key+'）':''),
-      returnTo:{image:true,rk:im[1],sec:'rk',key,pj:kbPj()}});
+    const kind=im[1],slot=im[2]||'top',key=kbKey(kind);
+    AiBridge.job({kind:'image',newChat:true,project:'make',prompt:text,label:(kind==='cp'?'企業比較':'ランキング')+' 画像（'+(slot==='top'?'トップ':slot)+'）'+(key?'（'+key+'）':''),
+      returnTo:kind==='cp'?{image:true,cp:slot,sec:'cp',key,pj:kbPj()}:{image:true,rk:slot,sec:'rk',key,pj:kbPj()}});
     return;
   }
   const sp=kbSpecOf(btn);if(!sp)return;
@@ -20582,12 +20587,13 @@ function kbOpen(ref){
 }
 function kbApply(job){
   let r=job&&job.returnTo;
-  if(r&&r.image&&r.rk){
-    if(!kbHere(r,KB_SECS.rkr)){kbOpen(r);return false;}
-    const f=job.images&&job.images[0];if(!f||typeof rkPickImg!=='function')return false;
+  if(r&&r.image&&(r.rk||r.cp)){
+    if(!kbHere(r,r.cp?KB_SECS.cpr:KB_SECS.rkr)){kbOpen(r);return false;}
+    const pick=r.cp?window.cpPickImg:window.rkPickImg;
+    const f=job.images&&job.images[0];if(!f||typeof pick!=='function')return false;
     const inp=document.createElement('input');inp.type='file';
     const dt=new DataTransfer();dt.items.add(f);inp.files=dt.files;
-    rkPickImg(r.rk,inp);
+    pick(r.cp||r.rk,inp);
     return true;
   }
   if(r&&r.act==='sa-report')r={sec:'sa',key:r.key,paste:'pasteReport()'};   // 前の形（2026-11-18〜19 の株分析）
@@ -20684,6 +20690,14 @@ const KB_SNS={
     if(!last)why.push('動画をこのタブでまだ書き出していません');
     else if(last.orient==='portrait')out.push({sns:'youtube',title:v('rk-yt-title'),description:v('rk-desc'),video:last.file});
     else why.push('直前の動画（'+last.file.name+'）は横の動画です。ランキングは縦の動画を書き出してください');
+    return {out,why};
+  }},
+  // 企業比較（縦のショート）：縦の動画 → YouTube ショート（タイトル・概要欄）。コメントは投稿のあとに自分で（2026-11-30）
+  'cp-yt-title':{name:'企業比較',key:'cp',plan:(v,last)=>{
+    const out=[],why=[];
+    if(!last)why.push('動画をこのタブでまだ書き出していません');
+    else if(last.orient==='portrait')out.push({sns:'youtube',title:v('cp-yt-title'),description:v('cp-desc'),video:last.file});
+    else why.push('直前の動画（'+last.file.name+'）は横の動画です。企業比較は縦の動画を書き出してください');
     return {out,why};
   }},
   // 決算まとめ：横の動画 → YouTube。縦の動画 → Instagram・TikTok。
