@@ -20729,7 +20729,8 @@ const KB_SECS={
   ytp:{name:'YouTube 投稿文',key:'yt',make:'copyText(ytPostPrompt()',paste:"ytPaste('post',ytPostApply)"},
   ytps:{name:'YouTube SNS の投稿文',key:'yt',make:'copyText(ytPostPromptSns()',paste:"ytPaste('post',ytPostApply)"},
   rkt:{name:'ランキング テーマ出し',key:'rk',make:'rkCopyThemeIdeas(',paste:"rkPasteTo('rk-theme-report')"},   // テーマ出しは CK しない（すみぽん 2026-11-29）
-  rkr:{name:'ランキング 調査',key:'rk',make:'rkCopyResearch(',fc:'rkFcResearch(',ck:'rkFcCk(',fix:'rkFix(',paste:"rkPasteTo('rk-research')"},
+  // 返答は最後の JSON だけを欄に入れる（lastJson。2026-12-01 すみぽん「ランキングの ChatGPT 用（根拠と5社）は、最後の箇所（JSON）だけ貼り付けて」）
+  rkr:{name:'ランキング 調査',key:'rk',make:'rkCopyResearch(',fc:'rkFcResearch(',ck:'rkFcCk(',fix:'rkFix(',paste:"rkPasteTo('rk-research')",lastJson:true},
   // 決算：3〜1位の決算資料（PDF・HTML を文字にしたもの）を ChatGPT に添付して送る。貼付は「📋 貼付」と同じ（2026-11-30 すみぽん「ランキングのカテゴリが増えたので、これも動作するように」）
   rkf:{name:'ランキング 決算',key:'rk',make:'rkCopyFinPrompt(',fc:'rkFcFin(',ck:'rkFcCk(',fix:'rkFix(',zip:['make'],paste:"rkPasteTo('rk-fin-paste').then(()=>rkApplyFin(document.getElementById('rk-fin-paste').value))"},
   rks:{name:'ランキング 台本',key:'rk',make:'rkCopyScriptPrompt(',paste:"rkPasteTo('rk-script-paste').then(()=>rkApplyScript(document.getElementById('rk-script-paste').value))"},
@@ -20919,6 +20920,19 @@ function kbOpen(ref){
   ktOpen(ref.pj.kind,ref.pj.id);
   return true;
 }
+/** 返答の最後の JSON の中身だけ（```json の囲みの中、なければ最後の { … }）。見つからなければ返答のまま */
+function kbLastJson(t){
+  const blocks=[...String(t).matchAll(/```[a-zA-Z]*\s*\n([\s\S]*?)\n?```/g)].map(m=>m[1].trim()).filter(x=>/^[\[{]/.test(x));
+  if(blocks.length)return blocks[blocks.length-1];
+  const end=t.lastIndexOf('}');
+  if(end>=0){
+    for(let i=t.indexOf('{');i>=0&&i<end;i=t.indexOf('{',i+1)){
+      const sub=t.slice(i,end+1);
+      try{JSON.parse(sub);return sub;}catch(e){}
+    }
+  }
+  return t;
+}
 function kbApply(job){
   let r=job&&job.returnTo;
   if(r&&r.image&&(r.rk||r.cp)){
@@ -20936,7 +20950,7 @@ function kbApply(job){
   if(!kbHere(r,s)){kbOpen(r);return false;}   // 開けたら、次に届いたときに入れる
   const btn=[...document.querySelectorAll('button')].find(b=>b.getAttribute('onclick')===r.paste);
   if(!btn)return false;
-  kbWithClip(String(job.text||''),()=>btn.click());
+  kbWithClip(s&&s.lastJson?kbLastJson(String(job.text||'')):String(job.text||''),()=>btn.click());
   return true;
 }
 /** 拡張から「FC の次の段」を頼まれた：その欄の ✅ FC／🔍 FC CK／🔧 修正 を押す（同じ銘柄を開いていなければ false） */
