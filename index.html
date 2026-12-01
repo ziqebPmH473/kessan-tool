@@ -1924,7 +1924,7 @@ body:not(.kt-yt) #yt-root>.sa-subtabs{position:static;}
             </div>
           </div>
           <div id="rk-pane-sns" style="display:none;flex-direction:column;gap:6px;">
-            <div style="font-size:11px;color:var(--text-sub);">目的は note への誘導。どの文も note の案内を先に、1位の答えはコメントの下の方に置きます（1行目には出しません）。<button class="btn-sm" onclick="rkDescRender(true)" title="台本作成の文と調査・決算の欄から、全部の SNS の文を作り直します（手で直した文は消えます）">🔄 全部作り直す</button></div>
+            <div style="font-size:11px;color:var(--text-sub);">目的は note への誘導。ただし冒頭（検索・一覧で最初に見える）は動画の中身にし、note の案内はそのあとに置きます。1位の答えは概要欄の下の方とコメントの下の方に置きます（1行目には出しません）。<button class="btn-sm" onclick="rkDescRender(true)" title="台本作成の文と調査・決算の欄から、全部の SNS の文を作り直します（手で直した文は消えます）">🔄 全部作り直す</button></div>
             <div class="tool-section">
               <div class="section-heading">SNS の文</div>
               <button class="btn-sub" onclick="rkSnsOnly(this)" style="background:#4f46e5;color:#fff;" title="台本・音声・字幕はそのままで、タイトル・概要欄・インスタ・TikTok・コメントの文だけを AI で作り直します（1回）">✨ SNS の文だけ作る</button>
@@ -1943,7 +1943,7 @@ body:not(.kt-yt) #yt-root>.sa-subtabs{position:static;}
               <div class="section-heading">YouTube ショート</div>
               <div style="display:flex;gap:6px;align-items:center;"><span style="font-size:11px;font-weight:700;">タイトル</span><button class="btn-sm" onclick="copyText(document.getElementById('rk-yt-title').value,this)" style="margin-left:auto;background:#0d9488;color:#fff;">📋 コピー</button></div>
               <input type="text" id="rk-yt-title" oninput="rkChanged(true)">
-              <div style="display:flex;gap:6px;align-items:center;"><span style="font-size:11px;font-weight:700;">概要欄（note の案内 → ランキング。1位の答えは下の方）</span><button class="btn-sm" onclick="copyText(document.getElementById('rk-desc').value,this)" style="margin-left:auto;background:#0d9488;color:#fff;">📋 コピー</button></div>
+              <div style="display:flex;gap:6px;align-items:center;"><span style="font-size:11px;font-weight:700;">概要欄（中身 → note の案内 → ランキング。1位の答えは下の方）</span><button class="btn-sm" onclick="copyText(document.getElementById('rk-desc').value,this)" style="margin-left:auto;background:#0d9488;color:#fff;">📋 コピー</button></div>
               <textarea id="rk-desc" rows="12" oninput="rkChanged(true)"></textarea>
               <div style="display:flex;gap:6px;align-items:center;"><span style="font-size:11px;font-weight:700;">固定コメント（1行目は答えを出さない）</span><button class="btn-sm" onclick="copyText(document.getElementById('rk-comment').value,this)" style="margin-left:auto;background:#0d9488;color:#fff;">📋 コピー</button></div>
               <textarea id="rk-comment" rows="8" oninput="rkChanged(true)"></textarea>
@@ -18817,14 +18817,17 @@ ${list}
 - 材料に無い数字を入れない。
 - "promo" は note の案内。材料に「note の株価分析記事：あり」の会社が無ければ、特定の記事ではなく「noteで個別銘柄の分析を発信している（記事一覧へ）」ことを案内する。
 
-## 投稿文（目的は note の株価分析記事への誘導。ランキングを伝えることではない）
-- note_hook：概要欄のいちばん上に置く note の案内（1〜2文）。この動画の会社の詳しい株価分析が note で読めること・何がわかるかを言う。URL はツールが足す。
+## 投稿文（目的は note への誘導。ただし冒頭は動画の中身。すみぽん 2026-12-01）
+- 冒頭の1〜2行は、YouTube の検索・タップや Instagram・TikTok の一覧で最初に見える。だから冒頭には動画の中身（何のランキングか）を書き、note の案内はそのあとに置く。冒頭に1位の答えは書かない。
+- note の記事：${data.companies.some(c=>c.note_url)?data.companies.filter(c=>c.note_url).map(c=>c.rank===1?'1位の会社':c.name).join('・')+' の株価分析記事がある（ほかの会社は記事なし）':'この動画の会社の記事は無い'}。記事の無い会社について「株価分析が読める」とは書かない。
+- description_lead：概要欄の冒頭（1〜2文）。何のランキングの動画か（テーマ・比べるもの・根拠の種類）。1位の答えは書かない。
+- note_hook：冒頭のあとに置く note の案内（1文）。${data.companies.some(c=>c.note_url)?'記事のある会社の詳しい株価分析が note で読めることを言う（1位の社名は書かない）。':'特定の会社の記事は無いので「個別銘柄の分析は note で発信しています」という意味のことだけを言う。'}URL はツールが足す。
 - yt_title：YouTube ショートのタイトル（1位を伏せる。40字以内）
 - description：概要欄の本文（note の案内のあとに置く）。ランキングの結果（5位から1位まで。1位の答えも書く）と、1位の会社の概要・強み。決算の数字・株価には触れない。出典・note の案内・タグはツールが足すので書かない。
 - comment_lead：コメントの1行目に置く問いかけ（1位の答えは書かない）。
 - comment：1位の答え（「正解は…」で1位の社名とコード、${data.metric_label}、1位の概要・強みを2〜3文）。ツールがコメントの下の方に置く。
-- ig_caption：Instagram の説明文（3〜5文）。note の案内を先に（詳しい株価分析はプロフィールのリンクの note から）。タイトル・URL は書かない。1位の答えは書かない。タグはツールが足す。
-- tt_caption：TikTok の説明文（長め。8〜12文）。note の案内を先に（プロフィールのリンクの note から）、そのあとランキングの見どころ（1位は伏せる）、最後に問いかけ。タイトル・URL は書かない。1位の答えは書かない。タグはツールが足す。
+- ig_caption：Instagram の説明文（3〜5文）。最初の1文は動画の中身（何のランキングか）。そのあとに note の案内（プロフィールのリンクの note から。記事の有無は上のとおり）。タイトル・URL は書かない。1位の答えは書かない。タグはツールが足す。
+- tt_caption：TikTok の説明文（長め。8〜12文）。最初の1〜2文は動画の中身、そのあとランキングの見どころ（1位は伏せる）、note の案内（プロフィールのリンクの note から。記事の有無は上のとおり）、最後に問いかけ。タイトル・URL は書かない。1位の答えは書かない。
 
 ${rkV('rk-hook').trim()?'':`## 画面の文字
 - hook：表紙の題（引き）。このランキングを見ると何がわかるか・何の役に立つかが一目でわかる言い方。ランキングの根拠から言えることだけ。「\n」で3行以内、1行12字以内。「TOP5」は付けない。`}
@@ -18834,7 +18837,7 @@ ${rkV('rk-hook').trim()?'':`## 画面の文字
 - 台本に出てくる語だけ。ふつうに読める語は入れない。
 
 ## 出力（JSON だけ。\`\`\`json 〜 \`\`\` のコードブロックに入れる）
-{"narration":{"場面id":"台本"},"dict":[{"surface":"表記","pronunciation":"ヨミ","accent":0}],${rkV('rk-hook').trim()?'':'"hook":"…",'}"note_hook":"…","yt_title":"…","description":"…","comment_lead":"…","comment":"…","ig_caption":"…","tt_caption":"…"}`;
+{"narration":{"場面id":"台本"},"dict":[{"surface":"表記","pronunciation":"ヨミ","accent":0}],${rkV('rk-hook').trim()?'':'"hook":"…",'}"description_lead":"…","note_hook":"…","yt_title":"…","description":"…","comment_lead":"…","comment":"…","ig_caption":"…","tt_caption":"…"}`;
 }
 async function rkCopyScriptPrompt(btn){try{copyText(await rkScriptPrompt(),btn);}catch(e){alert(e.message||e);}}
 async function rkScript(btn){
@@ -18887,7 +18890,7 @@ function snsOnlyMerge(text,aiId,keys){
   rkSetJson(aiId,ai);
   return n;
 }
-const RK_SNS_KEYS=['note_hook','yt_title','description','comment_lead','comment','ig_caption','tt_caption'];
+const RK_SNS_KEYS=['description_lead','note_hook','yt_title','description','comment_lead','comment','ig_caption','tt_caption'];
 async function rkSnsPrompt(){return snsOnlyPrompt(await rkScriptPrompt(),(rkJson('rk-settings',{})||{}).narration,RK_SNS_KEYS);}
 async function rkSnsOnly(btn){if(!rkData().companies.length){alert('② の「欄に入れる」で5社を入れてください');return;}snsOnlyRun(btn,await rkSnsPrompt(),rkApplySnsOnly,rkStatus);}
 async function rkCopySnsPrompt(btn){try{copyText(await rkSnsPrompt(),btn);}catch(e){alert(e.message||e);}}
@@ -18918,7 +18921,7 @@ async function rkApplyScript(text){
   rkRenderSide();rkMount();
 }
 // 概要欄・コメント：AI の本文 ＋ note の案内 ＋ 根拠 ＋ データの日付 ＋ 固定文 ＋ タグ（根拠・URL は欄から。AI には書かせない）
-// SNS の文（すみぽん 2026-12-01）：目的は note への誘導。どれも note の案内を先に。1位の答えはコメントの下の方（1行目に出すと丸見え）。
+// SNS の文（すみぽん 2026-12-01）：目的は note への誘導（冒頭は動画の中身、note の案内はそのあと）。1位の答えはコメントの下の方（1行目に出すと丸見え）。
 // インスタ・TikTok はタイトルなし・URL なし（note はプロフィールのリンクへ）。TikTok は長め。タグは「・」や「ホールディングス」を外し、汎用のタグは入れない
 function rkTagName(n){return String(n||'').replace(/ホールディングス|株式会社|（株）|\(株\)|[\s・･·\-\/／&＆.．,，'’]/g,'');}
 function rkDescRender(force){
@@ -18927,9 +18930,10 @@ function rkDescRender(force){
   const first=byRank.find(c=>c.rank===1);
   const notes=byRank.filter(c=>c.note_url).map(c=>(c.rank===1?'1位の銘柄（答えはコメントで）':c.name)+'：'+c.note_url);
   const noteTop=dgNoteUrl();
-  const noteHook=String(ai.note_hook||'').trim();
-  // YouTube：note の案内（記事が無ければ note のトップ）を先に
-  const noteBlockYt=[noteHook,notes.length?'▼ 株価分析（note）\n'+notes.join('\n'):'▼ 個別銘柄の分析（note）\n'+noteTop].filter(Boolean).join('\n');
+  // 冒頭（検索・タップで見える）は動画の中身（1位は伏せる）。note の案内はそのあと、1位の答えを含む結果はさらにそのあと。
+  // 記事が無いときは AI の文を使わず決まった文（この会社の分析があるように読めないように。すみぽん 2026-12-01）
+  const noteHook=notes.length?String(ai.note_hook||'').trim():'個別銘柄の分析は note で発信しています。';
+  const noteBlockYt=[noteHook,notes.length?'▼ 株価分析（note）\n'+notes.join('\n'):'▼ 記事一覧（note）\n'+noteTop].filter(Boolean).join('\n');
   const src=data.source;
   const srcBlock='■ ランキングの根拠\n'+[src.name,[src.year,src.definition].filter(Boolean).join('・')].filter(Boolean).join('（')+(src.year||src.definition?'）':'')+(src.url?'\n'+src.url:'');
   const fins=[...data.companies].sort((a,b)=>b.rank-a.rank).filter(c=>c.financial).map(c=>c.rank+'位 '+c.name+'：'+c.financial.period_label+' '+(c.financial.source.split(' ').pop()||''));
@@ -18942,13 +18946,13 @@ function rkDescRender(force){
   const baseTags=[tagOf(rkThemeFlat()),tagOf(data.metric_label+'ランキング')];
   const tagsYt=[...new Set(baseTags.concat(byRank.map(c=>tagOf(c.name))).filter(Boolean))].join(' ');
   const tagsSns=[...new Set(baseTags.concat(byRank.filter(c=>c.rank!==1).map(c=>tagOf(c.name))).filter(Boolean))].join(' ');
-  const desc=[noteBlockYt,String(ai.description||'').trim(),srcBlock,dataBlock,fixed,tagsYt].filter(Boolean).join('\n\n');
+  const desc=[String(ai.description_lead||'').trim(),noteBlockYt,String(ai.description||'').trim(),srcBlock,dataBlock,fixed,tagsYt].filter(Boolean).join('\n\n');
   // コメント：1行目は問いかけと note の案内（答えは出さない）。答えはネタバレの区切りの下
   const lead=String(ai.comment_lead||'').trim()||'1位はどこだと思いますか？';
   const answer=String(ai.comment||'').trim();
   const spoiler=answer?'\n\n▼ 1位の答え（見る前に予想してみてください）\n\n\n\n'+answer:'';
   const commentYt=lead+'\n'+(notes.length?notes.join('\n'):'個別銘柄の分析は note で：'+noteTop)+spoiler;
-  const commentSns=lead+'\n詳しい株価分析はプロフィールのリンク（note）から'+spoiler;
+  const commentSns=lead+'\n'+(notes.length?'詳しい株価分析はプロフィールのリンク（note）から':'個別銘柄の分析はプロフィールのリンク（note）から')+spoiler;
   const igCap=[String(ai.ig_caption||'').trim(),tagsSns].filter(Boolean).join('\n\n');
   const ttCap=[String(ai.tt_caption||'').trim(),tagsSns].filter(Boolean).join('\n\n');
   const put=(id,autoId,v)=>{const cur=rkV(id);if(force||!cur.trim()||cur===rkV(autoId)){rkSet(id,v);}rkSet(autoId,v);};
