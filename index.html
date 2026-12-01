@@ -18618,9 +18618,18 @@ async function rkFinText(code,btn){
   rkRenderSide();
 }
 // 決算資料は会社ごとに複数（決算短信・決算説明資料など。すみぽん 2026-11-30）。保存は配列（前の1つだけの形も読める）
-const finArr=v=>Array.isArray(v)?v:(v?[v]:[]);
+const finArr=v=>(Array.isArray(v)?v:(v?[v]:[])).filter(f=>f&&f.data&&Number(f.size)>0);   // 中身が空の資料は無いものとして扱う
+// 入れる前に確かめる：中身が空（0バイト）なら入れずに知らせる。名前に拡張子が無ければ種類から付ける（ASML の資料の URL には拡張子が無い。すみぽん 2026-12-01）
+function finCheck(obj){
+  if(!obj||!obj.data||!(Number(obj.size)>0)){alert('「'+((obj&&obj.name)||'資料')+'」は中身が空（0バイト）でした。入れていません。\nダウンロードが終わってから、もう一度入れてください。');return null;}
+  let name=String(obj.name||'資料');
+  if(!/\.[A-Za-z0-9]{2,5}$/.test(name)){const m=String(obj.mimeType||'');name+=/pdf/.test(m)?'.pdf':/html/.test(m)?'.html':/text/.test(m)?'.txt':'';}
+  return {...obj,name};
+}
+const finCheckName=f=>{let n=String((f&&f.name)||'');if(n&&!/\.[A-Za-z0-9]{2,5}$/.test(n)){const m=String(f.mimeType||'');n+=/pdf/.test(m)?'.pdf':/html/.test(m)?'.html':/text/.test(m)?'.txt':'';}return n;};
+const finKB=f=>{const n=Number(f&&f.size)||0;return n>=1048576?(n/1048576).toFixed(1)+'MB':n?Math.max(1,Math.round(n/1024))+'KB':'0KB';};
 // 足す（同じ URL・同じ名前の資料は入れ替える）
-async function rkSetFin(code,obj){const a=finArr(_rkFin[code]).filter(x=>!(obj.url&&x.url===obj.url)&&x.name!==obj.name);a.push(obj);_rkFin[code]=a;await KT_FILES.put('rk:fin:'+code,a);rkTouch();}
+async function rkSetFin(code,obj){obj=finCheck(obj);if(!obj)return;const a=finArr(_rkFin[code]).filter(x=>!(obj.url&&x.url===obj.url)&&x.name!==obj.name);a.push(obj);_rkFin[code]=a;await KT_FILES.put('rk:fin:'+code,a);rkTouch();}
 // HTML → 文字（functions/api/fetch-doc.js と同じ形。表は行ごとに「セル｜セル」）
 // HTML のバイト列 → 文字。meta の charset を見る。無ければ UTF-8 で読み、読めない字があれば windows-1252（SEC の古い HTML）
 function rkDecodeHtml(buf){
@@ -18720,7 +18729,7 @@ ${lines}
 {"items":[{"code":"コード","period_label":"…","unit":"億円","doc_kind":"決算短信","note":"","rows":[{"label":"売上高","value":1234.5,"yoy_pct":5.2,"yoy_text":null}]}]}`;
 }
 // ZIP の中の名前（各社の資料に順位とコードを付ける）
-const rkFinZipName=(r,i=0)=>{const f=finArr(_rkFin[r.code])[i];return f?(r.rank+'位_'+r.code+'_'+(i+1)+'_'+String(f.name||'決算資料').replace(/[\/:*?"<>|]/g,'')):'';};
+const rkFinZipName=(r,i=0)=>{const f=finArr(_rkFin[r.code])[i];return f?(r.rank+'位_'+r.code+'_'+(i+1)+'_'+String((finCheckName(f))||'決算資料').replace(/[\/:*?"<>|]/g,'')):'';};
 async function rkCopyFinPrompt(btn){
   const t=rkFinTargets();
   if(!t.length){alert('3〜1位のコードが入っていません');return;}
@@ -19037,7 +19046,7 @@ function rkRenderSide(){
         +'<button class="btn-sm" onclick="rkFinUrl(\''+c+'\',this)" title="クリップボードの URL を枠に貼って取り込みます">📋 貼付</button>'
         +'<button class="btn-sm" onclick="rkFinText(\''+c+'\',this)" title="決算資料のページで Ctrl+A → Ctrl+C してから押すと、その本文を資料として入れます（ファイルの保存・添付が要りません）">📋 本文</button>'
         +'<label class="btn-sm" style="cursor:pointer;'+(fs.length?'':'color:#d97706;')+'" title="決算資料を添付（複数まとめて選べます。決算短信・決算説明資料など。PDF、8-K などのページは Ctrl+S で保存した HTML でよい）">📎 '+(fs.length?'追加':'添付')+'<input type="file" multiple accept=".pdf,application/pdf,.htm,.html,text/html,.txt" style="display:none;" onchange="rkPickFin(\''+c+'\',this)"></label>'
-        +fs.map((f,i)=>'<span class="btn-sm" style="max-width:12em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:#ecfeff;" title="'+esc((f.name||'')+(f.url?'\n'+f.url:''))+'">📄 '+esc(f.name||'資料')+'</span><button class="btn-sm" onclick="rkDelFin(\''+c+'\','+i+')" title="この資料を外す">×</button>').join('')
+        +fs.map((f,i)=>'<span class="btn-sm" style="max-width:12em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:#ecfeff;" title="'+esc((f.name||'')+(f.url?'\n'+f.url:''))+'">📄 '+esc(f.name||'資料')+' <span style="color:'+(Number(f.size)>0?'var(--text-sub)':'#ef4444')+';">'+finKB(f)+'</span></span><button class="btn-sm" onclick="rkDelFin(\''+c+'\','+i+')" title="この資料を外す">×</button>').join('')
         +docs.filter(d=>!fs.some(x=>x.url===d.url)).map(d=>'<a class="btn-sm" href="'+esc(d.url)+'" target="_blank" rel="noopener" style="color:#d97706;" title="'+esc('取れませんでした：'+String(dst[d.url]||'').replace(/^ng:/,'')+'\n開いて保存し「📎 追加」で入れるか、本文をコピーして「📋 本文」')+'">⚠ '+esc(d.kind||'資料')+'を開く</a>').join('');}
     el.innerHTML=h;
   }
@@ -19445,7 +19454,7 @@ function cpOpenIR(code){
   window.open('https://www.google.com/search?q='+encodeURIComponent(q),'_blank');
 }
 // 決算資料は会社ごとに複数（決算短信・決算説明資料など）。同じ URL・同じ名前は入れ替える
-async function cpSetFin(code,obj){const a=finArr(_cpFin[code]).filter(x=>!(obj.url&&x.url===obj.url)&&x.name!==obj.name);a.push(obj);_cpFin[code]=a;await KT_FILES.put('cp:fin:'+code,a);cpTouch();}
+async function cpSetFin(code,obj){obj=finCheck(obj);if(!obj)return;const a=finArr(_cpFin[code]).filter(x=>!(obj.url&&x.url===obj.url)&&x.name!==obj.name);a.push(obj);_cpFin[code]=a;await KT_FILES.put('cp:fin:'+code,a);cpTouch();}
 async function cpPickFin(code,input){
   const files=[...(input.files||[])];if(!files.length)return;
   try{for(const f of files){const obj=/\.html?$/i.test(f.name)||/html/.test(f.type)?rkHtmlFile(f.name,rkDecodeHtml(await f.arrayBuffer())):(await readFilesAsBase64([f]))[0];await cpSetFin(code,obj);}}
@@ -19504,7 +19513,7 @@ async function cpDelFin(code,i){
 
 // ---- ② 指標を選んで数字を読む（Gemini 1回で全社。手で作る道は ChatGPT ＋ CK） ----
 const cpFinTargets=()=>cpActive().filter(r=>r.code&&cpPriceKind(r));
-const cpFinZipName=(r,i,j=0)=>{const f=finArr(_cpFin[r.code])[j];return f?((i+1)+'_'+r.code+'_'+(j+1)+'_'+String(f.name||'決算資料').replace(/[\/:*?"<>|]/g,'')):'';};
+const cpFinZipName=(r,i,j=0)=>{const f=finArr(_cpFin[r.code])[j];return f?((i+1)+'_'+r.code+'_'+(j+1)+'_'+String((finCheckName(f))||'決算資料').replace(/[\/:*?"<>|]/g,'')):'';};
 function cpFinPrompt(manual){
   const t=cpFinTargets(),about=cpJson('cp-about',{});
   const lines=t.map((r,i)=>'- '+(r.name||r.code)+'（'+r.code+'・'+(r.mkt||r.cty||'')+'・通貨 '+cpCurrency(r)+'）… '+(manual?'ZIP の中の':'添付')+finArr(_cpFin[r.code]).map((f,j)=>'「'+(manual?cpFinZipName(r,i,j):(f.name||''))+'」').join('')+'（同じ会社の資料が複数あるときは、あわせて読む）').join('\n');
@@ -19801,7 +19810,7 @@ function cpRenderSide(){
       +'<button class="btn-sm" onclick="cpFinUrl(\''+c+'\',this)" title="クリップボードの URL を取り込みます">📋 貼付</button>'
       +'<button class="btn-sm" onclick="cpFinText(\''+c+'\')" title="決算資料のページで Ctrl+A → Ctrl+C してから押すと、その本文を資料として入れます">📋 本文</button>'
       +'<label class="btn-sm" style="cursor:pointer;'+(fs.length?'':'color:#d97706;')+'" title="決算資料を添付（複数まとめて選べます。PDF・保存した HTML）">📎 '+(fs.length?'追加':'添付')+'<input type="file" multiple accept=".pdf,application/pdf,.htm,.html,text/html,.txt" style="display:none;" onchange="cpPickFin(\''+c+'\',this)"></label>'
-      +fs.map((f,i)=>'<span class="btn-sm" style="max-width:12em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:#ecfeff;" title="'+esc((f.name||'')+(f.url?'\n'+f.url:''))+'">📄 '+esc(f.name||'資料')+'</span><button class="btn-sm" onclick="cpDelFin(\''+c+'\','+i+')" title="この資料を外す">×</button>').join('')
+      +fs.map((f,i)=>'<span class="btn-sm" style="max-width:12em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:#ecfeff;" title="'+esc((f.name||'')+(f.url?'\n'+f.url:''))+'">📄 '+esc(f.name||'資料')+' <span style="color:'+(Number(f.size)>0?'var(--text-sub)':'#ef4444')+';">'+finKB(f)+'</span></span><button class="btn-sm" onclick="cpDelFin(\''+c+'\','+i+')" title="この資料を外す">×</button>').join('')
       +docs.filter(d=>!fs.some(x=>x.url===d.url)).map(d=>'<a class="btn-sm" href="'+esc(d.url)+'" target="_blank" rel="noopener" style="color:#d97706;" title="'+esc('取れませんでした：'+String(dst[d.url]||'').replace(/^ng:/,'')+'\n開いて保存し「📎 追加」で入れるか、本文をコピーして「📋 本文」')+'">⚠ '+esc(d.kind||'資料')+'を開く</a>').join('');
   }
   // 指標の表（直せる）
