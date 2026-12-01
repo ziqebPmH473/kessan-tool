@@ -19123,7 +19123,7 @@ function cpData(){
   const companies=cpActive().map(r=>{
     const id=cpId(r),k=cpPriceKind(r),p=(k&&prices[r.code])||{};
     return {id,name:r.name||r.code,code:r.code,market:r.mkt||(k==='jp'?'東証':k==='us'?'米国':''),country:r.cty||(k==='jp'?'日本':k==='us'?'米国':''),currency:cpCurrency(r),
-      period_label:String((cs[id]||{}).period_label||'').trim()||null,prices:k&&Array.isArray(p.days)?p.days:[],note_url:r.note||null,note_title:null};
+      period_label:String((cs[id]||{}).period_label||'').trim()||null,doc_kind:String((cs[id]||{}).doc_kind||'').trim()||null,prices:k&&Array.isArray(p.days)?p.days:[],note_url:r.note||null,note_title:null};
   });
   const asof=companies.map(c=>c.prices.length?c.prices[c.prices.length-1].date:'').filter(Boolean).sort().pop()||'';
   const ids=new Set(companies.map(c=>c.id));
