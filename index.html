@@ -19136,7 +19136,7 @@ function cpData(){
     if(ref.fromKabu.length)t+='。'+ref.fromKabu.join('・')+'の一部は株探の値';
     notes.push(t);
   }
-  return {theme:rkV('cp-theme').trim(),hook:rkV('cp-hook').trim()||null,group:rkV('cp-group').trim()||null,top_image:_cpImg.top||null,companies,metrics:metrics.concat(ref.list),
+  return {theme:rkV('cp-theme').trim(),hook:rkV('cp-hook').trim()||null,group:rkV('cp-group').trim()||null,top_image:_cpImg.top||null,companies,metrics:ref.list.concat(metrics),
     fx:cpJson('cp-fx',null),price_asof:asof,notes};
 }
 async function cpMount(){
