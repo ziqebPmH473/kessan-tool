@@ -20720,7 +20720,13 @@ const KB_SECS={
   // 🆚 企業比較（2026-11-30 すみぽん「kessan-tool の機能を追加したので、修正して」）。FC CK・修正はランキングと同じ関数（rkFcCk・rkFix）。決算は ZIP を添付
   cpr:{name:'企業比較 調査',key:'cp',make:'cpCopyResearch(',fc:'cpFcResearch(',ck:'rkFcCk(',fix:'rkFix(',paste:"cpPasteTo('cp-research')"},
   cpf:{name:'企業比較 決算',key:'cp',make:'cpCopyFinPrompt(',fc:'cpFcFin(',ck:'rkFcCk(',fix:'rkFix(',zip:['make'],paste:"cpPasteTo('cp-fin-paste').then(()=>cpApplyFin(document.getElementById('cp-fin-paste').value))"},
-  cps:{name:'企業比較 台本',key:'cp',make:'cpCopyScriptPrompt(',paste:"cpPasteTo('cp-script-paste').then(()=>cpApplyScript(document.getElementById('cp-script-paste').value))"}
+  cps:{name:'企業比較 台本',key:'cp',make:'cpCopyScriptPrompt(',paste:"cpPasteTo('cp-script-paste').then(()=>cpApplyScript(document.getElementById('cp-script-paste').value))"},
+  // 2026-12-01 すみぽん「ここ漏れてない？」で見直して足したもの：
+  // 株価 → 動画 → 縦（自動）の「手動で作る」、ランキング・企業比較の SNS の投稿文、株分析（個別）の ChatGPT 用（FC CK のボタンが無いので、全自動ではなく 1 段ずつ）
+  vdv:{name:'株価分析 縦（自動）',key:'sa',make:"vdCopyVideoPrompt('vd'",paste:"vdPasteVideo('vd')"},
+  rksn:{name:'ランキング SNS の投稿文',key:'rk',make:'rkCopySnsPrompt(',paste:"rkPasteTo('rk-sns-paste').then(()=>rkApplySnsOnly(document.getElementById('rk-sns-paste').value))"},
+  cpsn:{name:'企業比較 SNS の投稿文',key:'cp',make:'cpCopySnsPrompt(',paste:"cpPasteTo('cp-sns-paste').then(()=>cpApplySnsOnly(document.getElementById('cp-sns-paste').value))"},
+  sax:{name:'株分析（個別）',key:'sa',make:'copySaChatGPT(',fc:'copySaFactCheck(',fix:'copySaFactCheckFix(',paste:'pasteSaFactCheckReport()'}
 };
 const KB_STEP_NAME={make:'作成',fc:'FC',ck:'FC CK',fix:'修正'};
 function kbVal(id){const el=document.getElementById(id);return el?String(el.value||'').trim():'';}
