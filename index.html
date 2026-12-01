@@ -18322,6 +18322,9 @@ async function rkMount(){
   for(const c of data.companies){if(!c.note_url)continue;if(!_rkQr[c.note_url])_rkQr[c.note_url]=await dgQr(c.note_url);c.note_qr=_rkQr[c.note_url]||null;}
   let settings=KV.ranking.ensureSettings(rkJson('rk-settings',null));
   settings={...settings,readings:ktDictParse(rkV('rk-dict'))};
+  // 表紙の読み上げは表紙の題そのもの。台本を入れたあとに題を変えても古いままだったので、題に合わせて作り直す（音声は作り直しになる。すみぽん 2026-12-01）
+  {const nar=settings.narration||{},lead=KV.ranking.introLead?KV.ranking.introLead(data):'';
+   if(lead&&nar.intro&&String(nar.intro.text||'').trim()!==lead){settings={...settings,narration:{...nar,intro:{...nar.intro,text:lead,seconds:null,cues:null}}};rkSetJson('rk-settings',settings);if(_rkHandle){try{_rkHandle.unmount();}catch(e){}_rkHandle=null;}}}
   // note の案内の QR（共通設定の note のトップ URL。変わったら作り直す）
   const noteUrl=dgNoteUrl();
   if(!settings.note_qr||settings.note_qr_url!==noteUrl){settings={...settings,note_qr:await dgQr(noteUrl),note_qr_url:noteUrl};rkSetJson('rk-settings',settings);}
