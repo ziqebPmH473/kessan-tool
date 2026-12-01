@@ -3495,7 +3495,7 @@ FCF|マイナス|黒字化|営業CFが投資CFを上回る状態
                 const base = [code, name].filter(Boolean).join('_').replace(/[\/:*?"<>|]/g, '') || '決算';
                 const a = document.createElement('a');
                 a.href = URL.createObjectURL(blob); a.download = `${base}_${suffix}.zip`;
-                document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 3000);
+                document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);   // 保存先を選ぶ画面を開いている間に消すと0バイトになるので1分待つ
                 setGemStatus('gem-earn-status', okMsg, 'ok');
             } catch (e) { setGemStatus('gem-earn-status', 'ZIPを作れませんでした: ' + ((e && e.message) || e), 'error'); }
         }
@@ -17353,7 +17353,7 @@ async function evVizZipSave(suffix,okMsg){
     const code=((document.getElementById('p-code')||{}).value||'').trim(),name=((document.getElementById('p-name')||{}).value||'').trim();
     const base=[code,name].filter(Boolean).join('_').replace(/[\/:*?"<>|]/g,'')||'決算';
     const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`${base}_分析動画_${suffix}.zip`;
-    document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),3000);
+    document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);
     evVizStatus(okMsg,'ok');return true;
   }catch(e){evVizStatus('ZIPを作れませんでした: '+((e&&e.message)||e),'error');return false;}
 }
@@ -18733,7 +18733,7 @@ async function rkCopyFinPrompt(btn){
     for(const r of t)finArr(_rkFin[r.code]).forEach((f,i)=>zip.file(rkFinZipName(r,i),f.data,{base64:true}));
     const blob=await zip.generateAsync({type:'blob'});
     const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='ランキング_'+(rkThemeFlat()||'決算').replace(/[\/:*?"<>|]/g,'')+'_決算資料.zip';
-    document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),3000);
+    document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);
     rkStatus('プロンプトをコピーし、決算資料の ZIP を保存しました。ChatGPT に ZIP を添付してプロンプトを貼ってください','ok');
   }catch(e){rkStatus('ZIP を作れませんでした：'+(e.message||e),'error');}
 }
@@ -19565,7 +19565,7 @@ async function cpCopyFinPrompt(btn){
     t.forEach((r,i)=>finArr(_cpFin[r.code]).forEach((f,j)=>zip.file(cpFinZipName(r,i,j),f.data,{base64:true})));
     const blob=await zip.generateAsync({type:'blob'});
     const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='企業比較_'+(cpThemeFlat()||'決算').replace(/[\/:*?"<>|]/g,'')+'_決算資料.zip';
-    document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),3000);
+    document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);
     cpStatus('プロンプトをコピーし、決算資料の ZIP を保存しました。ChatGPT に ZIP を添付してプロンプトを貼ってください','ok');
   }catch(e){cpStatus('ZIP を作れませんでした：'+(e.message||e),'error');}
 }
