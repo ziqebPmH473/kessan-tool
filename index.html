@@ -2089,6 +2089,11 @@ body:not(.kt-yt) #yt-root>.sa-subtabs{position:static;}
           </div>
           <div id="cp-pane-sns" style="display:none;flex-direction:column;gap:6px;">
             <div class="tool-section">
+              <div class="section-heading">動画の書き出し</div>
+              <!-- 縦・横は別のボタン（部品が #cp-export に描く。決算まとめと同じ。すみぽん 2026-12-01） -->
+              <div id="cp-export"></div>
+            </div>
+            <div class="tool-section">
               <div class="section-heading">YouTube ショート</div>
               <div style="display:flex;gap:6px;align-items:center;"><span style="font-size:11px;font-weight:700;">タイトル</span><button class="btn-sm" onclick="copyText(document.getElementById('cp-yt-title').value,this)" style="margin-left:auto;background:#0d9488;color:#fff;">📋 コピー</button></div>
               <input type="text" id="cp-yt-title" oninput="cpChanged(true)">
@@ -2478,7 +2483,7 @@ FCF|マイナス|黒字化|営業CFが投資CFを上回る状態
             <div id="rk-mount"></div>
         </div>
         <div id="capture-area-compare" class="sa" style="display:none;flex-direction:column;gap:6px;padding:8px;">
-            <div style="font-size:11px;color:var(--text-sub);">企業比較動画のプレビュー（縦 1080×1920。横は左の「🎬 動画」で切り替え）</div>
+            <div style="font-size:11px;color:var(--text-sub);">企業比較動画のプレビュー（縦・横はプレビューの上で切り替え。書き出しは「📣 SNS」タブ）</div>
             <div id="cp-empty" style="font-size:12px;color:var(--text-sub);padding:20px;">左の「🔎 調査」で会社が入り、「📄 決算」で指標を読むと、ここに出ます。</div>
             <div id="cp-mount"></div>
         </div>
@@ -19153,7 +19158,7 @@ async function cpMount(){
   settings={...settings,readings:ktDictParse(rkV('cp-dict'))};
   const noteUrl=dgNoteUrl();
   if(!settings.note_qr||settings.note_qr_url!==noteUrl){settings={...settings,note_qr:await dgQr(noteUrl),note_qr_url:noteUrl};cpSetJson('cp-settings',settings);}
-  const props={data,settings,controlsEl:document.getElementById('cp-controls'),tts:cpTts,ttsPerScene:cpEngine()!=='gemini',audioStore:cpAudioStore,transcribe:evVizTranscribe,importBgm:evVizImportBgm,
+  const props={data,settings,controlsEl:document.getElementById('cp-controls'),exportEl:document.getElementById('cp-export'),tts:cpTts,ttsPerScene:cpEngine()!=='gemini',audioStore:cpAudioStore,transcribe:evVizTranscribe,importBgm:evVizImportBgm,
     fileName:'企業比較_'+(cpThemeFlat()||'無題'),onChange:st=>{cpSetJson('cp-settings',st);cpTouch();}};
   if(_cpHandle)_cpHandle.update(props);else if(host)_cpHandle=KV.compare.mount(host,props);
   ktBgmPick('cp-controls','bgm:cp',()=>{if(_cpHandle){try{_cpHandle.unmount();}catch(e){}_cpHandle=null;}return cpMount();});
