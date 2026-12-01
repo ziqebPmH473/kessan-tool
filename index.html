@@ -19246,6 +19246,10 @@ async function cpMount(){
   if(!KV.compare){cpStatus('描画の部品が古いままです。画面を読み込み直してください','error');return;}
   for(const c of data.companies){if(!c.note_url)continue;if(!_cpQr[c.note_url])_cpQr[c.note_url]=await dgQr(c.note_url);c.note_qr=_cpQr[c.note_url]||null;}
   let settings=KV.compare.ensureSettings(cpJson('cp-settings',null));
+  // 表紙と最後（note の案内）の台本は決まった文（AI に作らせない。すみぽん 2026-12-01）。前に作った PJ もここで置きかえる（音声はその場面だけ作り直し）
+  if(KV.compare.fixedNarration){const fx=KV.compare.fixedNarration(data);let ch=false;const nar={...(settings.narration||{})};
+    for(const [id,t] of Object.entries(fx)){if(!nar[id]||nar[id].text!==t){nar[id]={text:t,seconds:null,cues:null};ch=true;}}
+    if(ch){settings={...settings,narration:nar};cpSetJson('cp-settings',settings);}}
   settings={...settings,readings:ktDictParse(rkV('cp-dict'))};
   const noteUrl=dgNoteUrl();
   if(!settings.note_qr||settings.note_qr_url!==noteUrl){settings={...settings,note_qr:await dgQr(noteUrl),note_qr_url:noteUrl};cpSetJson('cp-settings',settings);}
@@ -19636,10 +19640,10 @@ ${list}
 
 ## 台本の決まり
 - 場面ごとに1文（20字前後。長くても30字）。話し言葉で、やさしい日本語。
-- "intro" は、社名を読む部分（「${KV.compare.introLead?KV.compare.introLead(data):''}」）をツールが前に付けるので、そのあとに表紙の問い（「${rkV('cp-hook').replace(/\s*\n\s*/g,'')}」）だけを読む。足さない（表紙は社名と合わせて2〜3秒）。
+- "intro"（表紙）と "promo"（note の案内）は、ツールが決まった文を入れるので書かない。
 - "metric:〇" は、目立つ差が何を意味するか（強み・弱み）を一言。数字はすべて読まない。画面に出ている説明（円に換算した・何の指標か）は言わない。
 - 指標ごとに、どの会社の数字が高い・低いと言うのはよい。動画全体として、どの銘柄が良い・買い・おすすめとは言わない。総合の順位も言わない。
-- "compare" は株価の数字・騰落率は読まず、値動きの違いが表している市場の見方の違いを、ここまでの強み・弱みとつなげて一言（材料に無い出来事は書かない）。"table" は、各社がいちばん強いところを1社ずつ短く言う（表の数字からわかること。「表にまとめた」とは言わない）。"promo" は note の案内を一言（${data.companies.some(c=>c.note_url)?data.companies.filter(c=>c.note_url).map(c=>c.name).join('・')+'の株価分析を note で解説していること':'note では個別銘柄の分析をしていること（「記事一覧」とは言わない）'}）。
+- "compare" は株価の数字・騰落率は読まず、値動きの違いが表している市場の見方の違いを、ここまでの強み・弱みとつなげて一言（材料に無い出来事は書かない）。"table" は、各社がいちばん強いところを1社ずつ短く言う（表の数字からわかること。「表にまとめた」とは言わない）。
 - 材料に無い数字を入れない。
 - 「決算比較」という言葉は使わない（台本・投稿文とも）。
 - 数字で言える事実だけを言う（「販売台数ではトヨタが大きく上回ります」「電動車比率はテスラが100%です」「直近6か月はトヨタの株価上昇率が上回っています」）。
