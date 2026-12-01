@@ -2093,14 +2093,25 @@ body:not(.kt-yt) #yt-root>.sa-subtabs{position:static;}
               <!-- 縦・横は別のボタン（部品が #cp-export に描く。決算まとめと同じ。すみぽん 2026-12-01） -->
               <div id="cp-export"></div>
             </div>
+            <div style="font-size:11px;color:var(--text-sub);">目的は note への誘導。どの文も note の案内を先に置きます。</div>
             <div class="tool-section">
               <div class="section-heading">YouTube ショート</div>
               <div style="display:flex;gap:6px;align-items:center;"><span style="font-size:11px;font-weight:700;">タイトル</span><button class="btn-sm" onclick="copyText(document.getElementById('cp-yt-title').value,this)" style="margin-left:auto;background:#0d9488;color:#fff;">📋 コピー</button></div>
               <input type="text" id="cp-yt-title" oninput="cpChanged(true)">
-              <div style="display:flex;gap:6px;align-items:center;"><span style="font-size:11px;font-weight:700;">概要欄</span><button class="btn-sm" onclick="cpDescRender(true)" style="margin-left:auto;" title="台本作成の文と調査・決算の欄から作り直します（手で直した文は消えます）">🔄 作り直す</button><button class="btn-sm" onclick="copyText(document.getElementById('cp-desc').value,this)" style="background:#0d9488;color:#fff;">📋 コピー</button></div>
+              <div style="display:flex;gap:6px;align-items:center;"><span style="font-size:11px;font-weight:700;">概要欄（note の案内 → 比較の数字）</span><button class="btn-sm" onclick="cpDescRender(true)" style="margin-left:auto;" title="台本作成の文と調査・決算の欄から作り直します（手で直した文は消えます）">🔄 作り直す</button><button class="btn-sm" onclick="copyText(document.getElementById('cp-desc').value,this)" style="background:#0d9488;color:#fff;">📋 コピー</button></div>
               <textarea id="cp-desc" rows="12" oninput="cpChanged(true)"></textarea>
-              <div style="display:flex;gap:6px;align-items:center;"><span style="font-size:11px;font-weight:700;">固定コメント</span><button class="btn-sm" onclick="copyText(document.getElementById('cp-comment').value,this)" style="margin-left:auto;background:#0d9488;color:#fff;">📋 コピー</button></div>
-              <textarea id="cp-comment" rows="5" oninput="cpChanged(true)"></textarea>
+            </div>
+            <div class="tool-section">
+              <div class="section-heading">Instagram（リール）</div>
+              <div style="font-size:11px;color:var(--text-sub);">タイトルなし・URL は書けません（note はプロフィールのリンクへ）</div>
+              <div style="display:flex;gap:6px;align-items:center;"><span style="font-size:11px;font-weight:700;">説明文</span><button class="btn-sm" onclick="copyText(document.getElementById('cp-ig-caption').value,this)" style="margin-left:auto;background:#0d9488;color:#fff;">📋 コピー</button></div>
+              <textarea id="cp-ig-caption" rows="8" oninput="cpChanged(true)"></textarea>
+            </div>
+            <div class="tool-section">
+              <div class="section-heading">TikTok</div>
+              <div style="font-size:11px;color:var(--text-sub);">タイトルなし・URL は書けません。説明文は長めのほうが再生されやすいので長めに</div>
+              <div style="display:flex;gap:6px;align-items:center;"><span style="font-size:11px;font-weight:700;">説明文（長め）</span><button class="btn-sm" onclick="copyText(document.getElementById('cp-tt-caption').value,this)" style="margin-left:auto;background:#0d9488;color:#fff;">📋 コピー</button></div>
+              <textarea id="cp-tt-caption" rows="12" oninput="cpChanged(true)"></textarea>
             </div>
           </div>
           <!-- 保存する裏の欄（画面には出さない） -->
@@ -2116,7 +2127,8 @@ body:not(.kt-yt) #yt-root>.sa-subtabs{position:static;}
           <textarea id="cp-ai" style="display:none;"></textarea>
           <textarea id="cp-settings" style="display:none;"></textarea>
           <textarea id="cp-desc-auto" style="display:none;"></textarea>
-          <textarea id="cp-comment-auto" style="display:none;"></textarea>
+          <textarea id="cp-ig-caption-auto" style="display:none;"></textarea>
+          <textarea id="cp-tt-caption-auto" style="display:none;"></textarea>
         </div>
         <!-- 🧩 決算まとめ：作成済みの決算 PJ の分析動画を選んで並べ、冒頭と最後を付けて1本に（1 PJ = 1 日分）。部品は KessanViz.digest（assets/kessan-viz.js） -->
         <div id="mode-digest" class="sa" style="display:none;flex-direction:column;gap:6px;">
@@ -18950,7 +18962,7 @@ function rkImgPrompt(slot){
 }
 // 🆚 企業比較：同じ事業の2〜4社を決算の数字で比べる縦ショート（部品は KessanViz.compare）。設計 docs/design/2026-11-30_企業比較動画.md
 // 指標ごとに数字の優劣（GOOD・DRAW）はつけるが、動画全体として「どの銘柄がいい」とは言わない。ラベルは AI がつけ、ツールは食い違いを警告するだけ。
-// 欄（PJ に保存）：cp-theme（会社名かテーマ）・cp-hook・cp-research・cp-c{1..4}-code/name/cty/mkt/note・cp-yt-title・cp-desc・cp-comment・cp-voice-*
+// 欄（PJ に保存）：cp-theme（会社名かテーマ）・cp-hook・cp-research・cp-c{1..4}-code/name/cty/mkt/note・cp-yt-title・cp-desc・cp-ig-caption・cp-tt-caption・cp-voice-*
 // 裏の欄（JSON）：cp-prices {コード:{asof,days,currency}}・cp-fx {asof,rates:{USD:155.2}}・cp-kabu {コード:{per,pbr,marketCap}}（株探の値。計算できないときだけ使う）
 //                 cp-yahoo {コード:シンボル}・cp-about {コード:{about}}・cp-fin {companies:{id:{period_label,doc_kind,currency,note,per_share}},metrics:[…]}
 //                 cp-ai（台本作成の答え）・cp-settings（部品の設定）
@@ -19557,17 +19569,19 @@ ${list}
 - 時価総額は、比べる意味があるときだけ良い向き（better: "high"／"low"）と各社のラベル（GOOD／DRAW）を決める。比べる意味が無ければ better を null にする。
 - どの会社にも強みが見える比較にする（ほかの指標で強みが出ない会社は、市場の評価に強みがあることが多い）。
 
-## 投稿文
+## 投稿文（目的は note の株価分析記事への誘導。すみぽん 2026-12-01）
+- note_hook：概要欄のいちばん上に置く note の案内（1〜2文）。この動画の会社の詳しい株価分析が note で読めること・何がわかるかを言う。URL はツールが足す。
 - yt_title：YouTube ショートのタイトル（40字以内。社名かテーマを入れる。銘柄をすすめる言い方はしない）
-- description：概要欄の本文（3〜4文）。表紙の問いへの答えになるように、数字からわかる各社の強み・弱み。銘柄をすすめない。数字の一覧・出典・為替・note の案内・タグはツールが足すので書かない。
-- comment：固定コメント（1〜2文）。見た人が答えたくなる問いかけ（例：どの指標が気になりましたか？）。
+- description：概要欄の本文（3〜4文。note の案内のあとに置く）。表紙の問いへの答えになるように、数字からわかる各社の強み・弱み。銘柄をすすめない。数字の一覧・出典・為替・note の案内・タグはツールが足すので書かない。
+- ig_caption：Instagram の説明文（3〜5文）。note の案内を先に（詳しい株価分析はプロフィールのリンクの note から）。タイトル・URL は書かない。タグはツールが足す。銘柄をすすめない。
+- tt_caption：TikTok の説明文（長め。8〜12文）。note の案内を先に（プロフィールのリンクの note から）、そのあと比較の見どころ（指標ごとの目立った差）、最後に見た人が答えたくなる問いかけ。タイトル・URL は書かない。タグはツールが足す。銘柄をすすめない。
 
 ## 読み方（dict）
 - 読み上げの音声エンジン（VOICEVOX など）が読み間違えやすい語を、表記と読み（カタカナ）の組で出す：社名・英字・略語・数字まじりの語・業界の言葉・「TOP5」のような表記。読みは実際の呼び方（例えば英字の略語は1語として続けて読む）。
 - 台本に出てくる語だけ。ふつうに読める語は入れない。
 
 ## 出力（JSON だけ。\`\`\`json 〜 \`\`\` のコードブロックに入れる）
-{"narration":{"場面id":"台本"},"dict":[{"surface":"表記","pronunciation":"ヨミ","accent":0}],"valuation":{"ref_mcap":{"better":"high か low か null","labels":{"会社id":"GOOD か DRAW"},"reason":"…"}},"yt_title":"…","description":"…","comment":"…"}
+{"narration":{"場面id":"台本"},"dict":[{"surface":"表記","pronunciation":"ヨミ","accent":0}],"valuation":{"ref_mcap":{"better":"high か low か null","labels":{"会社id":"GOOD か DRAW"},"reason":"…"}},"note_hook":"…","yt_title":"…","description":"…","ig_caption":"…","tt_caption":"…"}
 （会社id：${data.companies.map(c=>c.name+'＝'+c.id).join('、')}）`;
 }
 async function cpCopyScriptPrompt(btn){try{copyText(await cpScriptPrompt(),btn);}catch(e){alert(e.message||e);}}
@@ -19601,7 +19615,7 @@ async function cpApplyScript(text){
   if(_cpHandle){_cpHandle.unmount();_cpHandle=null;}
   cpRenderSide();cpMount();
 }
-// 概要欄：AI の本文 ＋ 比較の数字（ツールが作る。画面と同じ文字）＋ 為替 ＋ データ ＋ note ＋ 固定文 ＋ タグ
+// 概要欄：note の案内 ＋ AI の本文 ＋ 比較の数字（ツールが作る。画面と同じ文字）＋ 為替 ＋ データ ＋ 固定文 ＋ タグ。Instagram・TikTok の説明文も
 async function cpDescRender(force){
   const ai=cpJson('cp-ai',{})||{},data=cpData();
   let KV=null;try{KV=await evVizLoad();}catch(e){}
@@ -19613,16 +19627,22 @@ async function cpDescRender(force){
     if(data.notes&&data.notes.length)numBlock+='\n※'+data.notes.join('\n※');
   }
   const notes=data.companies.filter(c=>c.note_url).map(c=>c.name+'：'+c.note_url);
-  const noteBlock=notes.length?'▼ 株価分析（note）\n'+notes.join('\n'):'▼ 個別銘柄の分析（note）\n'+dgNoteUrl();
+  // SNS の文（ランキングと同じ。すみぽん 2026-12-01）：目的は note への誘導。どれも note の案内を先に。
+  // インスタ・TikTok はタイトルなし・URL なし（note はプロフィールのリンクへ）。TikTok は長め。固定コメントは作らない
+  const noteHook=String(ai.note_hook||'').trim();
+  const noteBlock=[noteHook,notes.length?'▼ 株価分析（note）\n'+notes.join('\n'):'▼ 個別銘柄の分析（note）\n'+dgNoteUrl()].filter(Boolean).join('\n');
   const asofL=(KV&&KV.ranking&&KV.ranking.asofLabel)?KV.ranking.asofLabel(data.companies):'';
   const dataBlock='■ データ\n株価：'+(asofL?asofL+'の終値（6か月）':data.price_asof?jpDateRk(data.price_asof)+'時点の終値（6か月）':'')+'\n決算：\n'+data.companies.map(c=>'・'+c.name+'：'+[(cs[c.id]||{}).period_label,(cs[c.id]||{}).doc_kind].filter(Boolean).join(' ')).join('\n');
   let fixed='';try{fixed=String(kgGet('dg-fixed')||DG_FIXED_DEF).trim();}catch(e){}
   const eng=cpEngine();if(eng!=='gemini'&&rkV('cp-voice-name'))fixed=[fixed,'音声：'+RK_ENGINES[eng].name+':'+rkV('cp-voice-name').replace(/（.*）$/,'')].filter(Boolean).join('\n');
-  const tags=['#'+cpThemeFlat().replace(/\s/g,''),'#企業比較','#決算','#株式投資','#shorts'].concat(data.companies.map(c=>'#'+String(c.name).replace(/\s/g,''))).filter(t=>t.length>1);
-  const desc=[String(ai.description||'').trim(),numBlock,noteBlock,dataBlock,fixed,[...new Set(tags)].join(' ')].filter(Boolean).join('\n\n');
-  const comment=[String(ai.comment||'').trim(),notes.length?noteBlock:''].filter(Boolean).join('\n\n');
+  // タグ：テーマ・シリーズ名・社名だけ（「・」「ホールディングス」を外す。汎用の #株式投資 #shorts などは入れない）
+  const tagOf=t=>{const x=rkTagName(t);return x?'#'+x:'';};
+  const tags=[...new Set([tagOf(cpThemeFlat()),tagOf('数字で銘柄対決')].concat(data.companies.map(c=>tagOf(c.name))).filter(Boolean))].join(' ');
+  const desc=[noteBlock,String(ai.description||'').trim(),numBlock,dataBlock,fixed,tags].filter(Boolean).join('\n\n');
+  const igCap=[String(ai.ig_caption||'').trim(),tags].filter(Boolean).join('\n\n');
+  const ttCap=[String(ai.tt_caption||'').trim(),tags].filter(Boolean).join('\n\n');
   const put=(id,autoId,v)=>{const cur=rkV(id);if(force||!cur.trim()||cur===rkV(autoId)){rkSet(id,v);}rkSet(autoId,v);};
-  put('cp-desc','cp-desc-auto',desc);put('cp-comment','cp-comment-auto',comment);
+  put('cp-desc','cp-desc-auto',desc);put('cp-ig-caption','cp-ig-caption-auto',igCap);put('cp-tt-caption','cp-tt-caption-auto',ttCap);
   cpTouch();
 }
 
@@ -20835,11 +20855,11 @@ const KB_SNS={
     else why.push('直前の動画（'+last.file.name+'）は横の動画です。ランキングは縦の動画を書き出してください');
     return {out,why};
   }},
-  // 企業比較（縦のショート）：縦の動画 → YouTube ショート（タイトル・概要欄）。コメントは投稿のあとに自分で（2026-11-30）
+  // 企業比較（縦のショート）：縦の動画 → YouTube ショート（タイトル・概要欄）・Instagram・TikTok（説明文。タイトル・URL なし）。固定コメントは作らない（2026-12-01 すみぽん）
   'cp-yt-title':{name:'企業比較',key:'cp',plan:(v,last)=>{
     const out=[],why=[];
     if(!last)why.push('動画をこのタブでまだ書き出していません');
-    else if(last.orient==='portrait')out.push({sns:'youtube',title:v('cp-yt-title'),description:v('cp-desc'),video:last.file});
+    else if(last.orient==='portrait')out.push({sns:'youtube',title:v('cp-yt-title'),description:v('cp-desc'),video:last.file},{sns:'instagram',text:v('cp-ig-caption'),video:last.file},{sns:'tiktok',text:v('cp-tt-caption'),video:last.file});
     else why.push('直前の動画（'+last.file.name+'）は横の動画です。企業比較は縦の動画を書き出してください');
     return {out,why};
   }},
