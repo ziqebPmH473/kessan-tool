@@ -18627,6 +18627,19 @@ function finCheck(obj){
   return {...obj,name};
 }
 const finCheckName=f=>{let n=String((f&&f.name)||'');if(n&&!/\.[A-Za-z0-9]{2,5}$/.test(n)){const m=String(f.mimeType||'');n+=/pdf/.test(m)?'.pdf':/html/.test(m)?'.html':/text/.test(m)?'.txt':'';}return n;};
+// 資料を新しいタブで開く（決算タブの openEarnFile と同じ作り。すみぽん 2026-12-01）
+function finOpen(kind,code,i){
+  const f=finArr((kind==='cp'?_cpFin:_rkFin)[code])[i];
+  if(!f||!f.data){alert('ファイルの中身がありません。入れ直してください。');return;}
+  try{
+    const bin=atob(f.data),bytes=new Uint8Array(bin.length);for(let k=0;k<bin.length;k++)bytes[k]=bin.charCodeAt(k);
+    const type=/text\/plain/.test(f.mimeType||'')?'text/plain;charset=utf-8':(f.mimeType||'application/pdf');
+    const url=URL.createObjectURL(new Blob([bytes],{type}));
+    const w=window.open(url,'_blank');
+    if(!w)alert('ポップアップがブロックされました。ブラウザの設定で許可してください。');
+    setTimeout(()=>URL.revokeObjectURL(url),60000);
+  }catch(e){alert('ファイルを開けませんでした：'+((e&&e.message)||e));}
+}
 const finKB=f=>{const n=Number(f&&f.size)||0;return n>=1048576?(n/1048576).toFixed(1)+'MB':n?Math.max(1,Math.round(n/1024))+'KB':'0KB';};
 // 足す（同じ URL・同じ名前の資料は入れ替える）
 async function rkSetFin(code,obj){obj=finCheck(obj);if(!obj)return;const a=finArr(_rkFin[code]).filter(x=>!(obj.url&&x.url===obj.url)&&x.name!==obj.name);a.push(obj);_rkFin[code]=a;await KT_FILES.put('rk:fin:'+code,a);rkTouch();}
@@ -19046,7 +19059,7 @@ function rkRenderSide(){
         +'<button class="btn-sm" onclick="rkFinUrl(\''+c+'\',this)" title="クリップボードの URL を枠に貼って取り込みます">📋 貼付</button>'
         +'<button class="btn-sm" onclick="rkFinText(\''+c+'\',this)" title="決算資料のページで Ctrl+A → Ctrl+C してから押すと、その本文を資料として入れます（ファイルの保存・添付が要りません）">📋 本文</button>'
         +'<label class="btn-sm" style="cursor:pointer;'+(fs.length?'':'color:#d97706;')+'" title="決算資料を添付（複数まとめて選べます。決算短信・決算説明資料など。PDF、8-K などのページは Ctrl+S で保存した HTML でよい）">📎 '+(fs.length?'追加':'添付')+'<input type="file" multiple accept=".pdf,application/pdf,.htm,.html,text/html,.txt" style="display:none;" onchange="rkPickFin(\''+c+'\',this)"></label>'
-        +fs.map((f,i)=>'<span class="btn-sm" style="max-width:12em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:#ecfeff;" title="'+esc((f.name||'')+(f.url?'\n'+f.url:''))+'">📄 '+esc(f.name||'資料')+' <span style="color:'+(Number(f.size)>0?'var(--text-sub)':'#ef4444')+';">'+finKB(f)+'</span></span><button class="btn-sm" onclick="rkDelFin(\''+c+'\','+i+')" title="この資料を外す">×</button>').join('')
+        +fs.map((f,i)=>'<span class="btn-sm" style="max-width:12em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:#ecfeff;" title="'+esc((f.name||'')+(f.url?'\n'+f.url:''))+'">📄 <a href="#" onclick="finOpen(\'rk\',\''+c+'\','+i+');return false;" title="新しいタブで開く">'+esc(f.name||'資料')+'</a> <span style="color:'+(Number(f.size)>0?'var(--text-sub)':'#ef4444')+';">'+finKB(f)+'</span></span><button class="btn-sm" onclick="rkDelFin(\''+c+'\','+i+')" title="この資料を外す">×</button>').join('')
         +docs.filter(d=>!fs.some(x=>x.url===d.url)).map(d=>'<a class="btn-sm" href="'+esc(d.url)+'" target="_blank" rel="noopener" style="color:#d97706;" title="'+esc('取れませんでした：'+String(dst[d.url]||'').replace(/^ng:/,'')+'\n開いて保存し「📎 追加」で入れるか、本文をコピーして「📋 本文」')+'">⚠ '+esc(d.kind||'資料')+'を開く</a>').join('');}
     el.innerHTML=h;
   }
@@ -19810,7 +19823,7 @@ function cpRenderSide(){
       +'<button class="btn-sm" onclick="cpFinUrl(\''+c+'\',this)" title="クリップボードの URL を取り込みます">📋 貼付</button>'
       +'<button class="btn-sm" onclick="cpFinText(\''+c+'\')" title="決算資料のページで Ctrl+A → Ctrl+C してから押すと、その本文を資料として入れます">📋 本文</button>'
       +'<label class="btn-sm" style="cursor:pointer;'+(fs.length?'':'color:#d97706;')+'" title="決算資料を添付（複数まとめて選べます。PDF・保存した HTML）">📎 '+(fs.length?'追加':'添付')+'<input type="file" multiple accept=".pdf,application/pdf,.htm,.html,text/html,.txt" style="display:none;" onchange="cpPickFin(\''+c+'\',this)"></label>'
-      +fs.map((f,i)=>'<span class="btn-sm" style="max-width:12em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:#ecfeff;" title="'+esc((f.name||'')+(f.url?'\n'+f.url:''))+'">📄 '+esc(f.name||'資料')+' <span style="color:'+(Number(f.size)>0?'var(--text-sub)':'#ef4444')+';">'+finKB(f)+'</span></span><button class="btn-sm" onclick="cpDelFin(\''+c+'\','+i+')" title="この資料を外す">×</button>').join('')
+      +fs.map((f,i)=>'<span class="btn-sm" style="max-width:12em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:#ecfeff;" title="'+esc((f.name||'')+(f.url?'\n'+f.url:''))+'">📄 <a href="#" onclick="finOpen(\'cp\',\''+c+'\','+i+');return false;" title="新しいタブで開く">'+esc(f.name||'資料')+'</a> <span style="color:'+(Number(f.size)>0?'var(--text-sub)':'#ef4444')+';">'+finKB(f)+'</span></span><button class="btn-sm" onclick="cpDelFin(\''+c+'\','+i+')" title="この資料を外す">×</button>').join('')
       +docs.filter(d=>!fs.some(x=>x.url===d.url)).map(d=>'<a class="btn-sm" href="'+esc(d.url)+'" target="_blank" rel="noopener" style="color:#d97706;" title="'+esc('取れませんでした：'+String(dst[d.url]||'').replace(/^ng:/,'')+'\n開いて保存し「📎 追加」で入れるか、本文をコピーして「📋 本文」')+'">⚠ '+esc(d.kind||'資料')+'を開く</a>').join('');
   }
   // 指標の表（直せる）
