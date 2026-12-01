@@ -20749,7 +20749,7 @@ function kbSpecOf(btn){
   }
   return null;
 }
-// ZIP の受け取り：ボタンが ZIP を保存しようとしたら（<a download=…zip>.click()）、保存せずに拡張へ渡す（kbCap があるときだけ）
+// ZIP の受け取り：ボタンが ZIP を保存しようとしたら（<a download=…zip>.click()）、拡張へも渡す（kbCap があるときだけ）。保存もいつもする
 let kbCap=null;
 const kbBlobs=new Map();
 (function(){
@@ -20762,7 +20762,7 @@ const kbBlobs=new Map();
     if(kbCap&&kbCap.wantZip&&/\.zip$/i.test(this.download||'')&&kbBlobs.has(this.href)){
       kbCap.files.push(new File([kbBlobs.get(this.href)],this.download,{type:'application/zip'}));
       kbCap.gotZip();
-      return;
+      // 拡張に渡すときも、ZIP は保存する（手で添付し直せるように。保存されないと分からなかった。すみぽん 2026-12-01）
     }
     return ac.call(this);
   };
