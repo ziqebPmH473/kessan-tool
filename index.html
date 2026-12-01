@@ -1926,6 +1926,20 @@ body:not(.kt-yt) #yt-root>.sa-subtabs{position:static;}
           <div id="rk-pane-sns" style="display:none;flex-direction:column;gap:6px;">
             <div style="font-size:11px;color:var(--text-sub);">目的は note への誘導。どの文も note の案内を先に、1位の答えはコメントの下の方に置きます（1行目には出しません）。<button class="btn-sm" onclick="rkDescRender(true)" title="台本作成の文と調査・決算の欄から、全部の SNS の文を作り直します（手で直した文は消えます）">🔄 全部作り直す</button></div>
             <div class="tool-section">
+              <div class="section-heading">SNS の文</div>
+              <button class="btn-sub" onclick="rkSnsOnly(this)" style="background:#4f46e5;color:#fff;" title="台本・音声・字幕はそのままで、タイトル・概要欄・インスタ・TikTok・コメントの文だけを AI で作り直します（1回）">✨ SNS の文だけ作る</button>
+              <details><summary style="font-size:11px;color:var(--text-sub);cursor:pointer;">手で作る（ChatGPT など。APIが混んでいるとき）</summary>
+                <div style="display:flex;flex-direction:column;gap:4px;margin-top:4px;">
+                  <button class="btn-prompt" onclick="rkCopySnsPrompt(this)">💬 ChatGPT用</button>
+                  <div class="input-row" style="align-items:center;justify-content:space-between;">
+                    <label style="font-size:11px;color:#555;font-weight:bold;">SNS の文 貼付欄</label>
+                    <button class="btn-sub" onclick="rkPasteTo('rk-sns-paste').then(()=>rkApplySnsOnly(document.getElementById('rk-sns-paste').value))" style="padding:3px 10px;font-size:11px;flex:none;background:#e2e8f0;">📋 貼付</button>
+                  </div>
+                  <textarea id="rk-sns-paste" style="font-size:11px;height:40px;" placeholder="答え（JSON）を貼る" onchange="rkApplySnsOnly(this.value)"></textarea>
+                </div>
+              </details>
+            </div>
+            <div class="tool-section">
               <div class="section-heading">YouTube ショート</div>
               <div style="display:flex;gap:6px;align-items:center;"><span style="font-size:11px;font-weight:700;">タイトル</span><button class="btn-sm" onclick="copyText(document.getElementById('rk-yt-title').value,this)" style="margin-left:auto;background:#0d9488;color:#fff;">📋 コピー</button></div>
               <input type="text" id="rk-yt-title" oninput="rkChanged(true)">
@@ -2094,6 +2108,20 @@ body:not(.kt-yt) #yt-root>.sa-subtabs{position:static;}
               <div id="cp-export"></div>
             </div>
             <div style="font-size:11px;color:var(--text-sub);">目的は note への誘導。どの文も note の案内を先に置きます。</div>
+            <div class="tool-section">
+              <div class="section-heading">SNS の文</div>
+              <button class="btn-sub" onclick="cpSnsOnly(this)" style="background:#4f46e5;color:#fff;" title="台本・音声・字幕はそのままで、タイトル・概要欄・インスタ・TikTokの文だけを AI で作り直します（1回）">✨ SNS の文だけ作る</button>
+              <details><summary style="font-size:11px;color:var(--text-sub);cursor:pointer;">手で作る（ChatGPT など。APIが混んでいるとき）</summary>
+                <div style="display:flex;flex-direction:column;gap:4px;margin-top:4px;">
+                  <button class="btn-prompt" onclick="cpCopySnsPrompt(this)">💬 ChatGPT用</button>
+                  <div class="input-row" style="align-items:center;justify-content:space-between;">
+                    <label style="font-size:11px;color:#555;font-weight:bold;">SNS の文 貼付欄</label>
+                    <button class="btn-sub" onclick="cpPasteTo('cp-sns-paste').then(()=>cpApplySnsOnly(document.getElementById('cp-sns-paste').value))" style="padding:3px 10px;font-size:11px;flex:none;background:#e2e8f0;">📋 貼付</button>
+                  </div>
+                  <textarea id="cp-sns-paste" style="font-size:11px;height:40px;" placeholder="答え（JSON）を貼る" onchange="cpApplySnsOnly(this.value)"></textarea>
+                </div>
+              </details>
+            </div>
             <div class="tool-section">
               <div class="section-heading">YouTube ショート</div>
               <div style="display:flex;gap:6px;align-items:center;"><span style="font-size:11px;font-weight:700;">タイトル</span><button class="btn-sm" onclick="copyText(document.getElementById('cp-yt-title').value,this)" style="margin-left:auto;background:#0d9488;color:#fff;">📋 コピー</button></div>
@@ -18823,6 +18851,53 @@ async function rkScript(btn){
   }catch(e){rkStatus('❌ '+(e.message||e),'error');}
   finally{rkBusy(btn,false);}
 }
+// ---- 「✨ SNS の文だけ作る」（ランキング・企業比較。すみぽん 2026-12-01） ----
+// 台本作成のプロンプトをそのまま土台にし、「台本は決まっている（いまの台本を添える）・投稿文のキーだけ出す」を足す（投稿文の決まりは1か所）。
+// 台本・読み方・音声・字幕には触らない。答えの投稿文のキーだけを rk-ai／cp-ai に上書きして、概要欄などを作り直す
+function snsOnlyPrompt(base,narration,keys){
+  const nar=Object.entries(narration||{}).filter(([,n])=>n&&String(n.text||'').trim()).map(([id,n])=>'- "'+id+'"：'+String(n.text).trim()).join('\n');
+  return base+`
+
+## 今回は投稿文だけを作ります（上の「出力」は無視してください）
+台本はもう決まっています（下）。台本（narration）・読み方（dict）・表紙の題（hook）・valuation は出さないでください。
+投稿文は、この台本と同じ内容・言い方に合わせてください。
+
+### いまの台本
+${nar||'（まだありません）'}
+
+## 出力（JSON だけ。\`\`\`json 〜 \`\`\` のコードブロックに入れる）
+{${keys.map(k=>'"'+k+'":"…"').join(',')}}`;
+}
+async function snsOnlyRun(btn,prompt,apply,status){
+  rkBusy(btn,true,'SNS の文を作っています');status('SNS の文を作っています…（1回。台本・音声はそのまま）','info');
+  try{
+    const res=await aiFetch('/api/analyze',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({prompt,models:saAutoModelChain('high'),json:true,temperature:0.5})});
+    const d=await res.json();
+    if(!d.ok)throw new Error(d.error||'SNS の文を作れませんでした');
+    await apply(d.text);
+  }catch(e){status('❌ '+(e.message||e),'error');}
+  finally{rkBusy(btn,false);}
+}
+/** 答えの投稿文のキーだけを ai に上書き（無いキーは前のまま）。入ったキーの数を返す */
+function snsOnlyMerge(text,aiId,keys){
+  const j=rkParseJson(text);
+  if(!j)return -1;
+  const ai=rkJson(aiId,{})||{};let n=0;
+  for(const k of keys)if(typeof j[k]==='string'&&j[k].trim()){ai[k]=j[k];n++;}
+  rkSetJson(aiId,ai);
+  return n;
+}
+const RK_SNS_KEYS=['note_hook','yt_title','description','comment_lead','comment','ig_caption','tt_caption'];
+async function rkSnsPrompt(){return snsOnlyPrompt(await rkScriptPrompt(),(rkJson('rk-settings',{})||{}).narration,RK_SNS_KEYS);}
+async function rkSnsOnly(btn){if(!rkData().companies.length){alert('② の「欄に入れる」で5社を入れてください');return;}snsOnlyRun(btn,await rkSnsPrompt(),rkApplySnsOnly,rkStatus);}
+async function rkCopySnsPrompt(btn){try{copyText(await rkSnsPrompt(),btn);}catch(e){alert(e.message||e);}}
+async function rkApplySnsOnly(text){
+  const n=snsOnlyMerge(text,'rk-ai',RK_SNS_KEYS);
+  if(n<=0){rkStatus('❌ 答えの中に投稿文がありません（JSON を確かめてください）','error');return;}
+  const ai=rkJson('rk-ai',{})||{};if(ai.yt_title)rkSet('rk-yt-title',ai.yt_title);
+  rkDescRender(true);rkTouch();
+  rkStatus('SNS の文を作り直しました（台本・音声はそのまま）','ok');
+}
 async function rkApplyScript(text){
   const j=rkParseJson(text);
   if(!j||!j.narration){rkStatus('❌ 答えの形が違います（narration がありません）','error');return;}
@@ -19616,6 +19691,17 @@ async function cpApplyScript(text){
   cpRenderSide();cpMount();
 }
 // 概要欄：note の案内 ＋ AI の本文 ＋ データ ＋ 固定文 ＋ タグ。Instagram・TikTok の説明文も（数字の一覧は TikTok だけ）
+const CP_SNS_KEYS=['note_hook','yt_title','description','ig_caption','tt_caption'];
+async function cpSnsPrompt(){return snsOnlyPrompt(await cpScriptPrompt(),(cpJson('cp-settings',{})||{}).narration,CP_SNS_KEYS);}
+async function cpSnsOnly(btn){const d=cpData();if(d.companies.length<2||!d.metrics.length){alert('会社（2社以上）と指標（📄 決算）を入れてください');return;}snsOnlyRun(btn,await cpSnsPrompt(),cpApplySnsOnly,cpStatus);}
+async function cpCopySnsPrompt(btn){try{copyText(await cpSnsPrompt(),btn);}catch(e){alert(e.message||e);}}
+async function cpApplySnsOnly(text){
+  const n=snsOnlyMerge(text,'cp-ai',CP_SNS_KEYS);
+  if(n<=0){cpStatus('❌ 答えの中に投稿文がありません（JSON を確かめてください）','error');return;}
+  const ai=cpJson('cp-ai',{})||{};if(ai.yt_title)rkSet('cp-yt-title',ai.yt_title);
+  await cpDescRender(true);cpTouch();
+  cpStatus('SNS の文を作り直しました（台本・音声はそのまま）','ok');
+}
 async function cpDescRender(force){
   const ai=cpJson('cp-ai',{})||{},data=cpData();
   let KV=null;try{KV=await evVizLoad();}catch(e){}
