@@ -2098,7 +2098,7 @@ body:not(.kt-yt) #yt-root>.sa-subtabs{position:static;}
               <div class="section-heading">YouTube ショート</div>
               <div style="display:flex;gap:6px;align-items:center;"><span style="font-size:11px;font-weight:700;">タイトル</span><button class="btn-sm" onclick="copyText(document.getElementById('cp-yt-title').value,this)" style="margin-left:auto;background:#0d9488;color:#fff;">📋 コピー</button></div>
               <input type="text" id="cp-yt-title" oninput="cpChanged(true)">
-              <div style="display:flex;gap:6px;align-items:center;"><span style="font-size:11px;font-weight:700;">概要欄（note の案内 → 比較の数字）</span><button class="btn-sm" onclick="cpDescRender(true)" style="margin-left:auto;" title="台本作成の文と調査・決算の欄から作り直します（手で直した文は消えます）">🔄 作り直す</button><button class="btn-sm" onclick="copyText(document.getElementById('cp-desc').value,this)" style="background:#0d9488;color:#fff;">📋 コピー</button></div>
+              <div style="display:flex;gap:6px;align-items:center;"><span style="font-size:11px;font-weight:700;">概要欄（note の案内 → 本文）</span><button class="btn-sm" onclick="cpDescRender(true)" style="margin-left:auto;" title="台本作成の文と調査・決算の欄から作り直します（手で直した文は消えます）">🔄 作り直す</button><button class="btn-sm" onclick="copyText(document.getElementById('cp-desc').value,this)" style="background:#0d9488;color:#fff;">📋 コピー</button></div>
               <textarea id="cp-desc" rows="12" oninput="cpChanged(true)"></textarea>
             </div>
             <div class="tool-section">
@@ -19572,7 +19572,7 @@ ${list}
 ## 投稿文（目的は note の株価分析記事への誘導。すみぽん 2026-12-01）
 - note_hook：概要欄のいちばん上に置く note の案内（1〜2文）。この動画の会社の詳しい株価分析が note で読めること・何がわかるかを言う。URL はツールが足す。
 - yt_title：YouTube ショートのタイトル（40字以内。社名かテーマを入れる。銘柄をすすめる言い方はしない）
-- description：概要欄の本文（3〜4文。note の案内のあとに置く）。表紙の問いへの答えになるように、数字からわかる各社の強み・弱み。銘柄をすすめない。数字の一覧・出典・為替・note の案内・タグはツールが足すので書かない。
+- description：概要欄の本文（3〜4文。note の案内のあとに置く）。表紙の問いへの答えになるように、数字からわかる各社の強み・弱み。銘柄をすすめない。数字の一覧・ラベル（GOOD・DRAW）は書かない。出典・note の案内・タグはツールが足すので書かない。
 - ig_caption：Instagram の説明文（3〜5文）。note の案内を先に（詳しい株価分析はプロフィールのリンクの note から）。タイトル・URL は書かない。タグはツールが足す。銘柄をすすめない。
 - tt_caption：TikTok の説明文（長め。8〜12文）。note の案内を先に（プロフィールのリンクの note から）、そのあと比較の見どころ（指標ごとの目立った差）、最後に見た人が答えたくなる問いかけ。タイトル・URL は書かない。タグはツールが足す。銘柄をすすめない。
 
@@ -19615,16 +19615,17 @@ async function cpApplyScript(text){
   if(_cpHandle){_cpHandle.unmount();_cpHandle=null;}
   cpRenderSide();cpMount();
 }
-// 概要欄：note の案内 ＋ AI の本文 ＋ 比較の数字（ツールが作る。画面と同じ文字）＋ 為替 ＋ データ ＋ 固定文 ＋ タグ。Instagram・TikTok の説明文も
+// 概要欄：note の案内 ＋ AI の本文 ＋ データ ＋ 固定文 ＋ タグ。Instagram・TikTok の説明文も（数字の一覧は TikTok だけ）
 async function cpDescRender(force){
   const ai=cpJson('cp-ai',{})||{},data=cpData();
   let KV=null;try{KV=await evVizLoad();}catch(e){}
   const cs=(cpJson('cp-fin',{})||{}).companies||{};
+  // 比較の数字は YouTube・Instagram の文には書かない（動画で見せている。ラベル・おすすめではない旨の注も書かない）。
+  // TikTok は長めがよいので、ラベルなしの短い一覧だけ（指標ごとに1行）。すみぽん 2026-12-01
   let numBlock='';
   if(KV&&KV.compare&&data.metrics.length){
-    numBlock='■ 比較の数字（ラベルは指標ごとの数字の比較で、銘柄のおすすめではありません）\n'+data.metrics.map(m=>'【'+m.name+'】'+(m.tier==='ref'?'（参考）':'')+'\n'+data.companies.map(c=>{const v=m.values.find(x=>x.companyId===c.id);return '・'+c.name+'：'+KV.compare.valueText(data,m,v)+(m.tier!=='ref'&&v&&v.label?'（'+v.label+'）':'');}).join('\n')).join('\n');
+    numBlock=data.metrics.map(m=>m.name+'：'+data.companies.map(c=>c.name+' '+KV.compare.valueText(data,m,m.values.find(x=>x.companyId===c.id))).join('／')).join('\n');
     const fx=KV.compare.fxNote(data);if(fx)numBlock+='\n'+fx;
-    if(data.notes&&data.notes.length)numBlock+='\n※'+data.notes.join('\n※');
   }
   const notes=data.companies.filter(c=>c.note_url).map(c=>c.name+'：'+c.note_url);
   // SNS の文（ランキングと同じ。すみぽん 2026-12-01）：目的は note への誘導。どれも note の案内を先に。
@@ -19638,9 +19639,9 @@ async function cpDescRender(force){
   // タグ：テーマ・シリーズ名・社名だけ（「・」「ホールディングス」を外す。汎用の #株式投資 #shorts などは入れない）
   const tagOf=t=>{const x=rkTagName(t);return x?'#'+x:'';};
   const tags=[...new Set([tagOf(cpThemeFlat()),tagOf('数字で銘柄対決')].concat(data.companies.map(c=>tagOf(c.name))).filter(Boolean))].join(' ');
-  const desc=[noteBlock,String(ai.description||'').trim(),numBlock,dataBlock,fixed,tags].filter(Boolean).join('\n\n');
+  const desc=[noteBlock,String(ai.description||'').trim(),dataBlock,fixed,tags].filter(Boolean).join('\n\n');
   const igCap=[String(ai.ig_caption||'').trim(),tags].filter(Boolean).join('\n\n');
-  const ttCap=[String(ai.tt_caption||'').trim(),tags].filter(Boolean).join('\n\n');
+  const ttCap=[String(ai.tt_caption||'').trim(),numBlock,tags].filter(Boolean).join('\n\n');
   const put=(id,autoId,v)=>{const cur=rkV(id);if(force||!cur.trim()||cur===rkV(autoId)){rkSet(id,v);}rkSet(autoId,v);};
   put('cp-desc','cp-desc-auto',desc);put('cp-ig-caption','cp-ig-caption-auto',igCap);put('cp-tt-caption','cp-tt-caption-auto',ttCap);
   cpTouch();
