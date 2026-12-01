@@ -18168,6 +18168,13 @@ const RK_ENGINES={
   aivis:{name:'AivisSpeech',urls:['http://127.0.0.1:10102','http://127.0.0.1:10101'],url:''},
 };
 const rkEngine=()=>rkV('rk-voice-engine')||'gemini';
+// Gemini の読み上げには速さの設定が無いので、文の前に読み方の指示を付けて伝える（目安。すみぽん 2026-12-01）。
+// Gemini の TTS は「Say cheerfully: …」のような指示で読み方を変える作り（指示そのものは読まない）
+function geminiSpeedText(text,speed){
+  const v=Number(speed)||1;
+  const how=v>=1.35?'a very fast pace':v>=1.18?'a fast pace':v>=1.04?'a slightly fast pace':v<=0.8?'a slow pace':v<=0.96?'a slightly slow pace':'';
+  return how?'Say at '+how+': '+text:text;
+}
 async function rkEngineUrl(id){
   const e=RK_ENGINES[id];if(!e)return '';
   if(e.url)return e.url;
@@ -18179,8 +18186,8 @@ async function rkVoiceInit(){
   const id=rkEngine(),sel=document.getElementById('rk-voice-sel'),info=document.getElementById('rk-voice-info'),sp=document.getElementById('rk-voice-speed-box');
   if(!sel)return;
   const local=id!=='gemini';
-  sel.style.display=local?'':'none';if(sp)sp.style.display=local?'':'none';
-  if(!local){if(info)info.textContent='Gemini の声（⚙ 設定の声・モデル）。読み上げは最大2回';return;}
+  sel.style.display=local?'':'none';if(sp)sp.style.display='';
+  if(!local){if(info)info.textContent='Gemini の声（⚙ 設定の声・モデル）。読み上げは最大2回。速さは読み方の指示として伝えます（目安）';return;}
   const url=await rkEngineUrl(id);
   if(!url){if(info)info.textContent=RK_ENGINES[id].name+' が動いていません（えらび図鑑の管理ツールと同じく、この PC でエンジンを起動してください）';sel.innerHTML='';return;}
   let list=[];try{const r=await fetch(url+'/speakers');list=r.ok?await r.json():[];}catch(e){}
@@ -18220,7 +18227,7 @@ async function ktDictApply(url,entries){
 const ktTtsText=t=>String(t||'').replace(/([ァ-ヶー])・(?=[ァ-ヶー])/g,'$1');
 async function rkTts(text){
   const id=rkEngine();
-  if(id==='gemini')return dgTts(text);
+  if(id==='gemini')return dgTts(geminiSpeedText(text,rkV('rk-voice-speed')));
   const url=await rkEngineUrl(id);
   if(!url)throw new Error(RK_ENGINES[id].name+' が動いていません');
   const speaker=rkV('rk-voice-speaker')||'14';
@@ -18857,6 +18864,16 @@ async function rkScript(btn){
 // ---- 「✨ SNS の文だけ作る」（ランキング・企業比較。すみぽん 2026-12-01） ----
 // 台本作成のプロンプトをそのまま土台にし、「台本は決まっている（いまの台本を添える）・投稿文のキーだけ出す」を足す（投稿文の決まりは1か所）。
 // 台本・読み方・音声・字幕には触らない。答えの投稿文のキーだけを rk-ai／cp-ai に上書きして、概要欄などを作り直す
+// SNS の文の改行：冒頭の1文（一覧で見える）はつなげたまま、そのあとは空行を1つ入れて1文ずつ改行（「続きを読む」で開いたあと読みやすく。すみぽん 2026-12-01）
+function snsBreak(text){
+  const t=String(text||'').trim();if(!t||/\n/.test(t))return t;   // 改行がすでにあればそのまま
+  const ss=(t.match(/[^。！？!?]+[。！？!?]+|[^。！？!?]+$/g)||[t]).map(x=>x.trim()).filter(Boolean);
+  return ss.length<2?t:ss[0]+'\n\n'+ss.slice(1).join('\n');
+}
+/** 1文ずつ改行（冒頭ではない本文用） */
+function snsLines(text){const t=String(text||'').trim();if(!t||/\n/.test(t))return t;return (t.match(/[^。！？!?]+[。！？!?]+|[^。！？!?]+$/g)||[t]).map(x=>x.trim()).filter(Boolean).join('\n');}
+/** 概要欄のブログの段（共通設定の「ブログのURL」。分析動画・決算まとめと同じ） */
+function snsBlogBlock(){const u=String(kgGet('blog-url')||'https://sumikko-money.com/').trim();return u?'■ ブログで個別銘柄の解説を公開中\n'+u:'';}
 function snsOnlyPrompt(base,narration,keys){
   const nar=Object.entries(narration||{}).filter(([,n])=>n&&String(n.text||'').trim()).map(([id,n])=>'- "'+id+'"：'+String(n.text).trim()).join('\n');
   return base+`
@@ -18886,7 +18903,7 @@ function snsOnlyMerge(text,aiId,keys){
   const j=rkParseJson(text);
   if(!j)return -1;
   const ai=rkJson(aiId,{})||{};let n=0;
-  for(const k of keys)if(typeof j[k]==='string'&&j[k].trim()){ai[k]=j[k];n++;}
+  for(const k of keys)if((typeof j[k]==='string'&&j[k].trim())||(Array.isArray(j[k])&&j[k].length)){ai[k]=j[k];n++;}
   rkSetJson(aiId,ai);
   return n;
 }
@@ -18946,15 +18963,15 @@ function rkDescRender(force){
   const baseTags=[tagOf(rkThemeFlat()),tagOf(data.metric_label+'ランキング')];
   const tagsYt=[...new Set(baseTags.concat(byRank.map(c=>tagOf(c.name))).filter(Boolean))].join(' ');
   const tagsSns=[...new Set(baseTags.concat(byRank.filter(c=>c.rank!==1).map(c=>tagOf(c.name))).filter(Boolean))].join(' ');
-  const desc=[String(ai.description_lead||'').trim(),noteBlockYt,String(ai.description||'').trim(),srcBlock,dataBlock,fixed,tagsYt].filter(Boolean).join('\n\n');
+  const desc=[String(ai.description_lead||'').trim(),noteBlockYt,snsBlogBlock(),snsLines(ai.description),srcBlock,dataBlock,fixed,tagsYt].filter(Boolean).join('\n\n');
   // コメント：1行目は問いかけと note の案内（答えは出さない）。答えはネタバレの区切りの下
   const lead=String(ai.comment_lead||'').trim()||'1位はどこだと思いますか？';
   const answer=String(ai.comment||'').trim();
   const spoiler=answer?'\n\n▼ 1位の答え（見る前に予想してみてください）\n\n\n\n'+answer:'';
   const commentYt=lead+'\n'+(notes.length?notes.join('\n'):'note では個別銘柄の分析をしています：'+noteTop)+spoiler;
   const commentSns=lead+'\n'+(notes.length?'詳しい株価分析はプロフィールのリンク（note）から':'note では個別銘柄の分析をしています（プロフィールのリンクから）')+spoiler;
-  const igCap=[String(ai.ig_caption||'').trim(),tagsSns].filter(Boolean).join('\n\n');
-  const ttCap=[String(ai.tt_caption||'').trim(),tagsSns].filter(Boolean).join('\n\n');
+  const igCap=[snsBreak(ai.ig_caption),tagsSns].filter(Boolean).join('\n\n');
+  const ttCap=[snsBreak(ai.tt_caption),tagsSns].filter(Boolean).join('\n\n');
   const put=(id,autoId,v)=>{const cur=rkV(id);if(force||!cur.trim()||cur===rkV(autoId)){rkSet(id,v);}rkSet(autoId,v);};
   put('rk-desc','rk-desc-auto',desc);put('rk-comment','rk-comment-auto',commentYt);
   put('rk-ig-caption','rk-ig-caption-auto',igCap);put('rk-ig-comment','rk-ig-comment-auto',commentSns);
@@ -19134,8 +19151,8 @@ async function cpVoiceInit(){
   const id=cpEngine(),sel=document.getElementById('cp-voice-sel'),info=document.getElementById('cp-voice-info'),sp=document.getElementById('cp-voice-speed-box');
   if(!sel)return;
   const local=id!=='gemini';
-  sel.style.display=local?'':'none';if(sp)sp.style.display=local?'':'none';
-  if(!local){if(info)info.textContent='Gemini の声（⚙ 設定の声・モデル）。読み上げは1回で作って場面ごとに切ります';return;}
+  sel.style.display=local?'':'none';if(sp)sp.style.display='';
+  if(!local){if(info)info.textContent='Gemini の声（⚙ 設定の声・モデル）。読み上げは1回で作って場面ごとに切ります。速さは読み方の指示として伝えます（目安）';return;}
   const url=await rkEngineUrl(id);
   if(!url){if(info)info.textContent=RK_ENGINES[id].name+' が動いていません（この PC でエンジンを起動してください）';sel.innerHTML='';return;}
   let list=[];try{const r=await fetch(url+'/speakers');list=r.ok?await r.json():[];}catch(e){}
@@ -19150,7 +19167,7 @@ async function cpVoiceInit(){
 }
 async function cpTts(text){
   const id=cpEngine();
-  if(id==='gemini')return dgTts(text);
+  if(id==='gemini')return dgTts(geminiSpeedText(text,rkV('cp-voice-speed')));
   const url=await rkEngineUrl(id);
   if(!url)throw new Error(RK_ENGINES[id].name+' が動いていません');
   const speaker=rkV('cp-voice-speaker')||'14';
@@ -19663,6 +19680,7 @@ ${list}
 - yt_title：YouTube ショートのタイトル（40字以内。社名かテーマを入れる。銘柄をすすめる言い方はしない）
 - description：概要欄の冒頭の本文（3〜4文）。最初の1文で、何をどう比べた動画かを言う。続けて、表紙の問いへの答えになるように、数字からわかる各社の強み・弱み。銘柄をすすめない。数字の一覧・ラベル（GOOD・DRAW）は書かない。note の案内・出典・タグはツールが足すので書かない。
 - ig_caption：Instagram の説明文（3〜5文）。最初の1文は動画の中身。そのあとに note の案内（プロフィールのリンクの note から。記事の有無は上のとおり）。タイトル・URL は書かない。タグはツールが足す。銘柄をすすめない。
+- tags：ハッシュタグにする共通点のキーワード（1〜3個。例：電気自動車。比べる会社に共通する事業・製品・市場。社名・ティッカーは入れない（ツールが足す）。2つの言葉をつなげない。# は付けない）。
 - tt_caption：TikTok の説明文（長め。8〜12文）。最初の1〜2文は動画の中身、そのあと比較の見どころ（指標ごとの目立った差）、note の案内（プロフィールのリンクの note から。記事の有無は上のとおり）、最後に見た人が答えたくなる問いかけ。タイトル・URL は書かない。タグはツールが足す。銘柄をすすめない。
 
 ## 読み方（dict）
@@ -19670,7 +19688,7 @@ ${list}
 - 台本に出てくる語だけ。ふつうに読める語は入れない。
 
 ## 出力（JSON だけ。\`\`\`json 〜 \`\`\` のコードブロックに入れる）
-{"narration":{"場面id":"台本"},"dict":[{"surface":"表記","pronunciation":"ヨミ","accent":0}],"valuation":{"ref_mcap":{"better":"high か low か null","labels":{"会社id":"GOOD か DRAW"},"reason":"…"}},"note_hook":"…","yt_title":"…","description":"…","ig_caption":"…","tt_caption":"…"}
+{"narration":{"場面id":"台本"},"dict":[{"surface":"表記","pronunciation":"ヨミ","accent":0}],"valuation":{"ref_mcap":{"better":"high か low か null","labels":{"会社id":"GOOD か DRAW"},"reason":"…"}},"note_hook":"…","yt_title":"…","description":"…","ig_caption":"…","tt_caption":"…","tags":["…"]}
 （会社id：${data.companies.map(c=>c.name+'＝'+c.id).join('、')}）`;
 }
 async function cpCopyScriptPrompt(btn){try{copyText(await cpScriptPrompt(),btn);}catch(e){alert(e.message||e);}}
@@ -19705,7 +19723,7 @@ async function cpApplyScript(text){
   cpRenderSide();cpMount();
 }
 // 概要欄：AI の本文（冒頭）＋ note の案内 ＋ データ ＋ 固定文 ＋ タグ。Instagram・TikTok の説明文も（数字の一覧は TikTok だけ）
-const CP_SNS_KEYS=['note_hook','yt_title','description','ig_caption','tt_caption'];
+const CP_SNS_KEYS=['note_hook','yt_title','description','ig_caption','tt_caption','tags'];
 async function cpSnsPrompt(){return snsOnlyPrompt(await cpScriptPrompt(),(cpJson('cp-settings',{})||{}).narration,CP_SNS_KEYS);}
 async function cpSnsOnly(btn){const d=cpData();if(d.companies.length<2||!d.metrics.length){alert('会社（2社以上）と指標（📄 決算）を入れてください');return;}snsOnlyRun(btn,await cpSnsPrompt(),cpApplySnsOnly,cpStatus);}
 async function cpCopySnsPrompt(btn){try{copyText(await cpSnsPrompt(),btn);}catch(e){alert(e.message||e);}}
@@ -19739,10 +19757,12 @@ async function cpDescRender(force){
   const eng=cpEngine();if(eng!=='gemini'&&rkV('cp-voice-name'))fixed=[fixed,'音声：'+RK_ENGINES[eng].name+':'+rkV('cp-voice-name').replace(/（.*）$/,'')].filter(Boolean).join('\n');
   // タグ：テーマ・シリーズ名・社名だけ（「・」「ホールディングス」を外す。汎用の #株式投資 #shorts などは入れない）
   const tagOf=t=>{const x=rkTagName(t);return x?'#'+x:'';};
-  const tags=[...new Set([tagOf(cpThemeFlat()),tagOf('数字で銘柄対決')].concat(data.companies.map(c=>tagOf(c.name))).filter(Boolean))].join(' ');
-  const desc=[String(ai.description||'').trim(),noteBlock,dataBlock,fixed,tags].filter(Boolean).join('\n\n');
-  const igCap=[String(ai.ig_caption||'').trim(),tags].filter(Boolean).join('\n\n');
-  const ttCap=[String(ai.tt_caption||'').trim(),numBlock,tags].filter(Boolean).join('\n\n');
+  // タグ：社名（1社ずつ）・証券コードかティッカー・シリーズ名・共通点（AI のキーワード）。テーマの文をつないだタグ（#テスラとトヨタ）はやめた（すみぽん 2026-12-01）
+  const common=(Array.isArray(ai.tags)?ai.tags:[]).map(String).slice(0,3);
+  const tags=[...new Set(data.companies.map(c=>tagOf(c.name)).concat(data.companies.map(c=>tagOf(c.code)),[tagOf('数字で銘柄対決')],common.map(tagOf)).filter(Boolean))].join(' ');
+  const desc=[snsBreak(ai.description),noteBlock,snsBlogBlock(),dataBlock,fixed,tags].filter(Boolean).join('\n\n');
+  const igCap=[snsBreak(ai.ig_caption),tags].filter(Boolean).join('\n\n');
+  const ttCap=[snsBreak(ai.tt_caption),numBlock,tags].filter(Boolean).join('\n\n');
   const put=(id,autoId,v)=>{const cur=rkV(id);if(force||!cur.trim()||cur===rkV(autoId)){rkSet(id,v);}rkSet(autoId,v);};
   put('cp-desc','cp-desc-auto',desc);put('cp-ig-caption','cp-ig-caption-auto',igCap);put('cp-tt-caption','cp-tt-caption-auto',ttCap);
   cpTouch();
