@@ -256,6 +256,11 @@ export async function onRequest(context) {
       source: { top: topUrl, kabuka: kabukaUrl(1) },
     });
   } catch (e) {
-    return json({ ok: false, reason: String(e && e.message ? e.message : e) });
+    const msg = String(e && e.message ? e.message : e);
+    // 株探にこのコードのページが無い（コード違い・国内／米国の選び違い・上場前や上場廃止）
+    if (msg === "HTTP 404") {
+      return json({ ok: false, reason: `株探に「${code}」のページが見つかりませんでした（${isUs ? "米国株" : "国内株"}で探しました）。\nコードが正しいか、国内／米国の選び方が合っているかを確かめてください。` });
+    }
+    return json({ ok: false, reason: msg });
   }
 }
