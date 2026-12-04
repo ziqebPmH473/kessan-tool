@@ -9481,7 +9481,7 @@ function buildVThumb2(text,P,catOver,bare,p2){
   //   p.head＝上のバーに日付のかわりに出す文（ランキング・企業比較はチャンネル名。すみぽん 2026-12-04）
   const headTxt=p.head||(p.no_date?'':dateStr);
   const head=bare||!headTxt?`<div style="height:${HEAD}px;background:#000;"></div>`
-    :`<div style="background:#000;height:${HEAD}px;display:flex;align-items:center;justify-content:flex-end;padding:0 ${PX}px;font-family:${THUMB_FF};overflow:hidden;"><div style="font-size:46px;font-weight:700;color:#fff;line-height:1;">${esc(headTxt)}</div></div>`;
+    :`<div style="background:#000;height:${HEAD}px;display:flex;align-items:center;justify-content:flex-end;padding:0 ${PX}px;font-family:${THUMB_FF};overflow:hidden;"><div style="font-size:46px;font-weight:700;color:${p.head?'#f59e0b':'#fff'};line-height:1;">${esc(headTxt)}</div></div>`;   // 日付は白、チャンネル名はオレンジ（下の帯と同じ色。すみぽん 2026-12-04）
   const label=bare||!cat?'':`<div style="position:absolute;left:${PX}px;top:${LABEL_Y}px;z-index:3;display:inline-block;background:transparent;color:#fff;border:5px solid #fff;font-size:${LABEL_FS}px;font-weight:900;line-height:1;padding:18px 40px;border-radius:999px;font-family:${THUMB_FF};white-space:nowrap;">${esc(cat)}</div>`;
   const foot=bare?`<div style="height:${FOOT}px;background:#000;"></div>`
     :`<div style="background:#000;height:${FOOT}px;display:flex;align-items:center;justify-content:flex-end;padding:0 ${PX}px;font-family:${THUMB_FF};overflow:hidden;"><div style="font-size:52px;font-weight:700;color:#f59e0b;line-height:1;">タップで動画を再生 ▶</div></div>`;
