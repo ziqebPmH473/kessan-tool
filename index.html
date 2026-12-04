@@ -9478,8 +9478,10 @@ function buildVThumb2(text,P,catOver,bare,p2){
     return `<div style="box-sizing:border-box;background:${bg};height:${h}px;display:flex;align-items:center;justify-content:center;padding:${padT}px ${PX}px ${padB}px;overflow:hidden;"><div style="font-weight:${weight};text-align:center;font-family:${THUMB_FF};">${html}</div></div>`;
   };
   //   p.no_date＝上のバーに日付を出さない（決算まとめ：上段に日付があるので）
-  const head=bare||p.no_date?`<div style="height:${HEAD}px;background:#000;"></div>`
-    :`<div style="background:#000;height:${HEAD}px;display:flex;align-items:center;justify-content:flex-end;padding:0 ${PX}px;font-family:${THUMB_FF};overflow:hidden;"><div style="font-size:46px;font-weight:700;color:#fff;line-height:1;">${esc(dateStr)}</div></div>`;
+  //   p.head＝上のバーに日付のかわりに出す文（ランキング・企業比較はチャンネル名。すみぽん 2026-12-04）
+  const headTxt=p.head||(p.no_date?'':dateStr);
+  const head=bare||!headTxt?`<div style="height:${HEAD}px;background:#000;"></div>`
+    :`<div style="background:#000;height:${HEAD}px;display:flex;align-items:center;justify-content:flex-end;padding:0 ${PX}px;font-family:${THUMB_FF};overflow:hidden;"><div style="font-size:46px;font-weight:700;color:#fff;line-height:1;">${esc(headTxt)}</div></div>`;
   const label=bare||!cat?'':`<div style="position:absolute;left:${PX}px;top:${LABEL_Y}px;z-index:3;display:inline-block;background:transparent;color:#fff;border:5px solid #fff;font-size:${LABEL_FS}px;font-weight:900;line-height:1;padding:18px 40px;border-radius:999px;font-family:${THUMB_FF};white-space:nowrap;">${esc(cat)}</div>`;
   const foot=bare?`<div style="height:${FOOT}px;background:#000;"></div>`
     :`<div style="background:#000;height:${FOOT}px;display:flex;align-items:center;justify-content:flex-end;padding:0 ${PX}px;font-family:${THUMB_FF};overflow:hidden;"><div style="font-size:52px;font-weight:700;color:#f59e0b;line-height:1;">タップで動画を再生 ▶</div></div>`;
@@ -9518,7 +9520,8 @@ function gtParts(px,text){
 // 透かしロゴの濃さ：決算の縦サムネと同じ（決算の「透かしロゴ」の値）。決算の値が無ければ 8%（動画の透かしと同じくらい）
 //   vLogo は開いている種別の欄（株価・決算）の値を読むので、ランキング・企業比較では 5% 固定のようになり、縮めて見るとほぼ見えなかった（すみぽん 2026-12-04）
 function gtLogoOp(){const v=parseInt((document.getElementById('ev-logo-op')||{}).value,10);return isNaN(v)||v<=5?8:v;}
-function gtBuild(p){return buildVThumb2('',null,null,false,{...p,logo_op:gtLogoOp()/100});}
+const GT_HEAD='すみっこマネー大学';   // 上のバー（3:4 の外）に出すチャンネル名。日付は出さない（すみぽん 2026-12-04）
+function gtBuild(p){return buildVThumb2('',null,null,false,{...p,head:GT_HEAD,logo_op:gtLogoOp()/100});}
 const gtHtml=(px,text)=>gtBuild(gtParts(px,text));
 // 空か、前に自動で入れた文のままなら入れ直す（直した文は残す）
 function gtAuto(px){
