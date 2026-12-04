@@ -9366,7 +9366,7 @@ const vPts=(arr,cls)=>{
 function vSig(){return `<div class="v-sig">すみっこマネー大学/@sumikko_money</div>`;}
 // 透かしロゴ：図形（カード・帯）の前、文字の後ろ。z-index で文字側を上げている
 function vdLogoOpacity(){const v=parseInt(((document.getElementById((window._vdCurP||'vd')+'-logo-op')||{}).value),10);return (isNaN(v)?5:v)/100;}
-function vLogo(cls){return `<img class="v-logo ${cls||''}" src="${VD_LOGO}" alt="" style="opacity:${vdLogoOpacity()};">`;}
+function vLogo(cls,op){return `<img class="v-logo ${cls||''}" src="${VD_LOGO}" alt="" style="opacity:${op!=null?op:vdLogoOpacity()};">`;}   // op：濃さを決めて渡すとき（0〜1）
 function vDisc(){return `<div class="v-disc">${esc(VIDEO_DISCLAIMER)}</div>`;}
 
 // 0 サムネ（縦）：note用サムネと同じ記法で、3段を中央に寄せる。透かしロゴは中央
@@ -9483,7 +9483,7 @@ function buildVThumb2(text,P,catOver,bare,p2){
   const label=bare||!cat?'':`<div style="position:absolute;left:${PX}px;top:${LABEL_Y}px;z-index:3;display:inline-block;background:transparent;color:#fff;border:5px solid #fff;font-size:${LABEL_FS}px;font-weight:900;line-height:1;padding:18px 40px;border-radius:999px;font-family:${THUMB_FF};white-space:nowrap;">${esc(cat)}</div>`;
   const foot=bare?`<div style="height:${FOOT}px;background:#000;"></div>`
     :`<div style="background:#000;height:${FOOT}px;display:flex;align-items:center;justify-content:flex-end;padding:0 ${PX}px;font-family:${THUMB_FF};overflow:hidden;"><div style="font-size:52px;font-weight:700;color:#f59e0b;line-height:1;">タップで動画を再生 ▶</div></div>`;
-  return `<div class="vth">${vLogo('dark')}${label}<div style="display:flex;flex-direction:column;height:${H}px;">${head}${band(topL,s0,700,h0,'#000','#ffffff',top0,0)}${band(botL,s1,900,h1,'#fff','#004aad',0,bot1)}${foot}</div></div>`;
+  return `<div class="vth">${vLogo('dark',p.logo_op)}${label}<div style="display:flex;flex-direction:column;height:${H}px;">${head}${band(topL,s0,700,h0,'#000','#ffffff',top0,0)}${band(botL,s1,900,h1,'#fff','#004aad',0,bot1)}${foot}</div></div>`;
 }
 
 // ============================================================
@@ -9515,7 +9515,11 @@ function gtParts(px,text){
   if(!v)return {label:GT_LABEL[px],top:'',bot:'',no_date:true};
   return {label:GT_LABEL[px],top:(k<0?v:v.slice(0,k)).trim(),bot,no_date:true,split:0.6,top_same:px==='cp'};
 }
-const gtHtml=(px,text)=>buildVThumb2('',null,null,false,gtParts(px,text));
+// 透かしロゴの濃さ：決算の縦サムネと同じ（決算の「透かしロゴ」の値）。決算の値が無ければ 8%（動画の透かしと同じくらい）
+//   vLogo は開いている種別の欄（株価・決算）の値を読むので、ランキング・企業比較では 5% 固定のようになり、縮めて見るとほぼ見えなかった（すみぽん 2026-12-04）
+function gtLogoOp(){const v=parseInt((document.getElementById('ev-logo-op')||{}).value,10);return isNaN(v)||v<=5?8:v;}
+function gtBuild(p){return buildVThumb2('',null,null,false,{...p,logo_op:gtLogoOp()/100});}
+const gtHtml=(px,text)=>gtBuild(gtParts(px,text));
 // 空か、前に自動で入れた文のままなら入れ直す（直した文は残す）
 function gtAuto(px){
   const el=document.getElementById(px+'-th'),au=document.getElementById(px+'-th-auto');if(!el||!au)return;
@@ -9536,13 +9540,13 @@ function gtPreview(px){
   const box=document.getElementById(px+'-th-prev'),inner=document.getElementById(px+'-th-prev-in');if(!box||!inner)return;
   const p=gtParts(px);
   if(!p.top&&!p.bot){box.style.display='none';return;}
-  box.style.display='';gtMini(box,inner,buildVThumb2('',null,null,false,p),320);
+  box.style.display='';gtMini(box,inner,gtBuild(p),320);
 }
 async function gtDownload(px,btn){
   const p=gtParts(px);if(!p.top&&!p.bot){alert('サムネの文を入れてください');return;}
   if(btn)btn.disabled=true;
   try{
-    const blob=await renderVideoToBlob({html:buildVThumb2('',null,null,false,p),thumb:true});
+    const blob=await renderVideoToBlob({html:gtBuild(p),thumb:true});
     const name=(px==='rk'?'ランキング_'+(rkThemeFlat()||'無題'):'企業比較_'+(cpThemeFlat()||'無題')).replace(/[\/:*?"<>|\s]/g,'')+'_サムネ_縦.png';
     const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000);
   }catch(e){alert('サムネを作れませんでした：'+(e&&e.message||e));}
