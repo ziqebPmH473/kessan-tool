@@ -1925,6 +1925,21 @@ body:not(.kt-yt) #yt-root>.sa-subtabs{position:static;}
           </div>
           <div id="rk-pane-sns" style="display:none;flex-direction:column;gap:6px;">
             <div style="font-size:11px;color:var(--text-sub);">目的は note への誘導。ただし冒頭（検索・一覧で最初に見える）は動画の中身にし、note の案内はそのあとに置きます。1位の答えは概要欄の下の方とコメントの下の方に置きます（1行目には出しません）。<button class="btn-sm" onclick="rkDescRender(true)" title="台本作成の文と調査・決算の欄から、全部の SNS の文を作り直します（手で直した文は消えます）">🔄 全部作り直す</button></div>
+            <!-- サムネ（縦 1080×1920・2段）。文は欄から自動で入る（直した文は残す）。✨ で AI が3案 → 選んで反映。すみぽん 2026-12-04 -->
+            <div class="tool-section">
+              <div class="section-heading">サムネ（縦）</div>
+              <div style="font-size:11px;color:var(--text-sub);">ラベル・日付なし。「：」の前が上段（黒）、後ろが下段（白）。改行で行を分けます。色は *オレンジ* #水色# %黄色%</div>
+              <textarea id="rk-th" rows="4" style="font-size:13px;resize:vertical;" oninput="gtInput('rk')"></textarea>
+              <textarea id="rk-th-auto" style="display:none;"></textarea>
+              <div class="input-row" style="margin-top:4px;gap:4px;flex-wrap:wrap;">
+                <button class="btn-sub" onclick="gtAi('rk',this)" style="flex:none;background:#4f46e5;color:#fff;" title="サムネの文だけを AI（Gemini）で3案作ります。選んで「反映」を押すと上の欄に入ります">✨ 文言を3案作る</button>
+                <button class="btn-sub" onclick="gtRedo('rk')" style="flex:none;background:#e2e8f0;" title="上の欄を、ほかの欄（テーマ・社名・表紙の題など）から作り直します（手で直した文は消えます）">↩ 欄から作り直す</button>
+                <button class="btn-sub" onclick="gtDownload('rk',this)" style="flex:none;background:#0d9488;color:#fff;" title="縦のサムネ（1080×1920・png）をダウンロード">⬇ 縦のサムネ</button>
+              </div>
+              <div id="rk-th-status" style="display:none;font-size:11px;font-weight:700;"></div>
+              <div id="rk-th-cands" style="display:none;flex-direction:column;gap:4px;margin-top:4px;"></div>
+              <div id="rk-th-prev" style="position:relative;overflow:hidden;border:1px solid var(--border);border-radius:4px;margin-top:4px;align-self:flex-start;"><div id="rk-th-prev-in"></div></div>
+            </div>
             <div class="tool-section">
               <div class="section-heading">SNS の文</div>
               <button class="btn-sub" onclick="rkSnsOnly(this)" style="background:#4f46e5;color:#fff;" title="台本・音声・字幕はそのままで、タイトル・概要欄・インスタ・TikTok・コメントの文だけを AI で作り直します（1回）">✨ SNS の文だけ作る</button>
@@ -2102,6 +2117,21 @@ body:not(.kt-yt) #yt-root>.sa-subtabs{position:static;}
             </div>
           </div>
           <div id="cp-pane-sns" style="display:none;flex-direction:column;gap:6px;">
+            <!-- サムネ（縦 1080×1920・2段）。文は欄から自動で入る（直した文は残す）。✨ で AI が3案 → 選んで反映。すみぽん 2026-12-04 -->
+            <div class="tool-section">
+              <div class="section-heading">サムネ（縦）</div>
+              <div style="font-size:11px;color:var(--text-sub);">左上に「数字で銘柄対決」のラベル。「：」の前が上段（黒）、後ろが下段（白）。改行で行を分けます。色は *オレンジ* #水色# %黄色%</div>
+              <textarea id="cp-th" rows="4" style="font-size:13px;resize:vertical;" oninput="gtInput('cp')"></textarea>
+              <textarea id="cp-th-auto" style="display:none;"></textarea>
+              <div class="input-row" style="margin-top:4px;gap:4px;flex-wrap:wrap;">
+                <button class="btn-sub" onclick="gtAi('cp',this)" style="flex:none;background:#4f46e5;color:#fff;" title="サムネの文だけを AI（Gemini）で3案作ります。選んで「反映」を押すと上の欄に入ります">✨ 文言を3案作る</button>
+                <button class="btn-sub" onclick="gtRedo('cp')" style="flex:none;background:#e2e8f0;" title="上の欄を、ほかの欄（テーマ・社名・表紙の題など）から作り直します（手で直した文は消えます）">↩ 欄から作り直す</button>
+                <button class="btn-sub" onclick="gtDownload('cp',this)" style="flex:none;background:#0d9488;color:#fff;" title="縦のサムネ（1080×1920・png）をダウンロード">⬇ 縦のサムネ</button>
+              </div>
+              <div id="cp-th-status" style="display:none;font-size:11px;font-weight:700;"></div>
+              <div id="cp-th-cands" style="display:none;flex-direction:column;gap:4px;margin-top:4px;"></div>
+              <div id="cp-th-prev" style="position:relative;overflow:hidden;border:1px solid var(--border);border-radius:4px;margin-top:4px;align-self:flex-start;"><div id="cp-th-prev-in"></div></div>
+            </div>
             <div class="tool-section">
               <div class="section-heading">動画の書き出し</div>
               <!-- 縦・横は別のボタン（部品が #cp-export に描く。決算まとめと同じ。すみぽん 2026-12-01） -->
@@ -9423,11 +9453,13 @@ function buildVThumb2(text,P,catOver,bare,p2){
   const SAFE_T=Math.round((H-1440)/2),SAFE_B=H-SAFE_T;
   // 上段：下段＝6：4（東証ツールは 5：5）。上段はラベル＋2行でほぼ埋まり、下段は銘柄名の1行がふつうなので（すみぽん 2026-10-31）
   // ラベルが無いとき（決算まとめ：上下とも2行）は 5：5。3:4 に切ったときに上段・下段の見える部分が同じ高さになる（2026-11-08）
-  const bodyH=H-HEAD-FOOT,h0=Math.round(bodyH*(cat?0.6:0.5)),h1=bodyH-h0;
+  //   p.split＝上段の割合を決める（ランキング・企業比較はラベルが無くても 6：4。下段に入るのが短いので。すみぽん 2026-12-04）
+  const bodyH=H-HEAD-FOOT,h0=Math.round(bodyH*(p.split||(cat?0.6:0.5))),h1=bodyH-h0;
   const LABEL_FS=72,LABEL_Y=SAFE_T+64,LABEL_H=LABEL_FS+36+10;   // ラベル：白枠・白字の丸帯（字 72px＋上下 18px＋枠 5px）。3:4 の上端から 64px 下げる（詰まって見えた。すみぽん 2026-10-31）
   const usable=W-PX*2,cap=Math.floor(usable/MAXC);
-  const sizes=(lines,weight,limitH)=>{
+  const sizes=(lines,weight,limitH,adj)=>{
     let a=lines.map(sg=>{const em=thumbTextEm(sg.map(x=>x.text).join(''),weight);return em?Math.max(20,Math.min(cap,Math.floor(usable/em))):cap;});
+    if(adj)a=adj(a,lines);
     const tot=x=>x.reduce((t,f)=>t+f*LH,0),lim=limitH*0.94;
     if(tot(a)>lim){const k=lim/tot(a);a=a.map(f=>Math.max(20,Math.floor(f*k)));}
     return a;
@@ -9437,7 +9469,10 @@ function buildVThumb2(text,P,catOver,bare,p2){
   // 字を置く範囲（3:4 に入る部分）：上段＝ラベルの下から帯の下端まで、下段＝帯の上端から 3:4 の下端まで。字はその範囲の中央に置き、大きさもその高さいっぱい
   //   ラベルが無いときは上段も 3:4 の上端から（前はラベルの分だけ下に詰めていて、上段の字が 3:4 の中央より下に寄っていた。2026-11-08）
   const top0=(cat?(LABEL_Y+LABEL_H+16):SAFE_T)-HEAD,bot1=(HEAD+h0+h1)-SAFE_B;   // 上段の上の詰め・下段の下の詰め（px）
-  const s0=sizes(topL,700,h0-top0),s1=sizes(botL,900,h1-bot1);
+  //   p.top_same＝上段の行（社名）を同じ大きさにそろえる（一番長い行に合わせる）。「VS」だけの行はその 0.55 倍（企業比較。すみぽん 2026-12-04）
+  const isVs=sg=>/^(vs|ＶＳ|ｖｓ)$/i.test(sg.map(x=>x.text).join('').trim());
+  const same=p.top_same?(a,lines)=>{const nm=a.filter((f,i)=>!isVs(lines[i]));if(!nm.length)return a;const m=Math.min(...nm);return a.map((f,i)=>isVs(lines[i])?Math.round(m*0.55):m);}:null;
+  const s0=sizes(topL,700,h0-top0,same),s1=sizes(botL,900,h1-bot1);
   const band=(lines,sz,weight,h,bg,color,padT,padB)=>{
     const html=lines.map((sg,i)=>`<div style="font-size:${sz[i]}px;line-height:${LH};white-space:nowrap;">${segsHtml(sg,color)}</div>`).join('');
     return `<div style="box-sizing:border-box;background:${bg};height:${h}px;display:flex;align-items:center;justify-content:center;padding:${padT}px ${PX}px ${padB}px;overflow:hidden;"><div style="font-weight:${weight};text-align:center;font-family:${THUMB_FF};">${html}</div></div>`;
@@ -9449,6 +9484,144 @@ function buildVThumb2(text,P,catOver,bare,p2){
   const foot=bare?`<div style="height:${FOOT}px;background:#000;"></div>`
     :`<div style="background:#000;height:${FOOT}px;display:flex;align-items:center;justify-content:flex-end;padding:0 ${PX}px;font-family:${THUMB_FF};overflow:hidden;"><div style="font-size:52px;font-weight:700;color:#f59e0b;line-height:1;">タップで動画を再生 ▶</div></div>`;
   return `<div class="vth">${vLogo('dark')}${label}<div style="display:flex;flex-direction:column;height:${H}px;">${head}${band(topL,s0,700,h0,'#000','#ffffff',top0,0)}${band(botL,s1,900,h1,'#fff','#004aad',0,bot1)}${foot}</div></div>`;
+}
+
+// ============================================================
+// ランキング・企業比較のサムネ（縦 1080×1920・2段。決算の縦2段 buildVThumb2 と同じ作り。すみぽん 2026-12-04）
+//   欄：<px>-th（「上段：下段」。改行で行を分ける）・<px>-th-auto（前に自動で入れた文。これと同じなら、ほかの欄が変わると入れ直す）
+//   上段：下段＝6：4、日付なし、下の帯（タップで動画を再生）あり
+//   ランキング：ラベルなし。上段＝テーマ、下段＝表紙の表記（空なら TOP＋社数。ワースト5 などもある）＋表紙の題
+//   企業比較：ラベル「数字で銘柄対決」。上段＝2社なら「A／VS／B」（社名は同じ大きさ）、3社以上なら呼び名（無ければ社名を並べる）。下段＝表紙の問い
+// ============================================================
+const GT_LABEL={rk:'',cp:'数字で銘柄対決'};
+const gtClean=t=>String(t||'').replace(/[：]/g,' ').trim();   // 「：」は上段と下段の区切りなので、中身からは外す
+function gtRkLabel(){const n=rkRows().filter(r=>r.code||r.name).length;return rkV('rk-label').trim()||('TOP'+(n||5));}
+function gtCpNames(){return cpRows().filter(r=>r.name||r.code).map(r=>gtClean(ktShortName(r.name||r.code)));}
+function gtCpTop(){
+  const names=gtCpNames(),g=gtClean(rkV('cp-group'));
+  if(names.length===2)return names[0]+'\n*VS*\n'+names[1];
+  return g||names.join('\n')||gtClean(cpThemeFlat());
+}
+function gtAutoText(px){
+  if(px==='rk'){const top=gtClean(rkV('rk-theme')),hook=gtClean(rkV('rk-hook'));if(!top&&!hook)return '';return top+'：'+[gtRkLabel(),hook].filter(Boolean).join('\n');}
+  const top=gtCpTop(),bot=gtClean(rkV('cp-hook'));if(!top&&!bot)return '';return top+'：'+bot;
+}
+// 欄の文 → buildVThumb2 に渡す形
+function gtParts(px,text){
+  const v=String(text==null?rkV(px+'-th'):text).trim()||gtAutoText(px);
+  const k=v.search(/[：:]/);
+  return {label:GT_LABEL[px],top:(k<0?v:v.slice(0,k)).trim(),bot:(k<0?'':v.slice(k+1)).trim(),no_date:true,split:0.6,top_same:px==='cp'};
+}
+const gtHtml=(px,text)=>buildVThumb2('',null,null,false,gtParts(px,text));
+// 空か、前に自動で入れた文のままなら入れ直す（直した文は残す）
+function gtAuto(px){
+  const el=document.getElementById(px+'-th'),au=document.getElementById(px+'-th-auto');if(!el||!au)return;
+  const t=gtAutoText(px);
+  if((!el.value.trim()||el.value===au.value)&&(el.value!==t||au.value!==t)){el.value=t;au.value=t;}
+  gtPreview(px);
+}
+function gtRedo(px){const t=gtAutoText(px);rkSet(px+'-th',t);rkSet(px+'-th-auto',t);gtInput(px);}
+let _gtTimer={};
+function gtInput(px){(px==='rk'?rkTouch:cpTouch)();clearTimeout(_gtTimer[px]);_gtTimer[px]=setTimeout(()=>gtPreview(px),300);}
+// 小さく縮めて見せる（高さ h px）
+function gtMini(box,inner,html,h){
+  const sc=h/VSLIDE_H;box.style.width=Math.round(VSLIDE_W*sc)+'px';box.style.height=h+'px';
+  inner.style.cssText=`position:absolute;top:0;left:0;width:${VSLIDE_W}px;height:${VSLIDE_H}px;transform:scale(${sc});transform-origin:top left;pointer-events:none;`;
+  inner.innerHTML=html;
+}
+function gtPreview(px){
+  const box=document.getElementById(px+'-th-prev'),inner=document.getElementById(px+'-th-prev-in');if(!box||!inner)return;
+  const p=gtParts(px);
+  if(!p.top&&!p.bot){box.style.display='none';return;}
+  box.style.display='';gtMini(box,inner,buildVThumb2('',null,null,false,p),320);
+}
+async function gtDownload(px,btn){
+  const p=gtParts(px);if(!p.top&&!p.bot){alert('サムネの文を入れてください');return;}
+  if(btn)btn.disabled=true;
+  try{
+    const blob=await renderVideoToBlob({html:buildVThumb2('',null,null,false,p),thumb:true});
+    const name=(px==='rk'?'ランキング_'+(rkThemeFlat()||'無題'):'企業比較_'+(cpThemeFlat()||'無題')).replace(/[\/:*?"<>|\s]/g,'')+'_サムネ_縦.png';
+    const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000);
+  }catch(e){alert('サムネを作れませんでした：'+(e&&e.message||e));}
+  finally{if(btn)btn.disabled=false;}
+}
+function gtStatus(px,msg,kind){const el=document.getElementById(px+'-th-status');if(!el)return;el.textContent=msg||'';el.style.display=msg?'block':'none';el.style.color=kind==='error'?'#ef4444':kind==='ok'?'#16a34a':'var(--text-sub)';}
+// ---- AI で3案（Gemini）。選んで「反映」で欄に入れる（案はPJに保存しない。選ぶ印はラジオボタンにしない：PJの保存に入るので）----
+const GT_RULES=`- 投資を勧める言い方（買い・売り・今が買い時 など）はしない。評価の言葉（圧倒・最強・最高 など）も使わない。
+- 見た人が中身を知りたくなる言い方にする。問いかけでもよい。
+- 違う切り口で3案。`;
+function gtPrompt(px){
+  if(px==='rk'){
+    const n=rkRows().filter(r=>r.code||r.name).length;
+    return `投資系の縦のショート動画（ランキング）のサムネイルの文言を考えてください。
+サムネは上段（黒地・白字・大きく）と下段（白地・青字）の2段です。下段の1行目には「${gtRkLabel()}」がツールで入ります。
+
+- テーマ：${rkThemeFlat()}
+- 比べるもの：${rkV('rk-metric').trim()||'世界シェア'}
+- 社数：${n||5}社
+- 根拠：${[rkV('rk-src-year'),rkV('rk-src-def')].map(x=>x.trim()).filter(Boolean).join('・')||'（なし）'}
+- 表紙の題（動画の表紙に出る文）：${gtClean(rkV('rk-hook'))||'（なし）'}
+
+条件：
+- "top"：上段。何のランキングかが一目でわかるテーマ名。1〜2行、1行6字以内（行は「\\n」で分ける）。
+- "bot"：下段の2行目（「${gtRkLabel()}」のすぐ下に出る）。どんな企業かを表す名詞で終える（例：世界の大手企業）。1行・10字以内。
+- 社名は入れない（1位は動画の最後まで伏せるので）。ランキングの根拠から言えることだけにする。
+${GT_RULES}
+
+出力は JSON だけ：{"cands":[{"top":"","bot":""},{"top":"","bot":""},{"top":"","bot":""}]}`;
+  }
+  const names=gtCpNames(),about=rkJson('cp-about',{})||{};
+  return `投資系の縦のショート動画（企業比較「数字で銘柄対決」）のサムネイルの文言を考えてください。
+サムネは上段（黒地・白字・大きく）と下段（白地・青字）の2段です。左上に「数字で銘柄対決」のラベルがツールで入ります。
+
+- 比べる会社（${names.length}社）：${names.join('・')||'（なし）'}
+- テーマ：${gtClean(cpThemeFlat())||'（なし）'}
+- 呼び名：${gtClean(rkV('cp-group'))||'（なし）'}
+- 共通の事業：${String(about._common||'').trim()||'（なし）'}
+- 表紙の問い（動画の表紙に出る文）：${gtClean(rkV('cp-hook'))||'（なし）'}
+
+条件：
+${names.length===2?`- "top"：空にする（上段は「${names[0]} VS ${names[1]}」がツールで入る）。`:`- "top"：上段。${names.length}社をまとめた呼び名（例：電線御三家）。1行・8字以内。`}
+- "bot"：下段。どういう視点で比べるか（例：成長力と\\n収益力）。名詞で終える。1〜2行、1行6字以内（行は「\\n」で分ける）。「数字で」「対決」などラベルと意味が重なる言葉は使わない。
+${GT_RULES}
+
+出力は JSON だけ：{"cands":[{"top":"","bot":""},{"top":"","bot":""},{"top":"","bot":""}]}`;
+}
+let _gtCands={};
+// 案（{top,bot}）→ 欄の文「上段：下段」
+function gtCandText(px,c){
+  const nl=t=>gtClean(String(t||'').replace(/\\n|／/g,'\n')).split('\n').map(x=>x.trim()).filter(Boolean).join('\n');
+  if(px==='rk')return (nl(c.top)||gtClean(rkV('rk-theme')))+'：'+[gtRkLabel(),nl(c.bot)].filter(Boolean).join('\n');
+  const top=gtCpNames().length===2?gtCpTop():(nl(c.top)||gtCpTop());
+  return top+'：'+nl(c.bot);
+}
+async function gtAi(px,btn){
+  if(!gtAutoText(px)){gtStatus(px,px==='rk'?'先にテーマを入れてください':'先に比べる会社を入れてください','error');return;}
+  if(btn)btn.disabled=true;gtStatus(px,'サムネの文を考えています…','');
+  try{
+    const res=await aiFetch('/api/analyze',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({prompt:gtPrompt(px),models:saAutoModelChain('high'),json:true,temperature:0.8})});
+    const d=await res.json();if(!d.ok)throw new Error(d.error||'AI の呼び出しに失敗しました');
+    const j=rkParseJson(d.text);
+    const arr=(j&&Array.isArray(j.cands)?j.cands:Array.isArray(j)?j:[]).filter(c=>c&&(c.top||c.bot)).slice(0,3);
+    if(!arr.length)throw new Error('AI の答えから案を読み取れませんでした：'+String(d.text||'').slice(0,80));
+    _gtCands[px]=arr.map(c=>gtCandText(px,c));
+    gtRenderCands(px,0);
+    gtStatus(px,`✅ ${arr.length}案できました。選んで「反映」を押すと上の欄に入ります`,'ok');
+  }catch(e){gtStatus(px,'❌ '+(e&&e.message||e),'error');}
+  finally{if(btn)btn.disabled=false;}
+}
+function gtRenderCands(px,sel){
+  const box=document.getElementById(px+'-th-cands'),list=_gtCands[px]||[];if(!box)return;
+  if(!list.length){box.style.display='none';box.innerHTML='';return;}
+  box.style.display='flex';
+  box.innerHTML=`<div style="display:flex;gap:6px;flex-wrap:wrap;">${list.map((t,i)=>`<label style="display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer;padding:3px;border-radius:4px;border:2px solid ${i===sel?'#4f46e5':'transparent'};" onclick="gtRenderCands('${px}',${i})"><span style="font-size:11px;font-weight:700;">${i===sel?'●':'○'} 案${i+1}</span><div class="gt-mini" style="position:relative;overflow:hidden;border:1px solid var(--border);border-radius:3px;"><div></div></div></label>`).join('')}</div>
+<div class="input-row" style="gap:4px;"><button class="btn-sub" onclick="gtApply('${px}',${sel})" style="flex:none;background:#0d9488;color:#fff;">反映（案${sel+1}）</button><button class="btn-sub" onclick="_gtCands['${px}']=[];gtRenderCands('${px}',0);gtStatus('${px}','')" style="flex:none;background:#e2e8f0;">閉じる</button></div>`;
+  box.querySelectorAll('.gt-mini').forEach((m,i)=>gtMini(m,m.firstElementChild,gtHtml(px,list[i]),200));
+}
+function gtApply(px,i){
+  const t=(_gtCands[px]||[])[i];if(!t)return;
+  rkSet(px+'-th',t);gtInput(px);
+  gtStatus(px,`✅ 案${i+1}を欄に入れました（手で直してもよい）`,'ok');
 }
 
 // 株価分析の縦サムネ（3段）：3:4（1080×1440。上下 240px を除いた範囲）で見たときの作り（すみぽん 2026-11-01）
@@ -19028,6 +19201,7 @@ function rkShrinkImage(file){
 
 // ---- 左の欄の描き直し（根拠の概要・決算資料・決算の表・画像の枠・株価の取得状況） ----
 function rkRenderSide(){
+  gtAuto('rk');
   rkPriceInfo();rkRenderVerdict();rkRenderThemeCands();rkRenderNotes();
   if(!Array.isArray(_ndupList)&&rkRows().some(r=>r.code||r.name))ndupLoad(false).then(()=>rkRenderNotes()).catch(()=>{});
   const about=rkJson('rk-about',{}),fin=rkJson('rk-fin',{}),ai=rkJson('rk-ai',{})||{};
@@ -19808,6 +19982,7 @@ function cpImgPrompt(){
 
 // ---- 左の欄の描き直し ----
 function cpRenderSide(){
+  gtAuto('cp');
   cpPriceInfo();cpRenderNotes();
   if(!Array.isArray(_ndupList)&&cpActive().length)ndupLoad(false).then(()=>cpRenderNotes()).catch(()=>{});
   const tt=document.getElementById('cp-top-tools');
