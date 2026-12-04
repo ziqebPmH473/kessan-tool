@@ -1928,7 +1928,7 @@ body:not(.kt-yt) #yt-root>.sa-subtabs{position:static;}
             <!-- サムネ（縦 1080×1920・2段）。文は欄から自動で入る（直した文は残す）。✨ で AI が3案 → 選んで反映。すみぽん 2026-12-04 -->
             <div class="tool-section">
               <div class="section-heading">サムネ（縦）</div>
-              <div style="font-size:11px;color:var(--text-sub);">ラベル・日付なし。「：」の前が上段（黒）、後ろが下段（白）。改行で行を分けます。色は *オレンジ* #水色# %黄色%</div>
+              <div style="font-size:11px;color:var(--text-sub);">ラベル・日付なし。下段の1行目（TOP5・ワースト5 など）は「表紙の表記」の欄から自動で入ります。「：」の前が上段（黒）、後ろが下段（白）。改行で行を分けます。色は *オレンジ* #水色# %黄色%</div>
               <textarea id="rk-th" rows="4" style="font-size:13px;resize:vertical;" oninput="gtInput('rk')"></textarea>
               <textarea id="rk-th-auto" style="display:none;"></textarea>
               <div class="input-row" style="margin-top:4px;gap:4px;flex-wrap:wrap;">
@@ -9490,7 +9490,7 @@ function buildVThumb2(text,P,catOver,bare,p2){
 // ランキング・企業比較のサムネ（縦 1080×1920・2段。決算の縦2段 buildVThumb2 と同じ作り。すみぽん 2026-12-04）
 //   欄：<px>-th（「上段：下段」。改行で行を分ける）・<px>-th-auto（前に自動で入れた文。これと同じなら、ほかの欄が変わると入れ直す）
 //   上段：下段＝6：4、日付なし、下の帯（タップで動画を再生）あり
-//   ランキング：ラベルなし。上段＝テーマ、下段＝表紙の表記（空なら TOP＋社数。ワースト5 などもある）＋表紙の題
+//   ランキング：ラベルなし。上段＝テーマ、下段＝表紙の表記（空なら TOP＋社数。ワースト5 などもある）＋表紙の題。表記の行は欄に入れず、描くときに足す
 //   企業比較：ラベル「数字で銘柄対決」。上段＝2社なら「A／VS／B」（社名は同じ大きさ）、3社以上なら呼び名（無ければ社名を並べる）。下段＝表紙の問い
 // ============================================================
 const GT_LABEL={rk:'',cp:'数字で銘柄対決'};
@@ -9503,14 +9503,17 @@ function gtCpTop(){
   return g||names.join('\n')||gtClean(cpThemeFlat());
 }
 function gtAutoText(px){
-  if(px==='rk'){const top=gtClean(rkV('rk-theme')),hook=gtClean(rkV('rk-hook'));if(!top&&!hook)return '';return top+'：'+[gtRkLabel(),hook].filter(Boolean).join('\n');}
+  if(px==='rk'){const top=gtClean(rkV('rk-theme')),hook=gtClean(rkV('rk-hook'));if(!top&&!hook)return '';return top+'：'+hook;}
   const top=gtCpTop(),bot=gtClean(rkV('cp-hook'));if(!top&&!bot)return '';return top+'：'+bot;
 }
 // 欄の文 → buildVThumb2 に渡す形
 function gtParts(px,text){
   const v=String(text==null?rkV(px+'-th'):text).trim()||gtAutoText(px);
   const k=v.search(/[：:]/);
-  return {label:GT_LABEL[px],top:(k<0?v:v.slice(0,k)).trim(),bot:(k<0?'':v.slice(k+1)).trim(),no_date:true,split:0.6,top_same:px==='cp'};
+  let bot=(k<0?'':v.slice(k+1)).trim();
+  if(px==='rk')bot=[gtRkLabel(),bot].filter(Boolean).join('\n');   // 下段の1行目（TOP5・ワースト5 など）は、いつも「表紙の表記」の欄から（欄の文には入れない。表記を変えても古い行が残らないように）
+  if(!v)return {label:GT_LABEL[px],top:'',bot:'',no_date:true};
+  return {label:GT_LABEL[px],top:(k<0?v:v.slice(0,k)).trim(),bot,no_date:true,split:0.6,top_same:px==='cp'};
 }
 const gtHtml=(px,text)=>buildVThumb2('',null,null,false,gtParts(px,text));
 // 空か、前に自動で入れた文のままなら入れ直す（直した文は残す）
@@ -9591,7 +9594,7 @@ let _gtCands={};
 // 案（{top,bot}）→ 欄の文「上段：下段」
 function gtCandText(px,c){
   const nl=t=>gtClean(String(t||'').replace(/\\n|／/g,'\n')).split('\n').map(x=>x.trim()).filter(Boolean).join('\n');
-  if(px==='rk')return (nl(c.top)||gtClean(rkV('rk-theme')))+'：'+[gtRkLabel(),nl(c.bot)].filter(Boolean).join('\n');
+  if(px==='rk')return (nl(c.top)||gtClean(rkV('rk-theme')))+'：'+nl(c.bot);
   const top=gtCpNames().length===2?gtCpTop():(nl(c.top)||gtCpTop());
   return top+'：'+nl(c.bot);
 }
