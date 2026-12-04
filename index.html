@@ -9609,7 +9609,7 @@ async function gtAi(px,btn){
   if(!gtAutoText(px)){gtStatus(px,px==='rk'?'先にテーマを入れてください':'先に比べる会社を入れてください','error');return;}
   if(btn)btn.disabled=true;gtStatus(px,'サムネの文を考えています…','');
   try{
-    const res=await aiFetch('/api/analyze',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({prompt:gtPrompt(px),models:saAutoModelChain('high'),json:true,temperature:0.8})});
+    const res=await aiFetch('/api/analyze',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({prompt:gtPrompt(px),models:saAutoModelChain('high',String(kgGet(px+'-th-model')||'')),json:true,temperature:0.8})});   // モデルは ⚙ 共通設定（空＝自動）
     const d=await res.json();if(!d.ok)throw new Error(d.error||'AI の呼び出しに失敗しました');
     const j=rkParseJson(d.text);
     const arr=(j&&Array.isArray(j.cands)?j.cands:Array.isArray(j)?j:[]).filter(c=>c&&(c.top||c.bot)).slice(0,3);
@@ -17208,6 +17208,8 @@ const KG_ITEMS=[
   {g:'digest',key:'dg-fixed',label:'概要欄：目次の下の固定文（AI の利用・注意事項）',ids:[],area:1,def:DG_FIXED_DEF,tip:'決算まとめの概要欄で、目次の下・タグの上に入れる文。空にすると初期値に戻ります'},
   {g:'digest',key:'dg-outro',label:'最後の文（読み上げ）',ids:[],area:1,def:DG_OUTRO_DEF,tip:'決算まとめの最後の読み上げ文の初期値。まとめの PJ でも直せます（直していない PJ は、ここを変えると追従します）'},
   {g:'model-digest',key:'dg-model',label:'サムネの一文',ids:[],optsFrom:'ev-viz-model',def:'',tip:'決算まとめのサムネの中段の一文（✨ API で作る）に使う AI のモデル（初期値ではなく、いつもこの値）。「自動」は Gemini を上位から順に'},
+  {g:'model-rk',key:'rk-th-model',label:'サムネの文言（3案）',ids:[],optsFrom:'ev-viz-model',def:'',tip:'ランキングのサムネの文言（✨ 文言を3案作る）に使う AI のモデル（初期値ではなく、いつもこの値）。「自動」は Gemini を上位から順に'},
+  {g:'model-cp',key:'cp-th-model',label:'サムネの文言（3案）',ids:[],optsFrom:'ev-viz-model',def:'',tip:'企業比較のサムネの文言（✨ 文言を3案作る）に使う AI のモデル（初期値ではなく、いつもこの値）。「自動」は Gemini を上位から順に'},
   ...KG_SNS.map(([k,n])=>({g:'snsstock',key:'yt-f-'+k+'@stock',label:n,ids:['yt-f-'+k],ctx:'stock',area:1,def:YT_SNS_FIXED[k]})),
   ...KG_SNS.map(([k,n])=>({g:'snsgen',key:'yt-f-'+k+'@gen',label:n,ids:['yt-f-'+k],ctx:'gen',area:1,def:YT_SNS_FIXED_GEN[k]})),
   ...[['rect','四角枠',YN_COL.green],['underline','下線',YN_COL.red],['highlight','ハイライト',YN_COL.yellow]].map(([t,n,c])=>({g:'mark',key:'mark-'+t,label:n,ids:[],def:c,
@@ -21561,6 +21563,10 @@ async function dgCopy(id,btn){
       <div class="kg-note" style="margin-top:4px;">縦動画の文章モデルは決算分析と共通（上の「決算分析」にあります）。</div>
       <h4>決算まとめ</h4>
       <div id="kg-g-model-digest"></div>
+      <h4>ランキング</h4>
+      <div id="kg-g-model-rk"></div>
+      <h4>企業比較</h4>
+      <div id="kg-g-model-cp"></div>
       <h4>YT動画（横動画）</h4>
       <div class="kg-note" title="回数の上限・混雑・時間切れのときは、同じモデルでやり直さずに、選んだモデルから一覧の順に下のモデルへ自動で切り替えます（Lite には切り替えません。読み取りの位置が大きくずれて使えなかったため）。すべてだめで止まったら、ここで別のモデルを選んでもう一度押してください。">横動画はPJごとではなく、いつもここのモデルを使います。上限・混雑のときは下のモデルへ自動で切り替え（Lite除く）。止まったら、別のモデルを選んでもう一度。</div>
       <div id="kg-g-ytmodel"></div>
