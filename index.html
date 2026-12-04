@@ -9481,7 +9481,7 @@ function buildVThumb2(text,P,catOver,bare,p2){
   //   p.head＝上のバーに日付のかわりに出す文（ランキング・企業比較はチャンネル名。すみぽん 2026-12-04）
   const headTxt=p.head||(p.no_date?'':dateStr);
   const head=bare||!headTxt?`<div style="height:${HEAD}px;background:#000;"></div>`
-    :`<div style="background:#000;height:${HEAD}px;display:flex;align-items:center;justify-content:flex-end;padding:0 ${PX}px;font-family:${THUMB_FF};overflow:hidden;"><div style="font-size:46px;font-weight:700;color:${p.head?'#f59e0b':'#fff'};line-height:1;">${esc(headTxt)}</div></div>`;   // 日付は白、チャンネル名はオレンジ（下の帯と同じ色。すみぽん 2026-12-04）
+    :`<div style="background:#000;height:${HEAD}px;display:flex;align-items:center;justify-content:flex-end;padding:0 ${PX}px;font-family:${THUMB_FF};overflow:hidden;"><div style="font-size:46px;font-weight:700;color:#fff;line-height:1;">${esc(headTxt)}</div></div>`;   // 日付もチャンネル名も白（オレンジも試したが白に。すみぽん 2026-12-04）
   const label=bare||!cat?'':`<div style="position:absolute;left:${PX}px;top:${LABEL_Y}px;z-index:3;display:inline-block;background:transparent;color:#fff;border:5px solid #fff;font-size:${LABEL_FS}px;font-weight:900;line-height:1;padding:18px 40px;border-radius:999px;font-family:${THUMB_FF};white-space:nowrap;">${esc(cat)}</div>`;
   const foot=bare?`<div style="height:${FOOT}px;background:#000;"></div>`
     :`<div style="background:#000;height:${FOOT}px;display:flex;align-items:center;justify-content:flex-end;padding:0 ${PX}px;font-family:${THUMB_FF};overflow:hidden;"><div style="font-size:52px;font-weight:700;color:#f59e0b;line-height:1;">タップで動画を再生 ▶</div></div>`;
@@ -17208,8 +17208,8 @@ const KG_ITEMS=[
   {g:'digest',key:'dg-fixed',label:'概要欄：目次の下の固定文（AI の利用・注意事項）',ids:[],area:1,def:DG_FIXED_DEF,tip:'決算まとめの概要欄で、目次の下・タグの上に入れる文。空にすると初期値に戻ります'},
   {g:'digest',key:'dg-outro',label:'最後の文（読み上げ）',ids:[],area:1,def:DG_OUTRO_DEF,tip:'決算まとめの最後の読み上げ文の初期値。まとめの PJ でも直せます（直していない PJ は、ここを変えると追従します）'},
   {g:'model-digest',key:'dg-model',label:'サムネの一文',ids:[],optsFrom:'ev-viz-model',def:'',tip:'決算まとめのサムネの中段の一文（✨ API で作る）に使う AI のモデル（初期値ではなく、いつもこの値）。「自動」は Gemini を上位から順に'},
-  {g:'model-rk',key:'rk-th-model',label:'サムネの文言（3案）',ids:[],optsFrom:'ev-viz-model',def:'',tip:'ランキングのサムネの文言（✨ 文言を3案作る）に使う AI のモデル（初期値ではなく、いつもこの値）。「自動」は Gemini を上位から順に'},
-  {g:'model-cp',key:'cp-th-model',label:'サムネの文言（3案）',ids:[],optsFrom:'ev-viz-model',def:'',tip:'企業比較のサムネの文言（✨ 文言を3案作る）に使う AI のモデル（初期値ではなく、いつもこの値）。「自動」は Gemini を上位から順に'},
+  {g:'model-rk',key:'rk-th-model',label:'サムネの文言（3案）',ids:[],optsFrom:'ev-viz-model',def:'gemini-3.5-flash-lite',tip:'ランキングのサムネの文言（✨ 文言を3案作る）に使う AI のモデル（初期値ではなく、いつもこの値）。「自動」は Gemini を上位から順に'},
+  {g:'model-cp',key:'cp-th-model',label:'サムネの文言（3案）',ids:[],optsFrom:'ev-viz-model',def:'gemini-3.5-flash-lite',tip:'企業比較のサムネの文言（✨ 文言を3案作る）に使う AI のモデル（初期値ではなく、いつもこの値）。「自動」は Gemini を上位から順に'},
   ...KG_SNS.map(([k,n])=>({g:'snsstock',key:'yt-f-'+k+'@stock',label:n,ids:['yt-f-'+k],ctx:'stock',area:1,def:YT_SNS_FIXED[k]})),
   ...KG_SNS.map(([k,n])=>({g:'snsgen',key:'yt-f-'+k+'@gen',label:n,ids:['yt-f-'+k],ctx:'gen',area:1,def:YT_SNS_FIXED_GEN[k]})),
   ...[['rect','四角枠',YN_COL.green],['underline','下線',YN_COL.red],['highlight','ハイライト',YN_COL.yellow]].map(([t,n,c])=>({g:'mark',key:'mark-'+t,label:n,ids:[],def:c,
