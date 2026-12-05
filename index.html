@@ -7098,16 +7098,20 @@ function updateThumbText(){
   const ta=document.getElementById('th-input');
   if(!ta)return;
   const parts=ta.value.split('：');
+  let up=null;
   if(bd&&bp!=null&&cd&&cp!=null&&bp!==0){
     const days=Math.max(1,Math.round((cd-bd)/86400000));
     const pct=Math.round(Math.abs(cp-bp)/bp*100);
     const word=cp>=bp?'上昇':'下落';
     parts[0]=`${fmtDuration(days)}で*${toZenkaku(pct)}％${word}*`;
+    up=cp>=bp;
   }
   const name=getName();
   if(name)parts[1]=name;
-  const rest=parts.slice(2).join('：').trim();
-  ta.value=[parts[0]||'',parts[1]||'',rest||kgGet('th3')].join('：');
+  let rest=parts.slice(2).join('：').trim()||kgGet('th3');
+  // 3段目：上昇なら「天井と〜反転サイン」、下落なら「底値と〜」（2026-12-06 すみぽん「上昇の場合も底値と～反転サインになっている。天井と～にして」）
+  if(up===true)rest=rest.replace(/底値/g,'天井');else if(up===false)rest=rest.replace(/天井/g,'底値');
+  ta.value=[parts[0]||'',parts[1]||'',rest].join('：');
   debouncedThumb();
 }
 // 取得済みチャートデータ（日足・降順）から直近365日の高値〜安値レンジを算出
