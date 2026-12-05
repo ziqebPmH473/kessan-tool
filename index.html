@@ -6590,6 +6590,7 @@ async function pasteArtUrl(){
     const t=(await navigator.clipboard.readText()||'').trim();
     if(!t){alert('クリップボードが空です');return;}
     document.getElementById('art-url').value=t;
+    if(typeof ytNoteInfo==='function')ytNoteInfo();   // 縦の動画の欄・縦（自動）の QR にも
     if(typeof saveState==='function')saveState();
     if(typeof ndupSoon==='function')ndupSoon();   // 貼った記事がこの PJ 自身の記事なら、同じ銘柄の警告から外れる
   }catch(e){alert('クリップボードへのアクセスが拒否されました。手動で貼り付けてください。');}
@@ -11070,6 +11071,7 @@ IFRS：イファース
 ・１文の直後に2秒程度の無音の間を置いてから終了する（無音の指示自体は読み上げない）`;
 // いま使われる note の URL を設定タブに出す
 function ytNoteInfo(){
+  try{pvNoteRefresh();}catch(e){}
   {const a=ytEl('a-noteurl'),n=ytEl('note-url');if(a&&n&&a!==document.activeElement)a.value=n.value;}   // 記事タブの欄にも入れる
   {const v=vdEl('vd','note-url'),n=ytEl('note-url');if(v&&n&&!ytGen()&&v!==document.activeElement)v.value=n.value;}   // 株価分析の縦動画の欄にも入れる
   const el=ytEl('note-info');if(!el)return;
@@ -16048,7 +16050,7 @@ function ktDocTitle(){
   }catch(e){}
   try{if(typeof ndupSoon==='function')ndupSoon();}catch(e){}   // 株価分析：note に同じ銘柄の記事が無いかも、同じきっかけ（PJ を開く・コードや社名を入れる）で調べる
 }
-document.addEventListener('input',e=>{try{const t=TAB_IO[window._ktKind],id=e.target&&e.target.id;if(t&&id&&(id===t.codeId||id===t.nameId))ktDocTitle();else if(id==='art-url'&&typeof ndupSoon==='function')ndupSoon();}catch(_){}},true);
+document.addEventListener('input',e=>{try{const t=TAB_IO[window._ktKind],id=e.target&&e.target.id;if(t&&id&&(id===t.codeId||id===t.nameId))ktDocTitle();else if(id==='art-url'){if(typeof ndupSoon==='function')ndupSoon();if(typeof ytNoteInfo==='function')ytNoteInfo();}}catch(_){}},true);
 async function ktPjRefresh(){try{await KTStore.refreshRows();}catch(e){}ktPjFill();}
 // ---- 記事タブ：noteに公開した日と、その週の何本目か（メンバーシップの「週1本／週2本」に合わせて公開範囲を変えるため）----
 // 公開日は hidden の art-pub（PJのjson）と、一覧の meta.published（KTStore.setPublished）の両方に持つ。数えるときは一覧の meta を使う（全種類のPJが対象）
@@ -17866,7 +17868,7 @@ async function pvData(){
   return{code,name,desc:ctx.desc||'',price:fmtPrice(ctx.price||s1['株価']||'',code),change_pct:ch.pct,basis:basis||'',lead:s1['一言']||'',is_down:isDown,
     chart_label:lines.length?`${chartGranularityLabel(lines)}チャート（${chartPeriodLabel(lines)}）`:'',candles,
     reasons:block(v.V2,isDown?'なぜ下落している？':'なぜ上昇している？'),strengths:block(v.V3,'この会社の強み'),risks:block(v.V4,'一方で注意点も'),
-    summary:{title:'現時点の整理',rows,question:s5['問い']||(isDown?'では、現在株価は本当に安いのか？':'では、この上昇はどこまで続くのか？'),note_title:'noteではここから分析',note_items:VD_NOTE_ITEMS[isDown?'down':'up'],cta:'続きはnoteで',cta_sub:'プロフィール／QRコードから',qr:await pvQr(vdNoteUrl()),disclaimer:VIDEO_DISCLAIMER}};
+    summary:{title:'現時点の整理',rows,question:s5['問い']||(isDown?'では、現在株価は本当に安いのか？':'では、この上昇はどこまで続くのか？'),note_title:'noteではここから分析',note_items:VD_NOTE_ITEMS[isDown?'down':'up'],cta:'続きはnoteで',cta_sub:'プロフィール／QRコードから',qr:await pvQr(_pvQrUrl=vdNoteUrl()),disclaimer:VIDEO_DISCLAIMER}};
 }
 // 台本は 縦（SNS）から入れる。変わった場面だけ入れ替え、文の時刻も作り直す（同じ台本の音声・手で直した時刻はそのまま）
 function pvMergeScript(KV){
@@ -17901,6 +17903,13 @@ async function pvCover(){
   if(!thVParts().some(x=>x.trim()))return null;
   const b=await renderVideoToBlob({html:thumbVHtml(''),thumb:true});
   return await new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result));r.onerror=()=>rej(r.error);r.readAsDataURL(b);});
+}
+// note の URL を入れた・変えたとき：縦（自動）の動画を開いていれば、まとめの QR を入れ直す
+// （2026-12-06 すみぽん「記事・SNS に登録した note の URL が QR コードになっていない。登録したら動画（縦自動）に差し込まれるようにして」）
+let _pvQrUrl=null,_pvQrTimer=null;
+function pvNoteRefresh(){
+  clearTimeout(_pvQrTimer);
+  _pvQrTimer=setTimeout(()=>{try{if(_pvHandle&&vdNoteUrl()!==_pvQrUrl)pvOpen(true);}catch(e){console.warn('[pv] qr',e);}},700);
 }
 function pvClose(){if(_pvHandle){try{_pvHandle.unmount();}catch(e){}_pvHandle=null;}}
 // force＝文を読み直す。開くたびにも読み直すが、組み立て済みで force でなければプレビューはそのまま
