@@ -9652,8 +9652,11 @@ function thVDerive(text){
   if(typeof _ytModeOn!=='undefined'&&_ytModeOn)return P;
   const k=P[0].indexOf('で'),per=k>=0?P[0].slice(0,k+1):'',chg=k>=0?P[0].slice(k+1):P[0];
   const V={'上段':P[0],'中段':P[1],'下段':P[2],'期間':per,'変動':chg};
-  return ['thv1','thv2','thv3'].map((key,i)=>{let t='';try{t=String(kgGet(key)||'');}catch(e){}if(!t.trim())return P[i];
-    return t.replace(/\{(上段|中段|下段|期間|変動)\}/g,(m,w)=>V[w]).split(/[｜|]/).map(x=>x.trim()).filter(Boolean).join('\n');});
+  // 上昇なら「天井」、下落なら「底値」にそろえる。型に「底値」と書いた文があっても、横の上段の向きに合わせる（2026-12-06 すみぽん「上昇の縦サムネが直っていない」）
+  const up=/上昇/.test(P[0])?true:/下落/.test(P[0])?false:null;
+  const dir=s=>up===true?s.replace(/底値/g,'天井'):up===false?s.replace(/天井/g,'底値'):s;
+  return ['thv1','thv2','thv3'].map((key,i)=>{let t='';try{t=String(kgGet(key)||'');}catch(e){}if(!t.trim())return dir(P[i]);
+    return dir(t.replace(/\{(上段|中段|下段|期間|変動)\}/g,(m,w)=>V[w]).split(/[｜|]/).map(x=>x.trim()).filter(Boolean).join('\n'));});
 }
 // 上の文から3つの欄を入れる。全部空のときと、前に自動で入れた文のままの欄だけ（直した文は残す）。force＝全部入れ直す
 function thVFill(force){
