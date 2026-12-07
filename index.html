@@ -799,7 +799,7 @@ body:not(.kt-yt) #yt-root>.sa-subtabs{position:static;}
 .s2-mb-sub{font-size:15px;color:#64748b;line-height:1.5;}
 /* 下段: 3シナリオを縦に並べる */
 .s2-scen-rows{display:flex;flex-direction:column;gap:9px;flex:1;}
-.s2-scen-row{display:grid;grid-template-columns:180px 230px 140px 1fr;gap:20px;align-items:center;background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:14px 20px;border-left:5px solid #94a3b8;flex:1;}
+.s2-scen-row{display:grid;grid-template-columns:180px 210px 175px 1fr;gap:20px;align-items:center;background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:14px 20px;border-left:5px solid #94a3b8;flex:1;}
 .s2-scen-row.bear{border-left-color:#dc2626;background:#fef2f2;border-color:#fecaca;}
 .s2-scen-row.base{border-left-color:#64748b;background:#f8fafc;border-color:#e2e8f0;}
 .s2-scen-row.bull{border-left-color:#2563eb;background:#eff6ff;border-color:#bfdbfe;}
@@ -808,7 +808,7 @@ body:not(.kt-yt) #yt-root>.sa-subtabs{position:static;}
 .s2-scen-row.base .s2-sr-name{color:#64748b;}
 .s2-scen-row.bull .s2-sr-name{color:#2563eb;}
 .s2-sr-range{font-size:22px;font-weight:900;color:#0f172a;line-height:1.15;white-space:nowrap;}
-.s2-sr-pct{font-size:18px;font-weight:700;color:#475569;}
+.s2-sr-pct{font-size:18px;font-weight:700;color:#475569;white-space:nowrap;}   /* 変化率は折り返さない。列は株価レンジの余白から広げた（-12.5%〜+3.4% が2行になっていた） */
 .s2-sr-cond{font-size:16px;color:#475569;line-height:1.65;}
 
 /* ===== SLIDE 3: 12か月後シナリオ ===== */
@@ -850,7 +850,7 @@ body:not(.kt-yt) #yt-root>.sa-subtabs{position:static;}
 .s3-table tr.base-row .s3-sc{color:#64748b;}
 .s3-table tr.bull-row .s3-sc{color:#2563eb;}
 .s3-pc{font-size:40px;font-weight:900;color:#0f172a;}
-.s3-pct{color:#475569;font-weight:600;font-size:30px;}
+.s3-pct{color:#475569;font-weight:600;font-size:30px;white-space:nowrap;}
 .s3-cd{color:#64748b;font-size:16px;line-height:1.6;}
 
 /* ===== SLIDE 4: 転換点のモノサシ ===== */
