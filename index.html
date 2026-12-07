@@ -6508,7 +6508,8 @@ function parseArticleOutput(text){
     {key:'thumbnail', re:/【\s*サムネ[^】]*】/},
     {key:'hashtags',  re:/【\s*ハッシュタグ\s*】/},
     {key:'xpost',     re:/【\s*X[^】]*告知文\s*】/},
-    {key:'sectool',   re:/【\s*証券管理ツール[^】]*】/}
+    {key:'sectool',   re:/【\s*証券管理ツール[^】]*】/},
+    {key:'prob',      re:/【\s*シナリオ確率\s*】/}
   ];
   const found=defs.map(d=>{const m=text.match(d.re);return m?{key:d.key,idx:m.index,end:m.index+m[0].length}:null;}).filter(Boolean);
   found.sort((a,b)=>a.idx-b.idx);
@@ -6521,10 +6522,11 @@ function parseArticleOutput(text){
   // フォールバック1：flash-lite系は「【見出し】＋コードブロック」の指示を守らず、
   // 見出しを省略してコードブロックだけを順に出すことがある。ブロック数が定義と
   // 一致する場合は出現順で割り当てる（見出しから取れた分は上書きしない）。
-  const order=['title','body','thumbnail','hashtags','xpost','sectool'];
+  // 【シナリオ確率】（7つ目）は後から足したので、ブロックが6つ（前の出力）でも7つでも割り当てる
+  const order=['title','body','thumbnail','hashtags','xpost','sectool','prob'];
   if(order.some(k=>!out[k])){
     const fences=[...text.matchAll(/```[^\n]*\n([\s\S]*?)```/g)].map(m=>m[1].trim());
-    if(fences.length===order.length)order.forEach((k,i)=>{if(!out[k])out[k]=fences[i];});
+    if(fences.length===order.length||fences.length===order.length-1)fences.forEach((f,i)=>{if(!out[order[i]])out[order[i]]=f;});
   }
   // 見出しがコードブロックの「中」に書かれることもあるため、先頭の【…】行は除去
   order.forEach(k=>{out[k]=(out[k]||'').replace(/^【[^】\n]{1,20}】\s*\n/,'').trim();});
@@ -6533,7 +6535,12 @@ function parseArticleOutput(text){
     const m=text.match(/^[ \t]*P0\s*[:：][^\n]*\n(?:[ \t]*(?:短期|中期)(?:弱気|ベース|強気)\s*[:：][^\n]*\n?){6}/m);
     if(m)out.sectool=m[0].trim();
   }
-  return{title:out.title,body:out.body,thumbnail:out.thumbnail,hashtags:out.hashtags,xpost:out.xpost,sectool:out.sectool};
+  // シナリオ確率も、出力のどこにあっても「短期弱気確率:〜」などの行を直接拾う
+  if(!/確率\s*[:：]/.test(out.prob)){
+    const ls=text.match(/^[ \t]*(?:短期|中期)(?:弱気|ベース|強気)確率\s*[:：][^\n]*$/gm);
+    out.prob=ls?ls.map(l=>l.trim()).join('\n'):'';
+  }
+  return{title:out.title,body:out.body,thumbnail:out.thumbnail,hashtags:out.hashtags,xpost:out.xpost,sectool:out.sectool,prob:out.prob};
 }
 
 // 証券管理ツール貼付け用のMarkdown表を組み立てる。
@@ -6558,6 +6565,20 @@ function buildSecToolTable(raw){
   return '| 証券コード | 分析日 | 分析時株価 | 短期弱気 | 短期ベース | 短期強気 | 中期弱気 | 中期ベース | 中期強気 |\n'
     +'| --- | --- | --- | --- | --- | --- | --- | --- | --- |\n'
     +'| '+code+' | '+ymd+' | '+p0+' | '+range('短期弱気')+' | '+range('短期ベース')+' | '+range('短期強気')+' | '+range('中期弱気')+' | '+range('中期ベース')+' | '+range('中期強気')+' |';
+}
+
+// ブログ用 ZIP の【分析データ】（会員向けの分析結果の一覧に入る）。証券管理ツール用の7行と表は変えず、
+// 生成全文（art-raw）から7行とシナリオ確率を拾い直して組み立てる。分析日は art-sec の表の日付（無ければ今日）
+function buildBlogAnalysisData(raw,code,secTable){
+  const p=parseArticleOutput(String(raw||''));
+  // 「キー: 値」にそろえる（docs/article-zip.md の例と同じ形。値は Gemini の出したまま）
+  const pick=(t,re)=>String(t||'').split('\n').map(l=>l.trim()).filter(l=>re.test(l)).map(l=>l.replace(/\s*[:：]\s*/,': '));
+  const sec=pick(p.sectool,/^(P0|短期弱気|短期ベース|短期強気|中期弱気|中期ベース|中期強気)\s*[:：]/);
+  if(!sec.length)return'';
+  const prob=pick(p.prob,/^(短期|中期)(弱気|ベース|強気)確率\s*[:：]/);
+  const dm=String(secTable||'').match(/(\d{4}-\d{2}-\d{2})/);
+  const d=new Date(),today=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+  return['証券コード: '+(code||''),'分析日: '+(dm?dm[1]:today),...sec,...prob].join('\n');
 }
 
 // ---- 記事URLの差し替え（AI不要）----
@@ -6955,7 +6976,7 @@ function saArticleInputs(){
   return{prompt:(document.getElementById('gem-article-prompt').textContent||'').trim(),resources:[...(mv?[{label:'株価の値動き（確定値）',text:mv.join('\n')}]:[]),{label:'株価分析レポート',text:report}]};
 }
 // 手動用は、各ブロックを ``` で囲ませない（ChatGPTの画面は長いコードブロックの表示が遅い。ツールは【見出し】だけで分けるので囲みは要らない）
-const SA_MANUAL_NOFENCE='\n\n【手動用の補足（上の指示より優先）】\n6つのブロックは、コードブロック（```）で囲まない。「【タイトル】」「【本　文】」「【サムネ構成案】」「【ハッシュタグ】」「【X（旧Twitter）告知文】」「【証券管理ツール用データ】」の見出しを行頭に置き、その次の行から中身をそのまま書く。ブロックの前後に説明や感想は書かない。';
+const SA_MANUAL_NOFENCE='\n\n【手動用の補足（上の指示より優先）】\n7つのブロックは、コードブロック（```）で囲まない。「【タイトル】」「【本　文】」「【サムネ構成案】」「【ハッシュタグ】」「【X（旧Twitter）告知文】」「【証券管理ツール用データ】」「【シナリオ確率】」の見出しを行頭に置き、その次の行から中身をそのまま書く。ブロックの前後に説明や感想は書かない。';
 function saCopyArticlePrompt(btn){
   const a=saArticleInputs();if(!a)return;
   copyText(saManualPrompt(a.prompt+SA_MANUAL_NOFENCE,a.resources),btn);
@@ -11907,7 +11928,7 @@ async function saBlogZip(btn){
     const body=sl.body,code=getTicker()||'';
     sl.files.forEach(f=>zip.file(f.name,f.blob));
     const hasPaid=/<!-- ここから有料 -->/.test(body);
-    const blocks=[['【タイトル】',title],['【カテゴリ】','株価分析'],['【銘柄コード】',code],['【本　文】',body],['【ハッシュタグ】',tags],['【note】',v('art-url')]]
+    const blocks=[['【タイトル】',title],['【カテゴリ】','株価分析'],['【銘柄コード】',code],['【本　文】',body],['【ハッシュタグ】',tags],['【note】',v('art-url')],['【分析データ】',buildBlogAnalysisData(v('art-raw'),code,v('art-sec'))]]
       .filter(([,x])=>x).map(([h,x])=>h+'\n'+x).join('\n\n')+'\n';
     zip.file('記事.txt',blocks);
     st('ZIP にまとめています…');
@@ -21345,7 +21366,7 @@ async function dgCopy(id,btn){
 <script type="text/plain" id="gem-article-prompt">あなたは「客観的な株価分析を、平易な言葉で分かりやすく伝える解説者」です。
 ユーザーから提供される【株価分析レポート（上昇または下落）】を根拠資料とし、数値・シナリオ・条件などの分析情報を一切削らず（ただし読者に売買行動を促す表現は、後述の【売買行動・読者行動表現の変換ルール】に従い、同じ情報量を保った状態説明へ変換する）、かつ「冗長にならない簡潔な表現」で、以下の6つのブロックに出力してください。
 
-【出力形式（重要：必ず6つのブロックに分ける）】
+【出力形式（重要：必ず7つのブロックに分ける）】
 1. 【タイトル】：記事の魅力を凝縮し、クリックしたくなるタイトル案をテキスト用コードブロックで囲む。
    - 構造：「【銘柄名（証券コード）】〇ヶ月で〇％下落！＋その銘柄固有の材料・疑問（1文）＋底値と反転サインを分析」の順で1行にする。冒頭は必ず「【銘柄名（証券コード）】〇ヶ月で〇％下落！」、末尾は必ず「底値と反転サインを分析」で終えること。レポートが上昇のときは、冒頭を「【銘柄名（証券コード）】〇ヶ月で〇％上昇！」、末尾を「天井と反転サインを分析」にする。「〇ヶ月で〇％」は、資料の【株価の値動き（確定値）】の数字を使う。汎用的な定型文（例：「〜の状況下で、〜を知る」など）への当てはめは禁止。
    - 銘柄の固有性（絶対条件）：他の銘柄にも使い回せるような表現（「大暴落」「本当の底値」のみで構成するなど）は避け、必ず「その企業特有の事業内容、主力製品、具体的な悪材料/好材料、または強み」を示す具体的なキーワードを1つ以上タイトルに組み込むこと。
@@ -21378,6 +21399,16 @@ async function dgCopy(id,btn){
      中期強気:（下限～上限）
    - 「短期」＝レポートの「上値余地/下値余地（3〜9か月の中間高値/安値レンジ）」の弱気・ベース・強気の株価レンジ。「中期」＝レポートの「12か月後シナリオ」の弱気・ベース・強気の株価レンジ。両者を混同しないこと。
    - レンジは「1000～1500」の形式（半角数字、区切りは「～」、カンマ・単位・%・変化率は付けない）。レポートに片側しかない場合も「数値～数値」に整えること。
+
+7. 【シナリオ確率】：レポートのシナリオ確率を機械的に抽出し、テキスト用コードブロックで以下の6行のみを出力する（解説・注記・追加行は一切禁止。6.のブロックには入れない）。
+   - 出力形式（各行「キー:値」。キー名は変更禁止）：
+     短期弱気確率:（数値のみ。%は付けない）
+     短期ベース確率:
+     短期強気確率:
+     中期弱気確率:
+     中期ベース確率:
+     中期強気確率:
+   - 「短期」「中期」の意味は6.と同じ（短期＝3〜9か月の中間高値/安値レンジ、中期＝12か月後シナリオ）。
 
 【ペルソナと執筆ルール】
 1. フックの原則：タイトル・サムネ・X告知文では、難解な財務・専門用語をそのまま使わず、平易で感情に訴えかける言葉に変換してフックとすること。ただし「今が買い時」「〇円で買い」「絶好の仕込み場」「売り時到来」のように売買行動を促す表現は、タイトル・サムネ・X告知文でも使わない。「どこまで下がる？」「業績好調でも株価〇％下落」「反転の条件は？」のような分析内容への問いかけは使ってよい。
@@ -21455,7 +21486,7 @@ async function dgCopy(id,btn){
 （※AIへの指示：動画指定がある場合のみ、その後に末尾の動画誘導テキストを出力）
 
 ---
-【システム用の出力指示（最優先・厳守）】各ブロックは必ず見出し「【タイトル】」「【本　文】」「【サムネ構成案】」「【ハッシュタグ】」「【X（旧Twitter）告知文】」「【証券管理ツール用データ】」を行頭に付けて出力し、その直後に内容を ``` で囲んだコードブロックで記載すること。見出しは絶対に省略せず、必ずコードブロックの「外」（``` の前の行）に置くこと。コードブロックだけを並べる出力は禁止。出力前に、タイトル・本文・サムネ構成案・X告知文に、読者へ売買行動を促す表現（買うべき・待つべき・見送るべき・仕込む・利確・損切り等）、読者に確認・監視・想定を求める表現（〜を確認する必要があります・〜を注視する必要があります・〜せねばなりません等）、独自分析への「目標株価」「上値目標」が残っていないかを確認し、残っていれば【売買行動・読者行動表現の変換ルール】に従って直してから出力すること。</script>
+【システム用の出力指示（最優先・厳守）】各ブロックは必ず見出し「【タイトル】」「【本　文】」「【サムネ構成案】」「【ハッシュタグ】」「【X（旧Twitter）告知文】」「【証券管理ツール用データ】」「【シナリオ確率】」を行頭に付けて出力し、その直後に内容を ``` で囲んだコードブロックで記載すること。見出しは絶対に省略せず、必ずコードブロックの「外」（``` の前の行）に置くこと。コードブロックだけを並べる出力は禁止。出力前に、タイトル・本文・サムネ構成案・X告知文に、読者へ売買行動を促す表現（買うべき・待つべき・見送るべき・仕込む・利確・損切り等）、読者に確認・監視・想定を求める表現（〜を確認する必要があります・〜を注視する必要があります・〜せねばなりません等）、独自分析への「目標株価」「上値目標」が残っていないかを確認し、残っていれば【売買行動・読者行動表現の変換ルール】に従って直してから出力すること。</script>
 
 
 <!-- 決算カレンダー（上の「📅 決算カレンダー」で開く。PJには入らない） -->
