@@ -2028,8 +2028,8 @@ body:not(.kt-yt) #yt-root>.sa-subtabs{position:static;}
               </div>
               <button class="btn-sub" onclick="cpApplyResearch()" style="margin-top:4px;background:#0d9488;color:#fff;" title="貼付欄の答えの最後の JSON から、会社・コード・国・市場を入れ、続けて株価・為替・社名・note の記事を取ります">📋 欄に入れる（株価・為替・社名・note も取る）</button>
               <div id="cp-verdict" style="display:none;font-size:11px;font-weight:700;"></div>
-              <label style="font-size:11px;color:#555;font-weight:bold;margin-top:4px;">表紙（AI が作ります。直してもよい）</label>
-              <textarea id="cp-hook" rows="2" placeholder="表紙の問い（どういう視点で見るか）。「欄に入れる」で調査の答えから入ります。直してもよい" style="font-size:13px;resize:vertical;" oninput="cpChanged()" title="表紙の上に出す問い。改行で行を分けます。空のままなら調査か台本作成で AI が入れます"></textarea>
+              <div style="display:flex;align-items:center;gap:10px;margin-top:4px;"><label style="font-size:11px;color:#555;font-weight:bold;">表紙の問い（AI が作ります。直してもよい）</label><label style="font-size:11px;color:#555;display:flex;align-items:center;gap:3px;cursor:pointer;" title="チェックすると、動画の表紙の上に、この問いを文字で出します（読み上げはしません）。外すとサムネだけに使います"><input type="checkbox" id="cp-hook-on" onchange="cpChanged()">動画の表紙にも出す</label></div>
+              <textarea id="cp-hook" rows="2" placeholder="表紙の問い（どういう視点で見るか）。「欄に入れる」で調査の答えから入ります。直してもよい" style="font-size:13px;resize:vertical;" oninput="cpChanged()" title="縦サムネの下段に使う問い。「動画の表紙にも出す」にチェックすると、動画の表紙の上にも出します。改行で行を分けます。空のままなら調査か台本作成で AI が入れます"></textarea>
               <input type="text" id="cp-group" placeholder="3社以上の呼び名（例：電線御三家）。2社なら空（「A VS B」になります）" style="font-size:12px;" oninput="cpChanged()" title="3社以上のとき、表紙に大きく出す呼び名。社名は下に小さく出します。2社のときは空で「A VS B」">
             </div>
             <div class="tool-section">
@@ -19306,7 +19306,7 @@ function rkImgPrompt(slot){
 }
 // 🆚 企業比較：同じ事業の2〜4社を決算の数字で比べる縦ショート（部品は KessanViz.compare）。設計 docs/design/2026-11-30_企業比較動画.md
 // 指標ごとに数字の優劣（GOOD・DRAW）はつけるが、動画全体として「どの銘柄がいい」とは言わない。ラベルは AI がつけ、ツールは食い違いを警告するだけ。
-// 欄（PJ に保存）：cp-theme（会社名かテーマ）・cp-hook・cp-research・cp-c{1..4}-code/name/cty/mkt/note・cp-yt-title・cp-desc・cp-ig-caption・cp-tt-caption・cp-voice-*
+// 欄（PJ に保存）：cp-theme（会社名かテーマ）・cp-hook・cp-hook-on（動画の表紙にも問いを出す）・cp-research・cp-c{1..4}-code/name/cty/mkt/note・cp-yt-title・cp-desc・cp-ig-caption・cp-tt-caption・cp-voice-*
 // 裏の欄（JSON）：cp-prices {コード:{asof,days,currency}}・cp-fx {asof,rates:{USD:155.2}}・cp-kabu {コード:{per,pbr,marketCap}}（株探の値。計算できないときだけ使う）
 //                 cp-yahoo {コード:シンボル}・cp-about {コード:{about}}・cp-fin {companies:{id:{period_label,doc_kind,currency,note,per_share}},metrics:[…]}
 //                 cp-ai（台本作成の答え）・cp-settings（部品の設定）
@@ -19497,7 +19497,7 @@ function cpData(){
     if(ref.fromKabu.length)t+='。'+ref.fromKabu.join('・')+'の一部は株探の値';
     notes.push(t);
   }
-  return {theme:rkV('cp-theme').trim(),hook:rkV('cp-hook').trim()||null,group:rkV('cp-group').trim()||null,top_image:_cpImg.top||null,companies,metrics:ref.list.concat(metrics),
+  return {theme:rkV('cp-theme').trim(),hook:rkV('cp-hook').trim()||null,hook_on:!!(document.getElementById('cp-hook-on')||{}).checked,group:rkV('cp-group').trim()||null,top_image:_cpImg.top||null,companies,metrics:ref.list.concat(metrics),
     fx:cpJson('cp-fx',null),price_asof:asof,notes};
 }
 async function cpMount(){
