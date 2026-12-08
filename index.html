@@ -19511,9 +19511,12 @@ async function cpMount(){
   if(!KV.compare){cpStatus('描画の部品が古いままです。画面を読み込み直してください','error');return;}
   for(const c of data.companies){if(!c.note_url)continue;if(!_cpQr[c.note_url])_cpQr[c.note_url]=await dgQr(c.note_url);c.note_qr=_cpQr[c.note_url]||null;}
   let settings=KV.compare.ensureSettings(cpJson('cp-settings',null));
-  // 表紙と最後（note の案内）の台本は決まった文（AI に作らせない。すみぽん 2026-12-01）。前に作った PJ もここで置きかえる（音声はその場面だけ作り直し）
+  // 表紙と最後（note の案内）の台本は決まった文（AI に作らせない。すみぽん 2026-12-01）。
+  // 置きかえるのは、空のときと、ツールが入れたまま（fixed:true）のときだけ。「🎬 動画」で手で直した文は残す（直すと fixed が外れる。すみぽん 2026-12-09）
   if(KV.compare.fixedNarration){const fx=KV.compare.fixedNarration(data);let ch=false;const nar={...(settings.narration||{})};
-    for(const [id,t] of Object.entries(fx)){if(!nar[id]||nar[id].text!==t){nar[id]={text:t,seconds:null,cues:null};ch=true;}}
+    for(const [id,t] of Object.entries(fx)){const n=nar[id];
+      if(n&&n.text&&n.text===t){if(!n.fixed){nar[id]={...n,fixed:true};ch=true;}continue;}
+      if(!n||!String(n.text||'').trim()||n.fixed){nar[id]={text:t,seconds:null,cues:null,fixed:true};ch=true;}}
     if(ch){settings={...settings,narration:nar};cpSetJson('cp-settings',settings);}}
   settings={...settings,readings:ktDictParse(rkV('cp-dict'))};
   const noteUrl=dgNoteUrl();
