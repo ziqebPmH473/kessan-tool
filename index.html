@@ -19524,7 +19524,9 @@ async function cpMount(){
   const noteUrl=dgNoteUrl();
   if(!settings.note_qr||settings.note_qr_url!==noteUrl){settings={...settings,note_qr:await dgQr(noteUrl),note_qr_url:noteUrl};cpSetJson('cp-settings',settings);}
   const props={data,settings,controlsEl:document.getElementById('cp-controls'),exportEl:document.getElementById('cp-export'),tts:cpTts,ttsPerScene:cpEngine()!=='gemini',audioStore:cpAudioStore,transcribe:evVizTranscribe,importBgm:evVizImportBgm,
-    fileName:'企業比較_'+(cpThemeFlat()||'無題'),onChange:st=>{cpSetJson('cp-settings',st);cpTouch();}};
+    fileName:'企業比較_'+(cpThemeFlat()||'無題'),onChange:st=>{cpSetJson('cp-settings',st);cpTouch();},
+    // 書き出しと一緒に保存するサムネ：縦は「⬇ 縦のサムネ」と同じ画像（すみぽん 2026-12-09）。横はツールにサムネが無いので部品が表紙のコマを使う
+    thumbBlob:async o=>{if(o!=='portrait')return null;const p=gtParts('cp');if(!p.top&&!p.bot)return null;return await renderVideoToBlob({html:gtBuild(p),thumb:true});}};
   if(_cpHandle)_cpHandle.update(props);else if(host)_cpHandle=KV.compare.mount(host,props);
   ktBgmPick('cp-controls','bgm:cp',()=>{if(_cpHandle){try{_cpHandle.unmount();}catch(e){}_cpHandle=null;}return cpMount();});
 }
