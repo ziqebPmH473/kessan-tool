@@ -19516,7 +19516,9 @@ async function cpMount(){
   if(KV.compare.fixedNarration){const fx=KV.compare.fixedNarration(data);let ch=false;const nar={...(settings.narration||{})};
     for(const [id,t] of Object.entries(fx)){const n=nar[id];
       if(n&&n.text&&n.text===t){if(!n.fixed){nar[id]={...n,fixed:true};ch=true;}continue;}
-      if(!n||!String(n.text||'').trim()||n.fixed){nar[id]={text:t,seconds:null,cues:null,fixed:true};ch=true;}}
+      // 空白だけ違う文（前の決まった文「note で」など。2026-12-09 に「noteで」へ）も、ツールの文として入れかえる
+      const sameNoSp=n&&String(n.text||'').replace(/\s/g,'')===t.replace(/\s/g,'');
+      if(!n||!String(n.text||'').trim()||n.fixed||sameNoSp){nar[id]={text:t,seconds:null,cues:null,fixed:true};ch=true;}}
     if(ch){settings={...settings,narration:nar};cpSetJson('cp-settings',settings);}}
   settings={...settings,readings:ktDictParse(rkV('cp-dict'))};
   const noteUrl=dgNoteUrl();
