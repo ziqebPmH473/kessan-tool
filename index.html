@@ -6451,6 +6451,8 @@ function deJargonP0(s){
 // プロンプトでも指示しているが、モデルが守らなくても確実に直すためのコード側後処理。
 // note・ブログの記事：段落の中は「。」のあとで改行する（1行の改行＝同じ段落の中、空行＝段落の区切り。スマホで1文ずつ読めるように）。
 // 見出し・表・コード・引用・URLだけの行はそのまま。「」（）などの中の「。」では改行しない。箇条書きは、続きの行を項目の字下げにそろえる
+// 箇条書きの行は、改行する所と行の最後の「。」を消す（改行と字下げは残す。「」（）の中と、太字の途中で文が続く所の「。」は残す）。
+// 例「- 株価：126円。8月28日の359円から64.90％下落。」→「- 株価：126円」「  8月28日の359円から64.90％下落」（すみぽん 2026-12-11）
 function noteSentenceBreaks(s){
   if(!s)return s;
   let code=false;
@@ -6466,7 +6468,9 @@ function noteSentenceBreaks(s){
       else if('」』）)】〕'.includes(c))depth=Math.max(0,depth-1);
       else if(c==='。'&&depth===0){
         let j=i+1;
-        if(bold){if(line[j]!=='*'||line[j+1]!=='*')continue;out+='**';j+=2;bold=false;}   // 太字の途中では改行しない。「。**」の閉じは、この行に残す
+        if(bold&&(line[j]!=='*'||line[j+1]!=='*'))continue;   // 太字の途中では改行しない
+        if(li)out=out.slice(0,-1);                    // 箇条書きは「。」を付けない
+        if(bold){out+='**';j+=2;bold=false;}          // 「。**」の閉じは、この行に残す
         while(j<line.length&&/\s/.test(line[j]))j++;  // 後ろの空白は捨てる
         if(j<line.length)out+='\n'+ind;             // 後ろに文が続くときだけ改行
         i=j-1;
@@ -6938,8 +6942,11 @@ async function artComplianceCheck(btnEl,silent,opt){
       list.forEach(v=>{
         const raw=String((v&&v.field)||'').trim();
         const f=ART_CHECK_FIELDS.find(x=>x.key===raw.toLowerCase()||x.label===raw);
-        const org=String((v&&v.original)||''),fix=String((v&&v.fixed)||''),why=String((v&&v.reason)||'');
+        let org=String((v&&v.original)||''),fix=String((v&&v.fixed)||'');const why=String((v&&v.reason)||'');
         const el=f&&document.getElementById(f.id);
+        // 箇条書きは「。」を消してある（noteSentenceBreaks）。AIが「。」を付けて返したら外して探し、直した文にも付けない
+        if(el&&/。$/.test(org)&&!el.value.includes(org)&&el.value.includes(org.slice(0,-1))){org=org.slice(0,-1);fix=fix.replace(/。$/,'');}
+        else if(!/。$/.test(org))fix=fix.replace(/。$/,'');
         if(el&&org&&fix&&org!==fix&&el.value.includes(org)){
           const fx=f.key==='thumb'?fix:fixBoldBrackets(deJargonP0(fix));
           el.value=el.value.replace(org,()=>fx);
