@@ -6454,6 +6454,34 @@ function deJargonP0(s){
 // 見出し・表・コード・引用・URLだけの行はそのまま。「」（）などの中の「。」では改行しない。箇条書きは、続きの行を項目の字下げにそろえる
 // 箇条書きの行は、改行する所と行の最後の「。」を消す（改行と字下げは残す。「」（）の中と、太字の途中で文が続く所の「。」は残す）。
 // 例「- 株価：126円。8月28日の359円から64.90％下落。」→「- 株価：126円」「  8月28日の359円から64.90％下落」（すみぽん 2026-12-11）
+// note・ブログの記事：出典と外部リンクは載せない（すみぽん 2026-12-11）。自分の note・ブログ・YouTube・ナレスラは残す。
+// ChatGPT のレポートの最後に「主な確認資料：[会社開示](URL)…」が付き、記事のAIがそれを本文に写していた（メタプラネット 2026-12-11）。
+// リンクだけの行・「出典：」の行・その見出し（主な確認資料：など）は行ごと消し、文の中のリンクは文字だけ残す
+const NOTE_OWN_URL=/^https?:\/\/([a-z0-9-]+\.)*(note\.com|sumikko-money\.com|youtube\.com|youtu\.be|naresla\.com)(\/|$)/i;
+function noteStripLinks(s){
+  if(!s)return s;
+  const ext=u=>!NOTE_OWN_URL.test(u);
+  const LABEL=/^\s*(#{1,6}\s*)?[-*+]?\s*(\*\*)?(主な)?(確認|参考|参照|引用|根拠)?(資料|出典|ソース|リンク|文献|情報源)(一覧)?(\*\*)?\s*[：:]?\s*$/;
+  const SRC=/^\s*[-*+]?\s*[（(]?\s*(出典|ソース)\s*[：:]/;
+  const lines=String(s).split('\n'),out=[];let drop=false;
+  for(let i=0;i<lines.length;i++){
+    let l=lines[i],had=false;
+    l=l.replace(/\[([^\]\n]*)\]\((https?:\/\/[^)\s]+)\)/g,(m,t,u)=>ext(u)?(had=true,'\u0000'+t+'\u0001'):m);
+    l=l.replace(/https?:\/\/[^\s)）」』<>]+/g,u=>ext(u)?(had=true,''):u);
+    l=l.replace(/[（(]\s*(出典|ソース)\s*[：:][^）)\n]*[）)]/g,()=>{had=true;return'';});
+    const rest=l.replace(/\u0000[^\u0001]*\u0001/g,'').replace(/^\s*([-*+]|\d+[.)])\s*/,'').replace(/^[^：:\n]{0,20}[：:]/,'').replace(/[、,，・\/|｜。.\s*]/g,'');
+    if((had&&!rest)||SRC.test(l)){
+      while(out.length&&!out[out.length-1].trim())out.pop();               // 前の空行
+      if(out.length&&LABEL.test(out[out.length-1]))out.pop();              // 「主な確認資料：」などの見出し
+      drop=true;continue;
+    }
+    if(had&&LABEL.test(l.replace(/\u0000[^\u0001]*\u0001/g,'')))continue;
+    if(drop&&!l.trim()&&out.length&&!out[out.length-1].trim())continue;
+    drop=false;
+    out.push(l.replace(/\u0000([^\u0001]*)\u0001/g,'$1').replace(/[ \t]+$/,''));
+  }
+  return out.join('\n').replace(/\n{3,}/g,'\n\n');
+}
 function noteSentenceBreaks(s){
   if(!s)return s;
   let code=false;
@@ -7006,7 +7034,7 @@ async function saPasteArticle(){
 // 生成結果（parseArticleOutput の結果と全文）を各欄に入れる。取れなかった欄の名前を返す
 function saArtApply(p,raw){
   document.getElementById('art-title').value=fixBoldBrackets(deJargonP0(p.title));
-  document.getElementById('art-body').value=saNoteTicker(noteSentenceBreaks(fixBoldBrackets(deJargonP0(p.body))));   // 最初の ## の次に ^コード／$ティッカー（横動画の note と同じ）
+  document.getElementById('art-body').value=saNoteTicker(noteSentenceBreaks(noteStripLinks(fixBoldBrackets(deJargonP0(p.body)))));   // 最初の ## の次に ^コード／$ティッカー（横動画の note と同じ）
   document.getElementById('art-thumb').value=p.thumbnail;
   document.getElementById('art-tags').value=p.hashtags;
   document.getElementById('art-x').value=fixBoldBrackets(deJargonP0(p.xpost));
@@ -11829,7 +11857,7 @@ function ygArtApply(k,text){
   if(!p.title&&!p.body){ygArtStatus(k,'❌ 【タイトル】【本　文】が見つかりません。AIの出力をまるごと貼り付けてください','error');return false;}
   ytEl('a-'+k+'-raw').value=text;
   ytEl('a-'+k+'-title').value=fixBoldBrackets(p.title||'');
-  const body=noteSentenceBreaks(fixBoldBrackets(p.body||''));
+  const body=noteSentenceBreaks(noteStripLinks(fixBoldBrackets(p.body||'')));
   ytEl('a-'+k+'-body').value=k==='n'?ygNoteTicker(ygNoteDisclaimer(body)):body;   // ブログは、ページの作り（sumikko-money）で注意書きが出る
   ytEl('a-'+k+'-tags').value=p.hashtags||'';
   ygArtUrlApply(false,k);   // 動画のURLは導入のすぐあと（注意書きの上）に入る
@@ -20679,7 +20707,7 @@ function eaArtApply(k,text){
   if(!p.title&&!p.body){eaStatus(k,'❌ 【タイトル】【本　文】が見つかりません。AIの出力をまるごと貼り付けてください','error');return false;}
   eaEl('ea-'+k+'-raw').value=text;
   eaEl('ea-'+k+'-title').value=fixBoldBrackets(p.title||'');
-  let body=noteSentenceBreaks(fixBoldBrackets(p.body||''));
+  let body=noteSentenceBreaks(noteStripLinks(fixBoldBrackets(p.body||'')));
   if(!/^##\s/m.test(body)&&/^###\s/m.test(body))body=body.replace(/^###(\s)/gm,'##$1');   // 見出しが全部 ### のときは ## に上げる（ブログの目次に大見出しが出るように）
   if(k==='n')body=noteTickerLine(ygNoteDisclaimer(body),eaVal('p-code'),((document.querySelector('input[name=p-market]:checked')||{}).value)==='us');   // note は注意書きを最初の段落のあとに（YT動画の note と同じ）、最初の ## の次に ^コード／$ティッカー（株価分析の note と同じ）。ブログはページの作り（sumikko-money）で出る
   else{body=eaVideoApply(body,false);eaEl('ea-b-points').value=eaParsePoints(text);}   // 動画の行はいつも入れる（ZIP に動画は必ず入る）
