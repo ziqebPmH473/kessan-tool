@@ -5919,6 +5919,7 @@ function convertPeriod(){
   const up=cp>=bp;
   document.getElementById('inp-period').value=`${months}ヶ月で${pct}%`;
   document.querySelector(`input[name=dir][value=${up?'up':'down'}]`).checked=true;
+  updateThumbText();   // サムネの1段目も同じ数字で作り直す（期間だけ変わってサムネとずれていた。メタプラネット 2026-12-11）
 }
 const esc=s=>String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 // 4桁以上の整数部にカンマを挿入
