@@ -7039,8 +7039,9 @@ function saArtApply(p,raw){
   document.getElementById('art-tags').value=p.hashtags;
   document.getElementById('art-x').value=fixBoldBrackets(deJargonP0(p.xpost));
   document.getElementById('art-yt').value=document.getElementById('art-x').value;
-  // 記事URLは記事ごとに変わるため、前回のURLが新しい投稿文に混入しないよう空にする
-  document.getElementById('art-url').value='';
+  // 記事URLは消さない（1PJ＝1記事なので、作り直しても同じ記事。消すと入れ直しが要った。すみぽん 2026-12-12）。
+  // 入っていれば、新しいX／YouTubeの投稿文にもそのURLを入れる
+  if((document.getElementById('art-url').value||'').trim())applyArtUrl(true);
   document.getElementById('art-sec').value=buildSecToolTable(p.sectool);
   document.getElementById('art-raw').value=raw;
   // 値をJSで入れた場合は input イベントが飛ばず保存されないため、明示的に保存する
