@@ -17926,6 +17926,12 @@ async function pvQr(url){
   await new Promise(r=>setTimeout(r,60));
   const cv=box.querySelector('canvas');return cv?cv.toDataURL('image/png'):null;
 }
+// 株価の推移の矢印の起点：ツールの基準日・基準株価（2026-12-12 メタプラネットで、8月28日比なのに10月高値から引かれていた）
+function pvBase(){
+  const d=((document.getElementById('inp-base-date')||{}).value||'').trim();
+  const p=parseFloat(String((document.getElementById('inp-base-price')||{}).value||'').replace(/[,，円$\s　]/g,''));
+  return d&&isFinite(p)&&p>0?{d,price:p}:null;
+}
 async function pvData(){
   const text=vdVal('vd','slides');if(!text)return null;
   const v=parseVideoData(text),ctx=vdStockCtx(v),s1=v.V1||{},s5=v.V5||{},isDown=ctx.isDown;
@@ -17939,6 +17945,7 @@ async function pvData(){
   const rows=[{label:isDown?'下落幅':'上昇幅',value:ch5.pct?(from?from+' ':'')+ch5.pct:'',tone:isDown?'red':'green'},{label:isDown?'下落要因':'上昇要因',value:s5['要因']||''},{label:'強み',value:s5['強み']||''},{label:'弱み・注意点',value:s5['弱み']||''}].filter(r=>r.value);
   return{code,name,desc:ctx.desc||'',price:fmtPrice(ctx.price||s1['株価']||'',code),change_pct:ch.pct,basis:basis||'',lead:s1['一言']||'',is_down:isDown,
     chart_label:lines.length?`${chartGranularityLabel(lines)}チャート（${chartPeriodLabel(lines)}）`:'',candles,
+    base:pvBase(),   // 矢印の起点＝入れた基準日・基準株価（変化率と同じ基準。無いときはチャートのいちばん高い／安い足）
     reasons:block(v.V2,isDown?'なぜ下落している？':'なぜ上昇している？'),strengths:block(v.V3,'この会社の強み'),risks:block(v.V4,'一方で注意点も'),
     summary:{title:'現時点の整理',rows,question:s5['問い']||(isDown?'では、現在株価は本当に安いのか？':'では、この上昇はどこまで続くのか？'),note_title:'noteではここから分析',note_items:VD_NOTE_ITEMS[isDown?'down':'up'],cta:'続きはnoteで',cta_sub:'プロフィール／QRコードから',qr:await pvQr(_pvQrUrl=vdNoteUrl()),disclaimer:VIDEO_DISCLAIMER}};
 }
