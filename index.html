@@ -8521,7 +8521,7 @@ const VIDEO_PROMPT_VD=`あなたは「客観的な株価分析を、話し言葉
 ${VD_META_RULES}
 各スライドの目安：①110文字（冒頭5秒はサムネ表示中のフック）／②150文字／③125文字／④125文字／⑤150文字。合計610〜710文字。
 
-【出力形式（必ず10ブロック、この順番。各ブロックはコードブロックで囲み、コードブロックの中に見出しを書かない）】
+【出力形式（必ず10ブロック、この順番。各ブロックの前に、下の番号のあとの【】の見出し（【縦スライド】【台本①】など）を1行で書く。ブロックごとにコードブロックで囲まない）】
 
 
 1. 【縦スライド】：スライドに載せる文言だけ。ナレーションで説明する前提なので、文字は控えめにする。次の形式を厳守（キー名は変更禁止）：
@@ -8721,7 +8721,11 @@ function parseVideoOutput(text,nScripts){
   const nums=['[①1１]','[②2２]','[③3３]','[④4４]','[⑤5５]'];
   for(let i=1;i<=nScripts;i++)defs.push({key:'s'+i,re:new RegExp(`【\\s*台本\\s*${nums[i-1]}[^】]*】`)});
   defs.push({key:'x',re:/【\s*X[^】]*(?:投稿文|ハッシュタグ)\s*】/},{key:'insta',re:/【\s*Instagram[^】]*】/i},{key:'tiktok',re:/【\s*TikTok[^】]*】/i},{key:'yt',re:/【\s*YouTube[^】]*】/i});
-  const found=defs.map(d=>{const m=text.match(d.re);return m?{key:d.key,idx:m.index,end:m.index+m[0].length}:null;}).filter(Boolean);
+  // 見出しの行の頭（「3. 」「## 」「**」）と後ろの「**」も見出しに含める（囲みなしの返答で、前の欄の末尾に「3.」が残らないように）
+  const found=defs.map(d=>{const m=text.match(d.re);if(!m)return null;
+    const ls=text.lastIndexOf('\n',m.index-1)+1,pre=text.slice(ls,m.index);
+    const tail=text.slice(m.index+m[0].length).match(/^[ \t*]*/)[0];
+    return{key:d.key,idx:/^[\s#*\d.．)）]*$/.test(pre)?ls:m.index,end:m.index+m[0].length+tail.length};}).filter(Boolean);
   found.sort((a,b)=>a.idx-b.idx);
   const out={};
   for(let i=0;i<found.length;i++){
@@ -21153,8 +21157,6 @@ function kbWithFence(text,btn){
   if(!sp||(sp.step!=='make'&&sp.step!=='fix'))return text;
   const s=KB_SECS[sp.sec];if(!s||!s.paste)return text;
   if(/コードブロック1つ/.test(text))return text;   // もう囲み方を指示しているもの（分析動画の修正など）
-  // ブロックごとに囲ませるもの（株価分析・決算の縦動画）。「1つに」を足すと見出しが消え、貼り付けで分けられなくなる（2026-12-12）
-  if(/各ブロックはコードブロックで囲み/.test(text))return text;
   return text+KB_FENCE_NOTE;
 }
 // 貼り付けるとき、答え全体が1つのコードブロックで囲まれていたら外す（JSON だけの ```json は、読む側が囲みを見るのでそのまま）
