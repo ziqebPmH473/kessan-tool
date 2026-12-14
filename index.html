@@ -1499,7 +1499,7 @@ body:not(.kt-yt) #yt-root>.sa-subtabs{position:static;}
             </details>
             <!-- 台本の銘柄名の読み替え（2026-12-14。株価分析の縦動画の欄と同じ） -->
             <div class="input-row" style="margin-top:8px;gap:4px;align-items:center;flex-wrap:nowrap;">
-              <input type="text" id="ev-viz-yomi" placeholder="銘柄名 → ヨミ" title="台本の銘柄名を読み方に置き換えます（レポートの読み方から入ります。米国株は不要）" style="flex:1;min-width:0;font-size:11px;">
+              <input type="text" id="ev-viz-yomi" oninput="evVizYomiPreview()" placeholder="銘柄名 → ヨミ" title="台本の銘柄名を読み方に置き換えます（レポートの読み方から入ります。米国株は不要）" style="flex:1;min-width:0;font-size:11px;">
               <button class="btn-sub" onclick="evVizApplyReadings(this)" style="flex:none;">🔤 台本に当てる</button>
             </div>
             <div id="ev-viz-yomi-status" style="font-size:10px;color:var(--text-sub);"></div>
@@ -8341,7 +8341,7 @@ function vdBuildTabHtml(P){
   <div class="sa-card">
     <h2>台本と音声（スライドごと）</h2>
     <div class="row" style="flex-wrap:nowrap;gap:4px;align-items:center;">
-      <input type="text" id="${P}-yomi" placeholder="銘柄名 → ヨミ" title="台本の銘柄名を読み方に置き換えます（レポートの読み方から入ります。米国株は不要）" style="flex:1;min-width:0;font-size:11px;">
+      <input type="text" id="${P}-yomi" oninput="vdYomiPreview('${P}')" placeholder="銘柄名 → ヨミ" title="台本の銘柄名を読み方に置き換えます（レポートの読み方から入ります。米国株は不要）" style="flex:1;min-width:0;font-size:11px;">
       <button class="btn-sm" onclick="vdApplyReadings('${P}',this)" style="flex:none;">🔤 台本に当てる</button>
     </div>
     <div id="${P}-yomi-status" style="font-size:10px;color:var(--text-sub);"></div>
@@ -9025,6 +9025,7 @@ function vdUpdateScriptStats(P){
     if(a&&p&&a.text!==ta.value.trim())p.innerHTML=`<span style="color:#d97706;">台本が変更されています。🔊で作り直してください（旧音声 ${a.seconds}秒）</span>`;
     else if(a&&p&&!p.querySelector('audio'))vdRenderPlayer(P,i);
   });
+  if(typeof vdYomiFill==='function'&&!/^✅/.test((vdEl(P,'yomi-status')||{}).textContent||''))vdYomiFill(P);   // 台本を直したら件数も出し直す（当てた直後の結果は残す）
   const tot=vdEl(P,'st-total');
   if(tot){let chars=0;slots.forEach(i=>{chars+=((vdEl(P,'s'+i)||{}).value||'').replace(/\s/g,'').length;});
     const frame=secs.reduce((a,b)=>a+b,0);
@@ -9074,9 +9075,28 @@ function ktApplyReadings(text,list){
 function vdYomiFill(P){
   const el=vdEl(P,'yomi');if(!el||vdYomiUS(P))return;
   const name=VD_CFG[P].name(),cur=ktParseReadings(el.value);
-  if(cur.length&&cur.some(r=>r.from===name))return;
-  const y=ktYomiFromReport(vdYomiReport(P),name);
-  if(y){el.value=y;if(typeof saveState==='function')saveState();}
+  if(!(cur.length&&cur.some(r=>r.from===name))){
+    const y=ktYomiFromReport(vdYomiReport(P),name);
+    if(y){el.value=y;if(typeof saveState==='function')saveState();}
+  }
+  vdYomiPreview(P);
+}
+// 押す前に、何が何か所置き換わるかを出す（すみぽん 2026-12-14「登録した時点で、何が何件変換されるか表示してほしい」）
+function ktYomiCountText(list,texts){
+  const total=list.map(()=>0);texts.forEach(t=>ktApplyReadings(t,list).counts.forEach((c,k)=>total[k]+=c));
+  return list.map((r,k)=>`${r.from}→${r.to}：${total[k]}か所`).join('、');
+}
+function vdYomiPreview(P){
+  const st=vdEl(P,'yomi-status');if(!st)return;
+  if(vdYomiUS(P)){st.textContent='';return;}
+  const list=ktParseReadings((vdEl(P,'yomi')||{}).value);
+  st.textContent=list.length?'当てると '+ktYomiCountText(list,VD_CFG[P].slots().map(i=>vdVal(P,'s'+i))):'';
+}
+function evVizYomiPreview(){
+  const st=document.getElementById('ev-viz-yomi-status');if(!st)return;
+  if(getMarket()==='us'){st.textContent='';return;}
+  const list=ktParseReadings((document.getElementById('ev-viz-yomi')||{}).value),s0=evVizSettings();
+  st.textContent=list.length?'当てると '+ktYomiCountText(list,Object.values((s0&&s0.narration)||{}).map(n=>n&&typeof n.text==='string'?n.text:'')):'';
 }
 // 置き換える前の台本を控える（投稿文を作り直すときに使う）。{orig:{番号:前の文},after:{番号:置き換えたあとの文}}
 const vdOrigGet=P=>{try{return JSON.parse((vdEl(P,'s-orig')||{}).value||'null')||{orig:{},after:{}};}catch(e){return{orig:{},after:{}};}};
@@ -18449,6 +18469,8 @@ async function evVizMount(force){
   const props={visualization:vizNow,settings:await evCoverLoad(st0),controlsEl:document.getElementById('ev-viz-controls'),importCoverImage:evVizCoverImage,tts:evVizTts,audioStore:evVizAudioStore,importBgm:evVizImportBgm,transcribe:evVizTranscribe,ytDescExtra:evVizYtExtra(),wordRules:ktWordRules,snsEl:document.getElementById('ev-viz-sns'),onChange:(st)=>{evVizSettingsWrite(st);const k=st&&st.orientation==='portrait'?'v':'h';if(k!==_evThKind)evThSwitch(k);}};
   if(_evVizHandle){_evVizHandle.update(props);}else{_evVizHandle=KV.mount(host,props);}
   ktBgmPick('ev-viz-controls','bgm:viz',()=>{if(_evVizHandle){try{_evVizHandle.unmount();}catch(e){}_evVizHandle=null;}return evVizMount(true);});
+  // 読み替えの欄：空か別の銘柄の読みなら、レポートから入れ、何が何か所置き換わるかを出しておく（押す前に分かるように。2026-12-14）
+  {const ye=document.getElementById('ev-viz-yomi'),nm=VD_CFG.ev.name();if(ye&&getMarket()!=='us'&&!ktParseReadings(ye.value).some(r=>r.from===nm)){const y=ktYomiFromReport(vdYomiReport('ev'),nm);if(y)ye.value=y;}evVizYomiPreview();}
   _evVizLastJson=json;
   evVizCutRenderSoon();
 }
