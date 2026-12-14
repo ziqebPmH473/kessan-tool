@@ -1487,18 +1487,19 @@ body:not(.kt-yt) #yt-root>.sa-subtabs{position:static;}
             <!-- 抽出データ（文・数字）を画面で直す。部品の KessanViz.mountEdit。直すと動画データを作り直してプレビューに反映 -->
             <!-- 動画の種類：決算か、業績修正だけの開示か。自動は今回の実績の有無で判断。業績修正は 表紙・株価・業績予想・注目ポイント・総括 の短い動画 -->
             <div id="ev-viz-kindrow" style="display:none;margin-top:6px;font-size:11px;color:var(--text-sub);align-items:center;gap:6px;" title="決算の数字が資料に無いときは、業績修正の短い動画にします。違うときはここで選び直せます（台本も作り直します）">
-              <span style="flex:none;">動画の種類</span>
+              <span style="flex:none;width:78px;font-size:12px;color:#64748b;">動画の種類</span>
               <select id="ev-viz-kind" onchange="evVizKindChange(this.value)" style="font-size:11px;">
                 <option value="">自動で判断</option><option value="earnings">決算</option><option value="revision">業績修正だけ</option>
               </select>
               <span id="ev-viz-kindnote" style="flex:1;min-width:0;"></span>
             </div>
             <details id="ev-viz-editbox" style="margin-top:6px;" ontoggle="evVizEditToggle(this)">
-              <summary style="font-size:11px;color:var(--text-sub);cursor:pointer;" title="スライドに出る文（見出し・注目ポイント・総括のもとになる文）と数字（損益・貸借対照表・CF・推移・セグメント）を直せます。不要な期やセグメントは消せます">✏ データを直す（文・数字・不要な行の削除）</summary>
+              <summary style="font-size:11px;color:var(--text-sub);cursor:pointer;" title="スライドに出る文（見出し・注目ポイント・総括のもとになる文）と数字（損益・貸借対照表・CF・推移・セグメント）を直せます。不要な期やセグメントは消せます">✏ データを直す</summary>
               <div id="ev-viz-edit" style="margin-top:4px;"></div>
             </details>
             <!-- 台本の銘柄名の読み替え（2026-12-14。株価分析の縦動画の欄と同じ） -->
             <div class="input-row" style="margin-top:8px;gap:4px;align-items:center;flex-wrap:nowrap;">
+              <span style="flex:none;width:78px;font-size:12px;color:#64748b;">読み方</span>
               <input type="text" id="ev-viz-yomi" oninput="evVizYomiPreview()" placeholder="銘柄名 → ヨミ" title="台本の銘柄名を読み方に置き換えます（レポートの読み方から入ります。米国株は不要）" style="flex:1;min-width:0;font-size:11px;">
               <button class="btn-sub" onclick="evVizApplyReadings(this)" style="flex:none;">🔤 台本に当てる</button>
             </div>
@@ -18667,14 +18668,14 @@ function ktBlobSeconds(blob){return new Promise(res=>{try{const u=URL.createObje
 async function ktBgmPick(ctlId,key,remount){
   const ctl=document.getElementById(ctlId);if(!ctl||!ctl.parentNode)return;
   let box=document.getElementById(ctlId+'-bgm');
-  if(!box){box=document.createElement('div');box.id=ctlId+'-bgm';box.style.cssText='display:flex;gap:6px;align-items:center;font-size:11px;margin:4px 0;flex-wrap:wrap;';ctl.parentNode.insertBefore(box,ctl);}
+  if(!box){box=document.createElement('div');box.id=ctlId+'-bgm';box.style.cssText='display:flex;gap:8px;align-items:center;font-size:11px;margin:4px 0;';ctl.parentNode.insertBefore(box,ctl);}
   let idx=[],cur=null;
   try{idx=await ytBgmIndex();}catch(e){}
   try{cur=key==='bgm:viz'?await KT_YN.get('bgm:viz'):await ktBgmGet(key);}catch(e){}
   const curName=(cur&&cur.name)||'';
   const hit=idx.find(x=>(x.name||'')===curName);
-  if(!idx.length){box.innerHTML='<b>BGM</b><span style="color:var(--text-sub);">⚙ 設定の BGM に曲を登録すると、ここで選べます</span>';return;}
-  box.innerHTML='<b style="flex:none;">BGM</b><select style="flex:1;min-width:8em;font-size:11px;">'
+  if(!idx.length){box.innerHTML='<span style="flex:none;width:78px;font-size:12px;color:#64748b;">BGMの曲</span><span style="color:var(--text-sub);" title="⚙ 設定の BGM に曲を登録すると、ここで選べます">未登録（⚙ 設定）</span>';return;}
+  box.innerHTML='<span style="flex:none;width:78px;font-size:12px;color:#64748b;">BGMの曲</span><select style="flex:1;min-width:0;font-size:11px;">'
     +(hit?'':'<option value="" selected>'+(curName?'いまの曲：'+esc(curName):'（まだ入っていません）')+'</option>')
     +idx.map(x=>'<option value="'+esc(x.key)+'"'+(hit&&hit.key===x.key?' selected':'')+'>'+esc(x.name||x.key)+'</option>').join('')
     +'</select>';   // 「分析動画・株価分析・決算まとめで共通」の説明は選ぶ欄の title に（横に出すと幅が足りず折り返す。2026-12-14）
