@@ -1500,6 +1500,12 @@ body:not(.kt-yt) #yt-root>.sa-subtabs{position:static;}
               <summary style="font-size:11px;color:var(--text-sub);cursor:pointer;" title="スライドに出る文（見出し・注目ポイント・総括のもとになる文）と数字（損益・貸借対照表・CF・推移・セグメント）を直せます。不要な期やセグメントは消せます">✏ データを直す（文・数字・不要な行の削除）</summary>
               <div id="ev-viz-edit" style="margin-top:4px;"></div>
             </details>
+            <!-- 台本の銘柄名の読み替え（2026-12-14。株価分析の縦動画の欄と同じ） -->
+            <div class="input-row" style="margin-top:8px;gap:4px;align-items:center;flex-wrap:nowrap;">
+              <input type="text" id="ev-viz-yomi" placeholder="銘柄名 → ヨミ" title="台本の銘柄名を読み方に置き換えます（レポートの読み方から入ります。米国株は不要）" style="flex:1;min-width:0;font-size:11px;">
+              <button class="btn-sub" onclick="evVizApplyReadings(this)" style="flex:none;">🔤 台本に当てる</button>
+            </div>
+            <div id="ev-viz-yomi-status" style="font-size:10px;color:var(--text-sub);"></div>
             <div id="ev-viz-controls" style="margin-top:8px;"></div>
             <!-- 読み上げの切れ目の調整（元の1本の音声を残しておき、読み上げを呼ばずに切り直す） -->
             <div id="ev-viz-cutbox" style="display:none;margin-top:8px;padding:6px;border:1px solid var(--border,#e2e8f0);border-radius:6px;font-size:11px;"></div>
@@ -3648,6 +3654,11 @@ FCF|マイナス|黒字化|営業CFが投資CFを上回る状態
         const CONSENSUS_INSTRUCTION = `今回発表された決算の対象期間（例：第3四半期なら第3四半期累計、本決算なら通期）に対して、決算発表前に市場関係者が予想していた「事前コンセンサス（売上高、営業利益など）」の数値を調べてください。コンセンサスがどの決算期のものかを確認し、今回の決算の対象期間と一致するものだけを使ってください（期が違うものは使わない）。（※今回発表した数値ではなく、発表前の市場予想です）
 - 調査結果の1行目に、そのコンセンサスがどの期間の数値かを「対象期間：〇〇年〇月期 第〇四半期累計（〇年〇月〜〇月）」の形で書いてください。四半期単独の数値なら「累計」ではなく「単独」と書き、単独か累計かを必ず明記してください。期の注記は各数値には添えず、この1行にまとめてください。`;
 
+        // 銘柄名の読み方（国内株だけ。台本の読み替えに使う。生成と FC で同じ文。2026-12-14）
+        function earnYomiItem(code,name,market){
+            return (market==='jp'&&code!=='〇〇〇〇'&&name!=='〇〇〇〇')?`\n\n2. 銘柄名の読み方\n- ${ktYomiAsk(code,name)}`:'';
+        }
+
         function getChatGPTPrompt() {
             const code = document.getElementById('p-code').value || '〇〇〇〇';
             const name = document.getElementById('p-name').value || '〇〇〇〇';
@@ -3685,7 +3696,7 @@ ${stockPriceInfo}
 【調査項目】
 1. 事前コンセンサス${stockReasonInstruction ? 'と株価変動の理由' : ''}
 ※注意：実際の決算数値の羅列、株価の騰落率の計算、全体要約、実績値との比較・評価などは一切書かないでください。以下の${stockReasonInstruction ? '2点' : '1点'}のみを簡潔に出力してください。
-- ${consensusInstruction}${stockReasonInstruction}
+- ${consensusInstruction}${stockReasonInstruction}${earnYomiItem(code,name,market)}
 
 【出力形式の厳守】
 調査結果を1つのMarkdownのコードブロック形式（\`\`\`テキスト\`\`\`）で出力してください。
@@ -3729,7 +3740,7 @@ ${stockPriceInfo}
 【調査項目】
 1. 事前コンセンサス${stockReasonInstruction ? 'と株価変動の理由' : ''}
 ※注意：実際の決算数値の羅列、株価の騰落率の計算、全体要約、実績値との比較・評価などは一切書かないでください。以下の${stockReasonInstruction ? '2点' : '1点'}のみを簡潔に出力してください。
-- ${consensusInstructionFC}${stockReasonInstruction}`;
+- ${consensusInstructionFC}${stockReasonInstruction}${earnYomiItem(code,name,market)}`;
         }
 
         function copyChatGPT(btnElement) {
@@ -6199,6 +6210,9 @@ function buildAnalysisText(){
   let p=ANALYSIS_CORE.replaceAll('[NAME]',nameWithCode).replaceAll('[PERIOD]',period)
     .replace('[PRICE_MOVE]\n\n',mv?`## 株価の値動き（確定値）\n${mv.join('\n')}\n\n`:'');
   for(const[k,v]of Object.entries(mode)) p=p.replaceAll(k,v);
+  // 銘柄名の読み方（国内株だけ。台本の読み替えに使う。1章の基本情報に1行で入れさせる。2026-12-14）
+  const info='（現在株価、時価総額、PER、PBR、配当利回り、52週レンジ等を表や箇条書きで提示）';
+  if(getMkt()==='jp'&&!isUSCode(ticker)&&ticker&&getName())p=p.replace(info,info+'\n'+ktYomiAsk(ticker,getName()));
   return p;
 }
 
@@ -8329,6 +8343,12 @@ function vdBuildTabHtml(P){
   </div>
   <div class="sa-card">
     <h2>台本と音声（スライドごと）</h2>
+    <div class="row" style="flex-wrap:nowrap;gap:4px;align-items:center;">
+      <input type="text" id="${P}-yomi" placeholder="銘柄名 → ヨミ" title="台本の銘柄名を読み方に置き換えます（レポートの読み方から入ります。米国株は不要）" style="flex:1;min-width:0;font-size:11px;">
+      <button class="btn-sm" onclick="vdApplyReadings('${P}',this)" style="flex:none;">🔤 台本に当てる</button>
+    </div>
+    <div id="${P}-yomi-status" style="font-size:10px;color:var(--text-sub);"></div>
+    <textarea id="${P}-s-orig" style="display:none;"></textarea>
     <div id="${P}-script-boxes"></div>
     <div id="${P}-st-total" style="font-size:12px;font-weight:700;color:var(--accent);margin-top:8px;text-align:right;"></div>
     <div style="font-size:11px;color:var(--text-sub);margin-top:8px;">結合時の設定（個別の音声化には影響しません）</div>
@@ -8444,7 +8464,7 @@ function vdTtsSetCommon(P,key,val){
   vdSyncTts(P);
 }
 function vdPersistIds(P){
-  const ids=['note-url','short-url','thumb-on','xnote','model','months','logo-op','th-input','slides','x','insta','tiktok','raw','tts-voice','tts-model','tts-speed','tts-eq','tts-gap','tts-format','timing','fixed-tags'];
+  const ids=['note-url','short-url','thumb-on','xnote','model','months','logo-op','th-input','slides','x','insta','tiktok','raw','tts-voice','tts-model','tts-speed','tts-eq','tts-gap','tts-format','timing','fixed-tags','yomi','s-orig'];
   if(P==='vd')ids.push('yt-title','yt-desc','yt-ai');   // YouTubeショートのタイトル・概要欄（AIの3行は yt-ai に控え、「🔄 組み直す」で組み直す）
   for(let i=1;i<=5;i++)ids.push('s'+i);
   const out=ids.map(k=>`${P}-${k}`);
@@ -8920,6 +8940,7 @@ async function vdApplyVideoOutput(P,text,srcNote){
   const slots=VD_CFG[P].slots();
   for(let i=1;i<=5;i++){const el=vdEl(P,'s'+i);if(el&&slots.indexOf(i)<0)el.value='';}
   slots.forEach((s,k)=>{vdEl(P,'s'+s).value=vdCleanScript(deJargonP0(p['s'+(k+1)]||''));});
+  {const o=vdEl(P,'s-orig');if(o)o.value='';vdYomiFill(P);}   // 新しい台本なので、置き換える前の控えは消す。読み方はレポートから入れておく
   vdEl(P,'slides').value=deJargonP0(p.slides||'');
   vdEl(P,'x').value=(P==='vd')?vdBuildXReply(P,p.x||'',vdEl(P,'slides').value)
                               :vdAddFixedTags(P,vdNormalizeXPost(deJargonP0(p.x||'')));
@@ -8942,7 +8963,7 @@ async function geminiVideoSns(P,btnEl){
   if(!report){alert('「2. ChatGPT分析」のレポートを貼り付けてください');return;}
   const slides=vdVal(P,'slides');
   if(!slides){alert('先に「🎬 サムネ・台本・縦スライド・投稿文を生成」で、台本と縦スライドを作ってください');return;}
-  const scripts=VD_CFG[P].slots().map((s,k)=>`【台本${'①②③④⑤'[k]}】\n${vdVal(P,'s'+s)}`).join('\n\n');
+  const scripts=VD_CFG[P].slots().map((s,k)=>`【台本${'①②③④⑤'[k]}】\n${vdScriptForPost(P,s)}`).join('\n\n');   // 読み替える前の台本を渡す
   const resources=[{label:'株価分析レポート',text:report},{label:'基本情報',text:vdBasicInfo(P)},{label:'できあがっている縦スライドと台本',text:`【縦スライド】\n${slides}\n\n${scripts}`}];
   const prompt=`${VIDEO_PROMPT_VD}
 
@@ -9015,6 +9036,100 @@ function vdUpdateScriptStats(P){
 function vdScriptAllText(P){
   const slots=VD_CFG[P].slots();
   return VD_CFG[P].labels().map((lb,k)=>`■ ${lb}\n${(vdEl(P,'s'+slots[k])||{}).value||''}`).join('\n\n');
+}
+
+// ---- 台本の銘柄名の読み替え（すみぽん 2026-12-14。東証ツールの「台本の読み替え」と同じ作り。設計 docs/design/2026-12-14_台本の銘柄名の読み替え.md） ----
+// 読み方は最初の ChatGPT 用プロンプトで「銘柄名 → カタカナ」の1行を書かせ（FC でも確かめる）、貼ったレポートから欄に入れる。
+// 台本を置き換えるのは「🔤 台本に当てる」を押したときだけ。米国株は台本がもともとカタカナなので置き換えない。
+const vdYomiUS=P=>P==='vd'?(getMkt()==='us'||isUSCode(getTicker())):getMarket()==='us';
+const vdYomiReport=P=>((document.getElementById(P==='vd'?'ta-report':'fc-report')||{}).value||'');
+// プロンプトに足す文（株価分析・決算分析で同じ言い方）。コードを並べるのは、どの会社の名前かを取り違えさせないため
+function ktYomiAsk(code,name){return `証券コード ${code} の「${name}」の読み方を、「${name} → カタカナの読み」の形の1行で書く。→ の左は「${name}」の文字のまま。`;}
+// レポートから「銘柄名 → ヨミ」の行を探す（左が銘柄名と同じ行だけ）
+function ktYomiFromReport(text,name){
+  const nm=String(name||'').trim();if(!nm)return '';
+  // 箇条書き・表の中でも拾う（「- 読み方：神戸物産 → コウベブッサン」「| 読み方 | 神戸物産 → コウベブッサン |」）
+  const re=new RegExp(nm.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'」?\\s*(?:→|⇒|->)\\s*「?([ァ-ヶー・][ァ-ヶー・　 ]*)');
+  for(const line of String(text||'').split('\n')){
+    const m=line.replace(/\*\*/g,'').match(re);
+    if(m&&!/^カタカナ/.test(m[1]))return `${nm} → ${m[1].replace(/[\s　]/g,'')}`;   // 指示の文（→ カタカナの読み）をそのまま写した行は使わない
+  }
+  return '';
+}
+// 「元 → 読み」を読む（1行または「、」区切りで複数。長い元から先に当てる）
+function ktParseReadings(text){
+  return String(text||'').split(/\n|、/).map(l=>l.trim()).filter(l=>l&&!l.startsWith('#'))
+    .map(l=>l.match(/^(.+?)\s*(?:→|⇒|->|=|＝)\s*(.+)$/)).filter(m=>m&&m[1].trim()&&m[2].trim())
+    .map(m=>({from:m[1].trim(),to:m[2].trim()})).sort((a,b)=>b.from.length-a.from.length);
+}
+// 台本に当てる。英字だけの元は大文字・小文字と全角・半角を区別せず、前後が英数字のときは置き換えない。置き換えた所は印にして、あとの規則で置き換え直さない
+function ktApplyReadings(text,list){
+  const esc=x=>x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),counts=list.map(()=>0),marks=[];
+  const full=s=>s.replace(/[!-~]/g,c=>String.fromCharCode(c.charCodeAt(0)+0xFEE0));
+  let t=String(text||'');
+  list.forEach((r,i)=>{
+    const re=/^[\x20-\x7e]+$/.test(r.from)?new RegExp(`(?<![A-Za-z0-9Ａ-Ｚａ-ｚ０-９])(?:${esc(r.from)}|${esc(full(r.from))})(?![A-Za-z0-9Ａ-Ｚａ-ｚ０-９])`,'gi'):new RegExp(esc(r.from),'g');
+    t=t.replace(re,()=>{counts[i]++;marks.push(r.to);return '\u0000'+(marks.length-1)+'\u0000';});
+  });
+  return{text:t.replace(/\u0000(\d+)\u0000/g,(_,n)=>marks[+n]),counts};
+}
+// 欄が空か、別の銘柄の読みのときは、レポートから入れ直す
+function vdYomiFill(P){
+  const el=vdEl(P,'yomi');if(!el||vdYomiUS(P))return;
+  const name=VD_CFG[P].name(),cur=ktParseReadings(el.value);
+  if(cur.length&&cur.some(r=>r.from===name))return;
+  const y=ktYomiFromReport(vdYomiReport(P),name);
+  if(y){el.value=y;if(typeof saveState==='function')saveState();}
+}
+// 置き換える前の台本を控える（投稿文を作り直すときに使う）。{orig:{番号:前の文},after:{番号:置き換えたあとの文}}
+const vdOrigGet=P=>{try{return JSON.parse((vdEl(P,'s-orig')||{}).value||'null')||{orig:{},after:{}};}catch(e){return{orig:{},after:{}};}};
+function vdApplyReadings(P,btn){
+  const st=vdEl(P,'yomi-status'),say=t=>{if(st)st.textContent=t;};
+  if(vdYomiUS(P)){say('米国株は置き換えません');return;}
+  vdYomiFill(P);
+  const list=ktParseReadings((vdEl(P,'yomi')||{}).value);
+  if(!list.length){say('読み方がありません（レポートに「銘柄名 → ヨミ」の行が無いときは、欄に入れてください）');return;}
+  const prev=vdOrigGet(P),next={orig:{},after:{}},total=list.map(()=>0);
+  VD_CFG[P].slots().forEach(i=>{
+    const el=vdEl(P,'s'+i);if(!el)return;
+    const before=el.value,r=ktApplyReadings(before,list);
+    r.counts.forEach((c,k)=>total[k]+=c);
+    // 続けて押したとき（前に置き換えた文のまま）は、いちばん前の文を残す
+    next.orig[i]=(prev.after&&prev.after[i]===before&&prev.orig[i]!=null)?prev.orig[i]:before;
+    el.value=r.text;next.after[i]=r.text;
+  });
+  vdEl(P,'s-orig').value=JSON.stringify(next);
+  vdUpdateScriptStats(P);if(typeof saveState==='function')saveState();
+  const hit=list.map((r,k)=>total[k]?`${r.from}→${r.to}（${total[k]}か所）`:'').filter(Boolean);
+  say(hit.length?'✅ '+hit.join('、'):'台本に当てはまる語はありませんでした');
+}
+// 決算の分析動画（📽 分析動画）の台本に当てる。台本は ev-viz-settings の narration。文が変わった場面は音声を作り直す（秒数・字幕の時刻を消す）
+async function evVizApplyReadings(btn){
+  const stEl=document.getElementById('ev-viz-yomi-status'),say=t=>{if(stEl)stEl.textContent=t;};
+  if(getMarket()==='us'){say('米国株は置き換えません');return;}
+  const el=document.getElementById('ev-viz-yomi'),name=VD_CFG.ev.name();
+  if(el&&!ktParseReadings(el.value).some(r=>r.from===name)){const y=ktYomiFromReport(vdYomiReport('ev'),name);if(y)el.value=y;}
+  const list=ktParseReadings(el?el.value:'');
+  if(!list.length){say('読み方がありません（レポートに「銘柄名 → ヨミ」の行が無いときは、欄に入れてください）');return;}
+  const st=evVizSettings(),setEl=document.getElementById('ev-viz-settings');
+  if(!st||!st.narration||!setEl){say('先に動画の台本を作ってください');return;}
+  const nar={},total=list.map(()=>0);let changed=false;
+  for(const[id,n]of Object.entries(st.narration)){
+    if(!n||typeof n.text!=='string'){nar[id]=n;continue;}
+    const r=ktApplyReadings(n.text,list);r.counts.forEach((c,k)=>total[k]+=c);
+    if(r.text!==n.text){nar[id]={...n,text:r.text,seconds:null,cues:null};changed=true;}else nar[id]=n;
+  }
+  if(typeof saveState==='function')saveState();
+  if(!changed){say('台本に当てはまる語はありませんでした');return;}
+  setEl.value=JSON.stringify({...st,narration:nar});if(typeof saveState==='function')saveState();
+  if(_evVizHandle){try{_evVizHandle.unmount();}catch(e){}_evVizHandle=null;}
+  await evVizMount(true);
+  say('✅ '+list.map((r,k)=>total[k]?`${r.from}→${r.to}（${total[k]}か所）`:'').filter(Boolean).join('、')+'。変わった場面は音声を作り直してください');
+}
+// 投稿文の材料にする台本：置き換えたあと手で直していなければ、置き換える前の文
+function vdScriptForPost(P,i){
+  const cur=vdVal(P,'s'+i),o=vdOrigGet(P);
+  return(o.after&&o.orig&&o.orig[i]!=null&&String(o.after[i]||'').trim()===cur)?String(o.orig[i]).trim():cur;
 }
 
 // ---- 音声（スライド単位で保持。IndexedDBにも保存してリロード後も残す。キーは「P:番号」） ----
