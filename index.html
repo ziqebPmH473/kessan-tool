@@ -1441,8 +1441,7 @@ body:not(.kt-yt) #yt-root>.sa-subtabs{position:static;}
             <button class="sa-subtab" data-vtab="sns" onclick="evVizTab('sns')">📣 SNS</button>
           </div>
           <div class="tool-section" id="ev-viz-pane-video">
-            <div class="section-heading">分析動画（決算ビジュアル）</div>
-            <div style="font-size:11px;color:var(--text-sub);line-height:1.6;">決算資料の PDF（決算分析タブで添付したもの）から、損益・貸借対照表・キャッシュフロー・推移・セグメント・注目点の図解アニメ（1920×1080）を作ります。数値の抽出は Gemini、評価と図はプログラムが作ります。</div>
+            <div class="section-heading" title="決算資料の PDF（決算分析タブで添付したもの）から、損益・貸借対照表・キャッシュフロー・推移・セグメント・注目点の図解アニメ（1920×1080）を作ります。数値の抽出は Gemini、評価と図はプログラムが作ります。">分析動画（決算ビジュアル）</div>
             <div class="input-row" style="margin-top:6px;gap:4px;align-items:center;">
               <label style="font-size:11px;color:var(--text-sub);flex:none;">モデル</label>
               <select id="ev-viz-model" style="flex:1;min-width:0;font-size:11px;padding:4px;">
@@ -1460,10 +1459,9 @@ body:not(.kt-yt) #yt-root>.sa-subtabs{position:static;}
               </select>
             </div>
             <div class="input-row" style="margin-top:4px;">
-              <button class="main-btn" onclick="evVizGenerate(this)" style="flex:1;background:#4f46e5;">🎬 Gemini で動画データを作る</button>
+              <button class="main-btn" onclick="evVizGenerate(this)" style="flex:1;background:#4f46e5;" title="「📤 出力データ作成」で分析動画のデータも同時に作られます。このボタンは作り直し用です">🎬 Gemini で動画データを作る</button>
             </div>
             <div id="ev-viz-status" style="display:none;font-size:11px;margin-top:3px;"></div>
-            <div style="font-size:11px;color:var(--text-sub);margin-top:4px;">「📤 出力データ作成」で分析動画のデータも同時に作られます。ここのボタンは作り直し用です。</div>
             <details class="km-manual" style="margin-top:6px;">
               <summary style="font-size:11px;color:var(--text-sub);cursor:pointer;" title="「💬 プロンプトをコピー」でプロンプトのコピーと添付ZIP（決算資料）の保存が同時に行われます。ChatGPT に ZIP を添付してプロンプトを貼り、返ってきた JSON を貼り付けます">手動で作る（ChatGPT など。API が混んでいるとき）</summary>
               <div class="input-row" style="margin-top:4px;">
@@ -1482,11 +1480,10 @@ body:not(.kt-yt) #yt-root>.sa-subtabs{position:static;}
               </div>
             </details>
             <div class="input-row" style="margin-top:6px;">
-              <button class="btn-sub" onclick="evVizDownload('props')" style="flex:1;font-size:11px;">💾 MP4用データ</button>
+              <button class="btn-sub" onclick="evVizDownload('props')" style="flex:1;font-size:11px;" title="MP4 は「📣 SNS」タブの「縦の MP4 を書き出す」「横の MP4 を書き出す」でブラウザだけで作れます（Chrome / Edge、数分）。高画質が要るときは「💾 MP4用データ」を kessan-visualizer の npm run render に渡す。">💾 MP4用データ</button>
               <button class="btn-sub" onclick="evVizDownload('viz')" style="flex:1;font-size:11px;">💾 JSON</button>
               <button class="btn-sub" onclick="evVizClear()" style="flex:none;font-size:11px;background:#fee2e2;">🗑 消す</button>
             </div>
-            <div style="font-size:10px;color:var(--text-sub);margin-top:4px;line-height:1.5;">MP4 は「📣 SNS」タブの「縦の MP4 を書き出す」「横の MP4 を書き出す」でブラウザだけで作れます（Chrome / Edge、数分）。高画質が要るときは「💾 MP4用データ」を kessan-visualizer の <code>npm run render</code> に渡す。</div>
             <!-- 抽出データ（文・数字）を画面で直す。部品の KessanViz.mountEdit。直すと動画データを作り直してプレビューに反映 -->
             <!-- 動画の種類：決算か、業績修正だけの開示か。自動は今回の実績の有無で判断。業績修正は 表紙・株価・業績予想・注目ポイント・総括 の短い動画 -->
             <div id="ev-viz-kindrow" style="display:none;margin-top:6px;font-size:11px;color:var(--text-sub);align-items:center;gap:6px;" title="決算の数字が資料に無いときは、業績修正の短い動画にします。違うときはここで選び直せます（台本も作り直します）">
@@ -18658,8 +18655,8 @@ async function ktBgmPick(ctlId,key,remount){
   box.innerHTML='<b style="flex:none;">BGM</b><select style="flex:1;min-width:8em;font-size:11px;">'
     +(hit?'':'<option value="" selected>'+(curName?'いまの曲：'+esc(curName):'（まだ入っていません）')+'</option>')
     +idx.map(x=>'<option value="'+esc(x.key)+'"'+(hit&&hit.key===x.key?' selected':'')+'>'+esc(x.name||x.key)+'</option>').join('')
-    +'</select><span style="color:var(--text-sub);flex:none;" title="曲の登録・追加は ⚙ 設定の BGM で">'+(KT_BGM_LABEL[key]||'')+'</span>';
-  const sel=box.querySelector('select');
+    +'</select>';   // 「分析動画・株価分析・決算まとめで共通」の説明は選ぶ欄の title に（横に出すと幅が足りず折り返す。2026-12-14）
+  const sel=box.querySelector('select');sel.title=(KT_BGM_LABEL[key]||'')+'（曲の登録・追加は ⚙ 設定の BGM で）';
   sel.onchange=async()=>{
     const it=idx.find(x=>x.key===sel.value);if(!it)return;
     sel.disabled=true;
