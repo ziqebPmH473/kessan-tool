@@ -1343,7 +1343,9 @@ body:not(.kt-yt) #yt-root>.sa-subtabs{position:static;}
             <div class="input-row" style="margin-top: 6px; gap:4px; align-items:center;">
                 <label style="font-size:11px; color:var(--text-sub); flex:none;">決算資料</label>
                 <input type="file" id="gem-earn-files" accept="application/pdf,image/*" multiple onchange="onEarnFilesPicked(this)" style="flex:1; min-width:0; font-size:11px;">
+                <button class="btn-sub" onclick="fetchLatestEarnDocs(this)" style="flex:none; padding:4px 10px; font-size:11px; background:#0891b2; color:#fff;" title="コードから最新の決算資料を探して添付します。国内株は株探の開示一覧から決算短信（同じ日の決算説明資料も）、米国株は SEC の決算の 8-K から Exhibit 99.1〜99.3。取れなかったものはリンクが出るので、開いて保存し、ここに添付してください">📥 決算資料を取得</button>
             </div>
+            <div id="gem-earn-fetch-msg" style="font-size:11px; color:var(--text-sub); margin-top:2px;"></div>
             <div id="gem-earn-drop" style="margin-top:4px; padding:10px; border:1px dashed var(--border); border-radius:6px; text-align:center; font-size:11px; color:var(--text-sub);">＋ ここにドラッグ＆ドロップで追加（1ファイルずつ複数回でも可）</div>
             <div id="gem-earn-filelist" style="margin-top:4px; display:flex; flex-wrap:wrap; gap:4px;"></div>
             <!-- 1枚画像のデータ作成。分析動画だけ使う流れになったので閉じておく（開けば今までどおり使える。すみぽん 2026-11-10） -->
@@ -3401,6 +3403,50 @@ FCF|マイナス|黒字化|営業CFが投資CFを上回る状態
             inputEl.value = ''; // 同じファイルの再追加や「入れ替えでなく追加」を可能にする
         }
 
+        // 📥 決算資料を取得：コードから最新の決算資料を探して（/api/latest-doc）、中身を取って（/api/fetch-doc）添付する。
+        // 国内株は株探の開示一覧の決算短信（＋同じ日の決算説明資料）、米国株は SEC の決算の 8-K の Exhibit 99.x。
+        // 同じ URL がもう添付されていれば取り直さない。取れなかったものはリンクを出す（開いて保存して添付）。2026-12-15
+        async function fetchLatestEarnDocs(btn) {
+            const code = (document.getElementById('p-code').value || '').trim();
+            const market = getMarket() === 'us' ? 'us' : 'jp';
+            const msg = document.getElementById('gem-earn-fetch-msg');
+            const say = h => { if (msg) msg.innerHTML = h; };
+            if (!code) { alert('コード（米国株はティッカー）を入れてください'); return; }
+            const link = d => `<a href="${escHtml(d.url)}" target="_blank" rel="noopener" style="color:#d97706;">⚠ ${escHtml(d.kind)}を開く</a>`;
+            if (btn) btn.disabled = true;
+            say('決算資料を探しています…');
+            try {
+                const res = await fetch('/api/latest-doc?market=' + market + '&code=' + encodeURIComponent(code));
+                const r = await res.json();
+                if (!r.ok) throw new Error(r.reason || '探せませんでした');
+                const have = new Set((window._earnFiles || []).map(f => f.url).filter(Boolean));
+                let ok = 0, skip = 0; const ng = [];
+                for (const d of r.docs || []) {
+                    if (have.has(d.url)) { skip++; continue; }
+                    say('取り込んでいます… ' + escHtml(d.kind) + '（' + escHtml(d.date) + '）');
+                    try {
+                        const x = await (await fetch('/api/fetch-doc?url=' + encodeURIComponent(d.url))).json();
+                        if (!x.ok) throw new Error(x.reason || '取れませんでした');
+                        const ext = (x.name.match(/\.[a-z0-9]+$/i) || [''])[0];
+                        const name = (d.kind + '_' + d.date + '_' + (d.title || '')).replace(/[\/\\:*?"<>|\s]+/g, '').slice(0, 60) + ext;
+                        window._earnFiles = (window._earnFiles || []).concat([{ name, mimeType: x.mimeType, size: x.size, data: x.data, url: d.url }]);
+                        ok++;
+                    } catch (e) { ng.push(d); }
+                }
+                if (ok) { renderEarnFiles(); persistEarnFiles(); }
+                const parts = [];
+                if (ok) parts.push('取り込み ' + ok + '件');
+                if (skip) parts.push('添付済み ' + skip + '件');
+                if (ng.length) parts.push('取れなかった ' + ng.length + '件（開いて保存し、添付してください）');
+                if (!(r.docs || []).length) parts.push(escHtml(r.note || '見つかりませんでした'));
+                const latest = (r.docs || [])[0];
+                say((latest ? escHtml(latest.date) + ' の資料：' : '') + parts.join('・')
+                    + (ng.length || !(r.docs || []).length ? ' ' + ng.concat(r.links || []).map(link).join(' ') : ''));
+            } catch (e) {
+                say('<span style="color:#b91c1c;">決算資料を取れませんでした：' + escHtml((e && e.message) || e) + '</span>');
+            } finally { if (btn) btn.disabled = false; }
+        }
+
         function setupEarnFileDrop() {
             const zone = document.getElementById('gem-earn-drop');
             if (!zone) return;
@@ -3416,6 +3462,7 @@ FCF|マイナス|黒字化|営業CFが投資CFを上回る状態
                 const saved = await idbGet('earn');
                 if (Array.isArray(saved)) window._earnFiles = saved;
             } catch (e) { console.warn('ファイル復元に失敗', e); }
+            const fm = document.getElementById('gem-earn-fetch-msg'); if (fm) fm.innerHTML = '';
             renderEarnFiles();
         }
 

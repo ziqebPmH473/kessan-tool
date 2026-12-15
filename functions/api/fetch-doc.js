@@ -59,7 +59,9 @@ export async function onRequestGet(context) {
   try { target = new URL(u); } catch { return json({ ok: false, reason: "URL の形が違います" }, 400); }
   if (target.protocol !== "https:") return json({ ok: false, reason: "https の URL だけ取れます" }, 400);
   try {
-    const res = await fetch(target.toString(), { headers: { "User-Agent": UA, Accept: "text/html,application/pdf,*/*;q=0.8", "Accept-Language": "en,ja;q=0.8" }, redirect: "follow" });
+    // SEC は名乗り（会社名とメール）の無い自動の取得を断る。環境変数 SEC_UA があれば sec.gov にはそれで名乗る（/api/latest-doc と同じ。2026-12-15）
+    const ua = (/(^|\.)sec\.gov$/i.test(target.hostname) && context.env && context.env.SEC_UA) || UA;
+    const res = await fetch(target.toString(), { headers: { "User-Agent": ua, Accept: "text/html,application/pdf,*/*;q=0.8", "Accept-Language": "en,ja;q=0.8" }, redirect: "follow" });
     if (!res.ok) return json({ ok: false, reason: `取得できませんでした（HTTP ${res.status}）` });
     const type = (res.headers.get("content-type") || "").toLowerCase();
     const buf = new Uint8Array(await res.arrayBuffer());
