@@ -7046,7 +7046,7 @@ async function saPasteArticle(){
 // 生成結果（parseArticleOutput の結果と全文）を各欄に入れる。取れなかった欄の名前を返す
 function saArtApply(p,raw){
   document.getElementById('art-title').value=fixBoldBrackets(deJargonP0(p.title));
-  document.getElementById('art-body').value=saNoteTicker(noteSentenceBreaks(noteStripLinks(fixBoldBrackets(deJargonP0(p.body)))));   // 最初の ## の次に ^コード／$ティッカー（横動画の note と同じ）
+  document.getElementById('art-body').value=saNoteMemberLink(saNoteTicker(noteSentenceBreaks(noteStripLinks(fixBoldBrackets(deJargonP0(p.body))))));   // 最初の ## の次に ^コード／$ティッカー（横動画の note と同じ）。「## 2.」の直前にメンバーシップ特典の記事リンク
   document.getElementById('art-thumb').value=p.thumbnail;
   document.getElementById('art-tags').value=p.hashtags;
   document.getElementById('art-x').value=fixBoldBrackets(deJargonP0(p.xpost));
@@ -12061,8 +12061,18 @@ async function ygArtAi(k,btn){
 // ---- 株価分析「記事・SNS」のブログ用 ZIP（sumikko-money の docs/article-zip.md。決算分析の eaBlogZip と同じ形）----
 // 画像は saBlogSlides（スライド作成タブの6枚＋ご注意を本文の枠に割り当て）。本文は note に使ったものをそのまま。違いは2つ：「## 1.」の下の ^コード／$ティッカー の行を外す、「## 2.」の下に有料の区切り（<!-- ここから有料 -->）を入れる（すみぽん 2026-11-03）。
 // ブログではその区切りから先が出ず「note で続きを読む」の案内になる。note の URL は【note】に入れる。アイキャッチは横のサムネ
+// note のメンバーシップ特典の記事リンク。株価分析の note 本文で「## 2.」の直前に1行で入れる（ブログには入れない。すみぽん 2026-12-15）
+const SA_NOTE_MEMBER_URL='https://note.com/sumikko_money/n/n0bec2232968b';
+function saNoteMemberLink(body){
+  const lines=String(body||'').split('\n').filter(l=>l.trim()!==SA_NOTE_MEMBER_URL);
+  let i=lines.findIndex(l=>/^##\s*2[.．]/.test(l));
+  if(i<0){const hs=lines.map((l,j)=>/^##\s/.test(l)?j:-1).filter(j=>j>=0);i=hs.length>=2?hs[1]:-1;}   // 「## 2.」が無ければ2つ目の大見出し（saBlogBody と同じ）
+  if(i<0)return body;
+  lines.splice(i,0,'',SA_NOTE_MEMBER_URL,'');
+  return lines.join('\n').replace(/\n{3,}/g,'\n\n');
+}
 function saBlogBody(body){
-  const lines=String(body||'').split('\n').filter(l=>!/^[\^$][A-Za-z0-9.\-]+\s*$/.test(l.trim())&&!/^\s*<!--\s*ここから有料\s*-->\s*$/.test(l));
+  const lines=String(body||'').split('\n').filter(l=>!/^[\^$][A-Za-z0-9.\-]+\s*$/.test(l.trim())&&!/^\s*<!--\s*ここから有料\s*-->\s*$/.test(l)&&l.trim()!==SA_NOTE_MEMBER_URL);
   let i=lines.findIndex(l=>/^##\s*2[.．]/.test(l));
   if(i<0){const hs=lines.map((l,j)=>/^##\s/.test(l)?j:-1).filter(j=>j>=0);i=hs.length>=2?hs[1]:-1;}   // 「## 2.」が無ければ2つ目の大見出し
   if(i>=0)lines.splice(i+1,0,'','<!-- ここから有料 -->','');
