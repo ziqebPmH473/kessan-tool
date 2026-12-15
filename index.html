@@ -14,6 +14,16 @@
       if (!orig) return;
       window.html2canvas = function (el, opts) {
         document.body.classList.add('capturing');
+        // html2canvas はページ全体を写してから画像にする。そのとき、拡張機能がページに足した部品（Shadow DOM の中の <style>）が
+        // ページ全体に効く形で写り、拡張の「* { font-family: Segoe UI… }」でサムネの字が別のフォントになった
+        // （SNSかんたん投稿の投稿ボタン #qp-host。2026-12-15 すみぽん「書き出したサムネの文字がプレビューと違う」）。
+        // 画像にする範囲の外にある Shadow DOM の部品は写さない
+        opts = Object.assign({}, opts || {});
+        var ign = opts.ignoreElements;
+        opts.ignoreElements = function (n) {
+          if (n && n.shadowRoot && el && el !== n && !el.contains(n) && !n.contains(el)) return true;
+          return ign ? ign(n) : false;
+        };
         var p;
         try { p = orig(el, opts); }
         catch (e) { document.body.classList.remove('capturing'); throw e; }
