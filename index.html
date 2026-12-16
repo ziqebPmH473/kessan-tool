@@ -6562,7 +6562,8 @@ function noteSentenceBreaks(s){
   return String(s).split('\n').map(line=>{
     if(/^\s*(```|~~~)/.test(line)){code=!code;return line;}
     if(code||!line.trim()||/^\s*(#{1,6}\s|\||>|https?:\/\/\S+\s*$)/.test(line))return line;
-    const li=line.match(/^(\s*)([-*+]|\d+[.)])\s+/),ind=li?' '.repeat(li[0].length):(line.match(/^\s*/)[0]);
+    // 「・」で書かれた箇条書きも同じに扱う（AI が「- 」でなく「・」を使うことがある。信越化学 2026-12-16）。続きの行は全角の空白1つで「・」の後ろにそろえる
+    const li=line.match(/^(\s*)(([-*+]|\d+[.)])\s+|・\s*)/),ind=li?(li[2][0]==='・'?li[1]+'　':' '.repeat(li[0].length)):(line.match(/^\s*/)[0]);
     let out='',depth=0,bold=false;
     for(let i=0;i<line.length;i++){
       const c=line[i];out+=c;
