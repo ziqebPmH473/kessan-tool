@@ -2044,8 +2044,10 @@ body:not(.kt-yt) #yt-root>.sa-subtabs{position:static;}
               </div>
               <button class="btn-sub" onclick="cpApplyResearch()" style="margin-top:4px;background:#0d9488;color:#fff;" title="貼付欄の答えの最後の JSON から、会社・コード・国・市場を入れ、続けて株価・為替・社名・note の記事を取ります">📋 欄に入れる（株価・為替・社名・note も取る）</button>
               <div id="cp-verdict" style="display:none;font-size:11px;font-weight:700;"></div>
-              <div style="display:flex;align-items:center;gap:10px;margin-top:4px;"><label style="font-size:11px;color:#555;font-weight:bold;">表紙の問い（AI が作ります。直してもよい）</label><label style="font-size:11px;color:#555;display:flex;align-items:center;gap:3px;cursor:pointer;" title="チェックすると、動画の表紙の上に、この問いを文字で出します（読み上げはしません）。外すとサムネだけに使います"><input type="checkbox" id="cp-hook-on" onchange="cpChanged()">動画の表紙にも出す</label></div>
-              <textarea id="cp-hook" rows="2" placeholder="表紙の問い（どういう視点で見るか）。「欄に入れる」で調査の答えから入ります。直してもよい" style="font-size:13px;resize:vertical;" oninput="cpChanged()" title="縦サムネの下段に使う問い。「動画の表紙にも出す」にチェックすると、動画の表紙の上にも出します。改行で行を分けます。空のままなら調査か台本作成で AI が入れます"></textarea>
+              <label style="font-size:11px;color:#555;font-weight:bold;margin-top:4px;">表紙の1行目：比べる会社の共通点（AI が作ります。直してもよい）</label>
+              <input type="text" id="cp-lead" placeholder="共通点（後ろに「を数字で比較」が付きます）。「✨ 台本作成」で入ります" style="font-size:13px;" oninput="cpChanged()" title="動画の表紙の上に「（この文）を数字で比較」と出して、読み上げます。空なら前の表紙（社名＋数字で銘柄対決）">
+              <div style="display:flex;align-items:center;gap:10px;margin-top:4px;"><label style="font-size:11px;color:#555;font-weight:bold;">表紙の問い（AI が作ります。直してもよい）</label><label style="font-size:11px;color:#555;display:flex;align-items:center;gap:3px;cursor:pointer;" title="チェックすると、動画の表紙の下にこの問いを出して、読み上げもします（1行目の共通点があるとき）。外すとサムネだけに使います"><input type="checkbox" id="cp-hook-on" onchange="cpChanged()">動画の表紙にも出す</label></div>
+              <textarea id="cp-hook" rows="2" placeholder="表紙の問い。「✨ 台本作成」で入ります。直してもよい" style="font-size:13px;resize:vertical;" oninput="cpChanged()" title="縦サムネの下段に使う問い。「動画の表紙にも出す」にチェックすると、動画の表紙にも出して読み上げます。改行で行を分けます"></textarea>
               <input type="text" id="cp-group" placeholder="3社以上の呼び名（例：電線御三家）。2社なら空（「A VS B」になります）" style="font-size:12px;" oninput="cpChanged()" title="3社以上のとき、表紙に大きく出す呼び名。社名は下に小さく出します。2社のときは空で「A VS B」">
             </div>
             <div class="tool-section">
@@ -19571,7 +19573,7 @@ function rkImgPrompt(slot){
 }
 // 🆚 企業比較：同じ事業の2〜4社を決算の数字で比べる縦ショート（部品は KessanViz.compare）。設計 docs/design/2026-11-30_企業比較動画.md
 // 指標ごとに数字の優劣（GOOD・DRAW）はつけるが、動画全体として「どの銘柄がいい」とは言わない。ラベルは AI がつけ、ツールは食い違いを警告するだけ。
-// 欄（PJ に保存）：cp-theme（会社名かテーマ）・cp-hook・cp-hook-on（動画の表紙にも問いを出す）・cp-research・cp-c{1..4}-code/name/cty/mkt/note・cp-yt-title・cp-desc・cp-ig-caption・cp-tt-caption・cp-voice-*
+// 欄（PJ に保存）：cp-theme（会社名かテーマ）・cp-lead（表紙の共通点）・cp-hook・cp-hook-on（動画の表紙にも問いを出す）・cp-research・cp-c{1..4}-code/name/cty/mkt/note・cp-yt-title・cp-desc・cp-ig-caption・cp-tt-caption・cp-voice-*
 // 裏の欄（JSON）：cp-prices {コード:{asof,days,currency}}・cp-fx {asof,rates:{USD:155.2}}・cp-kabu {コード:{per,pbr,marketCap}}（株探の値。計算できないときだけ使う）
 //                 cp-yahoo {コード:シンボル}・cp-about {コード:{about}}・cp-fin {companies:{id:{period_label,doc_kind,currency,note,per_share}},metrics:[…]}
 //                 cp-ai（台本作成の答え）・cp-settings（部品の設定）
@@ -19762,7 +19764,7 @@ function cpData(){
     if(ref.fromKabu.length)t+='。'+ref.fromKabu.join('・')+'の一部は株探の値';
     notes.push(t);
   }
-  return {theme:rkV('cp-theme').trim(),hook:rkV('cp-hook').trim()||null,hook_on:!!(document.getElementById('cp-hook-on')||{}).checked,group:rkV('cp-group').trim()||null,top_image:_cpImg.top||null,companies,metrics:ref.list.concat(metrics),
+  return {theme:rkV('cp-theme').trim(),hook:rkV('cp-hook').trim()||null,lead:rkV('cp-lead').trim()||null,hook_on:!!(document.getElementById('cp-hook-on')||{}).checked,group:rkV('cp-group').trim()||null,top_image:_cpImg.top||null,companies,metrics:ref.list.concat(metrics),
     fx:cpJson('cp-fx',null),price_asof:asof,notes};
 }
 async function cpMount(){
@@ -19862,7 +19864,6 @@ const CP_RESEARCH_SHAPE=`\`\`\`json
   "theme": "動画のテーマ（比べる会社の集まりを表す短い言葉。「決算比較」「比較」という言葉は入れない）。改行したいところは「\\n」",
   "common": "比べる会社に共通する事業・市場・技術（根拠つき。1〜2文）",
   "group": "3社以上のときの呼び名。2社なら空",
-  "hook": "表紙の問い（どういう視点で見るか）。比べると強み・弱みがわかり、投資判断の助けになる問いかけ。1行・12字以内。表紙の上にシリーズ名「数字で銘柄対決」が出るので、「数字で」「実力」「対決」など意味が重なる言葉は使わない。評価の言葉（圧倒・最強 など）も使わない",
   "companies": [
     {"code": "証券コードかティッカー", "name": "社名（日本語の通称でよい）", "country": "上場している国（例：日本・米国・韓国）", "market": "上場している市場（例：東証プライム・NASDAQ・KRX）", "yahoo": "日本・米国以外の上場だけ：Yahoo Finance のシンボル（例：000660.KS）", "about": "その会社の事業と、比べる事業の位置づけ（40字以内）", "urls": ["確かめた URL"], "docs": [{"kind": "決算短信 か 決算説明資料（米国は 8-K Exhibit 99.1 か 99.2）", "url": "資料そのものの URL（PDF など。一覧ページではない）"}]}
   ],
@@ -20177,7 +20178,7 @@ ${list}
 
 ## 台本の決まり
 - 場面ごとに1文（20字前後。長くても30字）。話し言葉で、やさしい日本語。
-- "intro"（表紙）と "promo"（note の案内）は、ツールが決まった文を入れるので書かない。
+- "intro"（表紙）と "promo"（note の案内）は、ツールが決まった文を入れるので書かない（表紙はこのあとの lead と hook から作る）。
 - "metric:〇" は、目立つ差が何を意味するか（強み・弱み）を一言。数字はすべて読まない。画面に出ている説明（円に換算した・何の指標か）は言わない。
 - 指標ごとに、どの会社の数字が高い・低いと言うのはよい。動画全体として、どの銘柄が良い・買い・おすすめとは言わない。総合の順位も言わない。
 - "compare" は株価の数字・騰落率は読まず、値動きの違いが表している市場の見方の違いを、ここまでの強み・弱みとつなげて一言（材料に無い出来事は書かない）。"table"（最後の一覧表）は、見る人への問いかけ1文。ここまでで見えた違いをふまえて、見る人が自分の考えをコメントしたくなる、わくわくする問いにする。ここまでに言ったことはくり返さない（「表にまとめた」とも言わない）。
@@ -20185,6 +20186,10 @@ ${list}
 - 「決算比較」という言葉は使わない（台本・投稿文とも）。
 - 評価の言葉は使わない：圧倒・圧勝・誇る・存在感・勝る・負ける・最強・総合力・王者 など。どちらが勝ったか・総合でどちらが上かは言わない（台本・投稿文とも）。
 - 材料に無い話（「投資家の注目が集まっています」など）は言わない。
+
+## 表紙（lead・hook）
+- lead：比べる会社の共通点を短く（15字以内）。表紙の1行目で、ツールが後ろに「を数字で比較」を付けて読む。社名は入れない（社名は表紙に別に出る）。
+- hook：表紙の問い1つ（1行・20字以内）。見る人が答えを知りたくなって、つい最後まで見たくなる、わくわくする問い。答えはこの動画の数字でわかること。材料の数字に意外な差や逆転があれば、そこに向ける。lead と同じことはくり返さない。
 
 ## 市場の評価（valuation）
 - 時価総額・PER・PBR（〔id〕のついた行）は表に必ず載る。PER・PBR は数字を載せるだけでラベルはつけない（高い・低いの良し悪しが立場で逆になるため）。
@@ -20208,7 +20213,7 @@ ${list}
 - 台本に出てくる語だけ。ふつうに読める語は入れない。
 
 ## 出力（JSON だけ。\`\`\`json 〜 \`\`\` のコードブロックに入れる）
-{"narration":{"場面id":"台本"},"dict":[{"surface":"表記","pronunciation":"ヨミ","accent":0}],"valuation":{"ref_mcap":{"better":"high か low か null","labels":{"会社id":"GOOD か DRAW"},"reason":"…"}},"note_hook":"…","yt_title":"…","description":"…","ig_caption":"…","tt_caption":"…","tags":["…"]}
+{"narration":{"場面id":"台本"},"lead":"…","hook":"…","dict":[{"surface":"表記","pronunciation":"ヨミ","accent":0}],"valuation":{"ref_mcap":{"better":"high か low か null","labels":{"会社id":"GOOD か DRAW"},"reason":"…"}},"note_hook":"…","yt_title":"…","description":"…","ig_caption":"…","tt_caption":"…","tags":["…"]}
 （会社id：${data.companies.map(c=>c.name+'＝'+c.id).join('、')}）`;
 }
 async function cpCopyScriptPrompt(btn){try{copyText(await cpScriptPrompt(),btn);}catch(e){alert(e.message||e);}}
@@ -20230,6 +20235,9 @@ async function cpApplyScript(text){
   const j=rkParseJson(text);
   if(!j||!j.narration){cpStatus('❌ 答えの形が違います（narration がありません）','error');return;}
   cpSetJson('cp-ai',j);
+  // 表紙の共通点・問いは台本作成の答えで入れ直す（数字を見てから作る。2026-12-16）
+  if(j.lead)rkSet('cp-lead',String(j.lead).replace(/を数字で比較$/,'').trim());
+  if(j.hook)rkSet('cp-hook',String(j.hook).replace(/\\n|／/g,'\n'));
   if(Array.isArray(j.dict))ktDictMerge('cp-dict',j.dict);
   if(j.valuation&&typeof j.valuation==='object')cpSetJson('cp-val',j.valuation);
   const KV=await evVizLoad();
