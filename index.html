@@ -2103,8 +2103,8 @@ body:not(.kt-yt) #yt-root>.sa-subtabs{position:static;}
             <div class="tool-section">
               <div class="section-heading">4. 台本・投稿文</div>
               <div style="font-size:11px;color:var(--text-sub);">音声が中心の動画ではないので、台本は短く（場面ごとに1文ほど）。空の場面は読み上げなし</div>
-              <label style="font-size:12px;display:flex;align-items:center;gap:6px;" title="台本作成のときの言い方。声の感じに合わせて選びます（作り直すと反映）">語尾
-                <select id="cp-tone" onchange="cpChanged()" style="font-size:12px;"><option value="">ふつう（いまのまま）</option><option value="desu">です・ます調（「〜ね」「〜よ」を使わない）</option></select></label>
+              <label style="font-size:12px;display:flex;align-items:center;gap:6px;" title="台本作成のときの言い方。声の感じに合わせて選びます（作り直すと反映）。PJ ごとに保存し、新しい PJ は最後に選んだ語尾で始まります">語尾
+                <select id="cp-tone" onchange="kgSet('init-cp-tone',this.value);cpChanged()" style="font-size:12px;"><option value="">ふつう（いまのまま）</option><option value="desu">です・ます調（「〜ね」「〜よ」を使わない）</option></select></label>
               <button class="btn-sub" onclick="cpScript(this)" style="background:#4f46e5;color:#fff;" title="指標と数字をもとに、場面ごとの短い台本・タイトル・概要欄・コメントを作ります（作り直すと台本は上書きします）">✨ 台本作成</button>
               <details><summary style="font-size:11px;color:var(--text-sub);cursor:pointer;">手で作る（ChatGPT など。APIが混んでいるとき）</summary>
                 <div style="display:flex;flex-direction:column;gap:4px;margin-top:4px;">
@@ -5923,6 +5923,7 @@ risk_3=`;
             kgApply();   // 共通設定（⚙）を欄へ。まだ無ければ、いまの欄の値を共通設定の最初の値にする
             // 開き直したとき、新規（行が無い）種別は ktResetKindFields で「自動」に戻っているので、新しいPJの初期モデルを入れる（ktKindAfterOpen は開き直しでは通らない。すみぽん 2026-11-08）
             if (ktPreReset) ['earnings', 'stock', 'price'].forEach(k => { if (!KTStore.cur[k]) try { kgInitModels(k); } catch (e) {} });
+            if (ktPreReset && !KTStore.cur.compare) try { cpInitTone(); } catch (e) {}
             window._ktKind = ktMode0; ktPjFill();
             KTStore.titleOf = (kind, fields) => ktTabTitle(kind, fields);
             KTStore.readyOf = kind => ktTabReady(kind);
@@ -19643,7 +19644,10 @@ function cpDropInit(){
   });
 }
 function cpShow(){cpDropInit();cpVoiceInit();cpTab(ktTabGet('kt-cp-tab')||'research');cpRenderSide();cpLoadMedia().then(()=>{cpRenderSide();cpMount();});}
+// 台本の語尾（cp-tone）：PJ ごとに保存。新しい PJ は最後に選んだ語尾で始める（共通設定の init-cp-tone。すみぽん 2026-12-16）
+function cpInitTone(){const el=document.getElementById('cp-tone');if(el)el.value=kgGet('init-cp-tone')||'';}
 function cpAfterOpen(json){
+  if(!json)cpInitTone();
   if(_cpHandle){try{_cpHandle.unmount();}catch(e){}_cpHandle=null;}
   const host=document.getElementById('cp-mount');if(host)host.innerHTML='';
   _cpImg={};_cpFin={};_cpMediaKey='';
