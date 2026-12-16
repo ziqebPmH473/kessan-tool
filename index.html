@@ -2103,6 +2103,8 @@ body:not(.kt-yt) #yt-root>.sa-subtabs{position:static;}
             <div class="tool-section">
               <div class="section-heading">4. 台本・投稿文</div>
               <div style="font-size:11px;color:var(--text-sub);">音声が中心の動画ではないので、台本は短く（場面ごとに1文ほど）。空の場面は読み上げなし</div>
+              <label style="font-size:12px;display:flex;align-items:center;gap:6px;" title="台本作成のときの言い方。声の感じに合わせて選びます（作り直すと反映）">語尾
+                <select id="cp-tone" onchange="cpChanged()" style="font-size:12px;"><option value="">ふつう（いまのまま）</option><option value="desu">です・ます調（「〜ね」「〜よ」を使わない）</option></select></label>
               <button class="btn-sub" onclick="cpScript(this)" style="background:#4f46e5;color:#fff;" title="指標と数字をもとに、場面ごとの短い台本・タイトル・概要欄・コメントを作ります（作り直すと台本は上書きします）">✨ 台本作成</button>
               <details><summary style="font-size:11px;color:var(--text-sub);cursor:pointer;">手で作る（ChatGPT など。APIが混んでいるとき）</summary>
                 <div style="display:flex;flex-direction:column;gap:4px;margin-top:4px;">
@@ -20177,7 +20179,7 @@ ${stock?'- 株価（6か月）：'+stock+'\n':''}${data.fx&&data.fx.rates&&Objec
 ${list}
 
 ## 台本の決まり
-- 場面ごとに1文（20字前後。長くても30字）。話し言葉で、やさしい日本語。
+- 場面ごとに1文（20字前後。長くても30字）。${rkV('cp-tone')==='desu'?'です・ます調の話し言葉で、やさしい日本語。「〜ね」「〜よね」「〜よ」の語尾は使わない（問いかけも、です・ます調）。':'話し言葉で、やさしい日本語。'}
 - "intro"（表紙）と "promo"（note の案内）は、ツールが決まった文を入れるので書かない（表紙はこのあとの lead と hook から作る）。
 - "metric:〇" は、目立つ差が何を意味するか（強み・弱み）を一言。数字はすべて読まない。画面に出ている説明（円に換算した・何の指標か）は言わない。
 - 指標ごとに、どの会社の数字が高い・低いと言うのはよい。動画全体として、どの銘柄が良い・買い・おすすめとは言わない。総合の順位も言わない。
