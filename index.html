@@ -1528,6 +1528,16 @@ body:not(.kt-yt) #yt-root>.sa-subtabs{position:static;}
             <div class="section-heading">SNS（投稿文・書き出し）</div>
             <div id="ev-viz-sns-empty" style="font-size:11px;color:var(--text-sub);line-height:1.6;">まだ動画データがありません。「🎬 動画」タブで動画データを作ると、ここに投稿文と書き出しのボタンが出ます。</div>
             <div id="ev-viz-sns"></div>
+            <!-- 画像投稿（2026-12-18 すみぽん。東証ツールの ④SNS の画像投稿と同じ）：1枚目に縦サムネ、そのあとに分析動画の各場面（表紙・株価の推移は除く）を、描き終わった状態の画像で。投稿文は台本から（AI は使わない）。関数は evImg*（本体スクリプトの末尾） -->
+            <div id="ev-img-box" style="display:none;border-top:1px solid var(--border,#e2e8f0);margin-top:10px;padding-top:10px;">
+              <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+                <strong style="font-size:12px;">画像投稿（動画の場面）</strong>
+                <select id="ev-img-ratio" onchange="evImgRatioSet(this.value)" title="画像の大きさ（4:5＝1080×1350・3:4＝1080×1440）。選んだものはこの端末に覚えます" style="font-size:12px;padding:2px 4px;"><option value="45">4:5</option><option value="34">3:4</option></select>
+                <button class="btn-sm" onclick="evImgMake(this)" title="1枚目に縦サムネ、そのあとに分析動画の各場面（表紙・株価の推移は除く）を、描き終わった状態の画像にまとめます。投稿文は台本から作ります">🖼 画像を作る</button>
+                <span id="ev-img-status" style="font-size:11px;color:var(--text-sub);"></span>
+              </div>
+              <div id="ev-img-result"></div>
+            </div>
           </div>
         </div>
         <!-- 📝 記事：note 記事・ブログ記事（元は FC 済みの分析レポートと整形済みデータ）。ブログは sumikko-money の docs/article-zip.md の形の ZIP で渡す。関数は ea*（本体スクリプトの末尾） -->
@@ -9739,17 +9749,19 @@ function buildVThumb2(text,P,catOver,bare,p2){
   //   （東証ツールは上段の字を下寄せ・下段を上寄せにして境目に余白を空けるが、ここではやらない：3:4 に切られたとき、その余白のぶん上下の字が切れかけた。すみぽん 2026-10-31）
   //   ここだけ：上段・下段の字と「図解で決算解説」のラベルは 3:4（1080×1440。上下 240px を除いた範囲）に収める（インスタのグリッドは 3:4、TikTok のグリッドも 3:4 とみて。
   //   バーと帯は 9:16 いっぱい。バーの字は切れてもよい。すみぽん 2026-10-31）。ラベルは3段と同じ見た目（橙の縦線＋白字）で、黒帯の左上に置く
-  const W=VSLIDE_W,H=VSLIDE_H,PX=56,HEAD=100,FOOT=116,LH=1.38,MAXC=3.8;
+  const p=p2||evTh2Derive(text);
+  // p.img＝画像投稿の1枚目（{h:1350|1440, date}。東証ツールの画像投稿と同じ見た目：上のバーは無し、左上に小さめの丸いラベル、同じ段の右上に日付、下の帯は「スワイプで詳細をみる」。全体が見えるので 3:4 の範囲は考えない。2026-12-18）
+  const IMG=p.img||null;
+  const W=VSLIDE_W,H=IMG?IMG.h:VSLIDE_H,PX=56,HEAD=IMG?0:100,FOOT=116,LH=1.38,MAXC=3.8;
   const dt=new Date();
   const dateStr=`${dt.getFullYear()}.${dt.getMonth()+1}.${dt.getDate()}`;
-  const p=p2||evTh2Derive(text);
   const cat=catOver!=null?catOver:p.label;
-  const SAFE_T=Math.round((H-1440)/2),SAFE_B=H-SAFE_T;
+  const SAFE_T=IMG?0:Math.round((H-1440)/2),SAFE_B=H-SAFE_T;
   // 上段：下段＝6：4（東証ツールは 5：5）。上段はラベル＋2行でほぼ埋まり、下段は銘柄名の1行がふつうなので（すみぽん 2026-10-31）
   // ラベルが無いとき（決算まとめ：上下とも2行）は 5：5。3:4 に切ったときに上段・下段の見える部分が同じ高さになる（2026-11-08）
   //   p.split＝上段の割合を決める（ランキング・企業比較はラベルが無くても 6：4。下段に入るのが短いので。すみぽん 2026-12-04）
   const bodyH=H-HEAD-FOOT,h0=Math.round(bodyH*(p.split||(cat?0.6:0.5))),h1=bodyH-h0;
-  const LABEL_FS=72,LABEL_Y=SAFE_T+64,LABEL_H=LABEL_FS+36+10;   // ラベル：白枠・白字の丸帯（字 72px＋上下 18px＋枠 5px）。3:4 の上端から 64px 下げる（詰まって見えた。すみぽん 2026-10-31）
+  const LABEL_FS=IMG?48:72,LABEL_Y=IMG?48:SAFE_T+64,LABEL_H=IMG?48+24+8:LABEL_FS+36+10;   // ラベル：白枠・白字の丸帯（字 72px＋上下 18px＋枠 5px）。3:4 の上端から 64px 下げる（詰まって見えた。すみぽん 2026-10-31）
   const usable=W-PX*2,cap=Math.floor(usable/MAXC);
   const sizes=(lines,weight,limitH,adj)=>{
     let a=lines.map(sg=>{const em=thumbTextEm(sg.map(x=>x.text).join(''),weight);return em?Math.max(20,Math.min(cap,Math.floor(usable/em))):cap;});
@@ -9762,7 +9774,7 @@ function buildVThumb2(text,P,catOver,bare,p2){
   const topL=toLines(p.top),botL=toLines(p.bot);
   // 字を置く範囲（3:4 に入る部分）：上段＝ラベルの下から帯の下端まで、下段＝帯の上端から 3:4 の下端まで。字はその範囲の中央に置き、大きさもその高さいっぱい
   //   ラベルが無いときは上段も 3:4 の上端から（前はラベルの分だけ下に詰めていて、上段の字が 3:4 の中央より下に寄っていた。2026-11-08）
-  const top0=(cat?(LABEL_Y+LABEL_H+16):SAFE_T)-HEAD,bot1=(HEAD+h0+h1)-SAFE_B;   // 上段の上の詰め・下段の下の詰め（px）
+  const top0=(cat||IMG?(LABEL_Y+LABEL_H+(IMG?24:16)):SAFE_T)-HEAD,bot1=IMG?0:(HEAD+h0+h1)-SAFE_B;   // 上段の上の詰め・下段の下の詰め（px）
   //   p.top_same＝上段の行（社名）を同じ大きさにそろえる（一番長い行に合わせる）。「VS」だけの行はその 0.55 倍（企業比較。すみぽん 2026-12-04）
   const isVs=sg=>/^(vs|ＶＳ|ｖｓ)$/i.test(sg.map(x=>x.text).join('').trim());
   const same=p.top_same?(a,lines)=>{const nm=a.filter((f,i)=>!isVs(lines[i]));if(!nm.length)return a;const m=Math.min(...nm);return a.map((f,i)=>isVs(lines[i])?Math.round(m*0.55):m);}:null;
@@ -9774,12 +9786,13 @@ function buildVThumb2(text,P,catOver,bare,p2){
   //   p.no_date＝上のバーに日付を出さない（決算まとめ：上段に日付があるので）
   //   p.head＝上のバーに日付のかわりに出す文（ランキング・企業比較はチャンネル名。すみぽん 2026-12-04）
   const headTxt=p.head||(p.no_date?'':dateStr);
-  const head=bare||!headTxt?`<div style="height:${HEAD}px;background:#000;"></div>`
+  const head=IMG?(IMG.date?`<div style="position:absolute;right:${PX}px;top:${LABEL_Y}px;height:${LABEL_H}px;z-index:3;display:flex;align-items:center;font-size:46px;font-weight:700;color:#fff;line-height:1;font-family:${THUMB_FF};">${esc(IMG.date)}</div>`:'')
+    :bare||!headTxt?`<div style="height:${HEAD}px;background:#000;"></div>`
     :`<div style="background:#000;height:${HEAD}px;display:flex;align-items:center;justify-content:flex-end;padding:0 ${PX}px;font-family:${THUMB_FF};overflow:hidden;"><div style="font-size:46px;font-weight:700;color:#fff;line-height:1;">${esc(headTxt)}</div></div>`;   // 日付もチャンネル名も白（オレンジも試したが白に。すみぽん 2026-12-04）
-  const label=bare||!cat?'':`<div style="position:absolute;left:${PX}px;top:${LABEL_Y}px;z-index:3;display:inline-block;background:transparent;color:#fff;border:5px solid #fff;font-size:${LABEL_FS}px;font-weight:900;line-height:1;padding:18px 40px;border-radius:999px;font-family:${THUMB_FF};white-space:nowrap;">${esc(cat)}</div>`;
+  const label=bare||!cat?'':`<div style="position:absolute;left:${PX}px;top:${LABEL_Y}px;z-index:3;display:inline-block;background:transparent;color:#fff;border:${IMG?4:5}px solid #fff;font-size:${LABEL_FS}px;font-weight:900;line-height:1;padding:${IMG?'12px 28px':'18px 40px'};border-radius:999px;font-family:${THUMB_FF};white-space:nowrap;">${esc(cat)}</div>`;
   const foot=bare?`<div style="height:${FOOT}px;background:#000;"></div>`
-    :`<div style="background:#000;height:${FOOT}px;display:flex;align-items:center;justify-content:flex-end;padding:0 ${PX}px;font-family:${THUMB_FF};overflow:hidden;"><div style="font-size:52px;font-weight:700;color:#f59e0b;line-height:1;">タップで動画を再生 ▶</div></div>`;
-  return `<div class="vth">${vLogo('dark',p.logo_op)}${label}<div style="display:flex;flex-direction:column;height:${H}px;">${head}${band(topL,s0,700,h0,'#000','#ffffff',top0,0)}${band(botL,s1,900,h1,'#fff','#004aad',0,bot1)}${foot}</div></div>`;
+    :`<div style="background:#000;height:${FOOT}px;display:flex;align-items:center;justify-content:flex-end;padding:0 ${PX}px;font-family:${THUMB_FF};overflow:hidden;"><div style="font-size:52px;font-weight:700;color:#f59e0b;line-height:1;">${IMG?'スワイプで詳細をみる':'タップで動画を再生'} ▶</div></div>`;
+  return `<div class="vth"${IMG?` style="height:${H}px;"`:''}>${vLogo('dark',p.logo_op)}${label}<div style="display:flex;flex-direction:column;height:${H}px;">${head}${band(topL,s0,700,h0,'#000','#ffffff',top0,0)}${band(botL,s1,900,h1,'#fff','#004aad',0,bot1)}${foot}</div></div>`;
 }
 
 // ============================================================
@@ -18545,7 +18558,7 @@ async function evVizMount(force){
   evVizKindRefresh();
   const host=document.getElementById('earn-viz-mount'),empty=document.getElementById('earn-viz-empty');if(!host)return;
   const d=evVizData();
-  {const se=document.getElementById('ev-viz-sns-empty');if(se)se.style.display=d?'none':'';}
+  {const se=document.getElementById('ev-viz-sns-empty');if(se)se.style.display=d?'none':'';const ib=document.getElementById('ev-img-box');if(ib)ib.style.display=d?'':'none';}
   if(!d){if(_evVizHandle){try{_evVizHandle.unmount();}catch(e){}_evVizHandle=null;}_evVizLastJson='';host.innerHTML='';if(empty)empty.style.display='';evVizCutRenderSoon();return;}
   if(empty)empty.style.display='none';
   const json=JSON.stringify(d.visualization);
@@ -21224,6 +21237,162 @@ async function eaBlogZip(btn){
     st(`✅ 保存しました（${zipNote}）`,'ok');
   }catch(e){st('❌ '+(e&&e.message||e),'error');}
   finally{if(btn){btn.disabled=false;btn.textContent=o;}}
+}
+
+// ==================== 分析動画の画像投稿（2026-12-18 すみぽん。東証ツールの ④SNS の画像投稿と同じ作り）====================
+// ・1枚目は縦サムネ（2段の文。左上に「画像で決算解説」の丸いラベル、右上に日付、下は「スワイプで詳細をみる」）。
+//   そのあとに分析動画の各場面を、描き終わった状態で 4:5（1080×1350・初期値）か 3:4（1080×1440）の画像に（部品の scenePngs に大きさを渡す）
+// ・表紙と株価の推移の場面は入れない（株価はあとから見られると古くなる。すみぽん 2026-12-18）
+// ・投稿文は台本を場面ごとに見出しを付けてつなぐ（AI は使わない）。スライドを紹介するだけの文（「貸借対照表です。」など）は入れない。
+//   読み方の置き換え（ev-viz-yomi）は戻す。ハッシュタグは5つまで（銘柄名を先に）
+const EV_IMG_RATIO_KEY='kt_evImgRatio';
+const EV_IMG_SIZES={'45':{w:1080,h:1350,label:'4:5'},'34':{w:1080,h:1440,label:'3:4'}};
+function evImgRatio(){try{return localStorage.getItem(EV_IMG_RATIO_KEY)==='34'?'34':'45';}catch(e){return '45';}}
+function evImgRatioSet(v){try{localStorage.setItem(EV_IMG_RATIO_KEY,v==='34'?'34':'45');}catch(e){}const el=document.getElementById('ev-img-ratio');if(el)el.value=evImgRatio();}
+document.addEventListener('DOMContentLoaded',()=>evImgRatioSet(evImgRatio()));
+const EV_IMG_SKIP=['thumbnail','cover','stock_price'];
+const EV_IMG_HEAD={summary:'📊',quarter:'🗓',pl_waterfall:'🧾',income_trend:'📈',forecast:'🎯',balance_sheet:'🏦',cash_flow:'💴',segments:'🧩',highlights:'🔎',conclusion:'📝'};
+// スライドを紹介するだけの文（台本の定型文。kessan-visualizer src/narration/script.ts）。中身のある文（「〜は上方修正されました」など）は残す
+const EV_IMG_INTRO=[
+  /^売上高から売上原価と販管費を引いた利益の構造です。$/,
+  /^[^、。はが]{1,40}の推移です。$/,
+  /^貸借対照表です。$/,
+  /^キャッシュフローの状況です。$/,
+  /^[^、。はが]{1,30}の(?:業績予想|会社予想)です。$/,
+  /^[^、。はが]{1,30}の数字です。$/,
+  /^[^、。はが]{1,30}の(?:利益|売上)の内訳です。$/,
+  /^今回の注目ポイントです。$/,
+  /^まとめです。$/,
+];
+let evImgOut=null;   // { files:[{name,blob,url,title}], caption, ttTitle, base }
+function evImgStatus(m,c){const el=document.getElementById('ev-img-status');if(!el)return;el.textContent=m||'';el.style.color=c==='error'?'#dc2626':c==='ok'?'#16a34a':'var(--text-sub)';}
+const evImgHalf=t=>String(t||'').replace(/[Ａ-Ｚａ-ｚ０-９＆％＋]/g,c=>String.fromCharCode(c.charCodeAt(0)-0xFEE0)).replace(/　/g,' ');   // 英数字・＆・％・＋と全角の空白だけ半角に（かっこ・句読点はそのまま。東証ツールの投稿文と同じ）
+// 読み方の置き換え（銘柄名 → ヨミ）を戻す
+function evImgUnread(text){
+  const list=ktParseReadings((document.getElementById('ev-viz-yomi')||{}).value||'').filter(r=>r.to).sort((a,b)=>b.to.length-a.to.length);
+  const re=x=>x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+  let t=String(text||'');
+  for(const r of list)t=t.replace(new RegExp(re(r.to),'g'),r.from);
+  return t;
+}
+// スライドを紹介するだけの文を外す
+function evImgDropIntro(text){
+  return (String(text||'').match(/[^。！？]+[。！？]?/g)||[]).map(x=>x.trim()).filter(x=>x&&!EV_IMG_INTRO.some(re=>re.test(x))).join('');
+}
+// 分析動画のデータ（縦。画像投稿の場面の並びと台本）
+async function evImgViz(){
+  const d=evVizData();if(!d)return null;
+  const KV=await evVizLoad();
+  let viz=d.visualization;if(d.analysis){try{viz=KV.build(d.analysis,evVizExtras());}catch(e){console.warn('[evImg] viz',e);}}
+  const st0=await evCoverLoad(evVizSettings())||evVizDefaultSettings(KV);
+  const settings={...st0,orientation:'portrait',width:1080,height:1920};
+  const scenes=KV.scenes(viz,settings).filter(s=>!EV_IMG_SKIP.includes(s.id));
+  return {KV,viz,settings,scenes};
+}
+function evImgPeriod(viz){const p=String((viz&&viz.company&&viz.company.fiscal_period_label)||'').trim();return !p?'決算':/決算\s*$/.test(p)?p:p+' 決算';}
+function evImgTags(viz){
+  const name=ktShortName(VD_CFG.ev.name()||(viz&&viz.company&&viz.company.name)||'').replace(/[\s　・･·（）()「」\-－.,、。&＆]/g,'');
+  const generic=getMarket()==='us'?['#決算','#米国株','#株式投資','#決算分析']:['#決算','#日本株','#株式投資','#決算分析'];
+  const all=[name?'#'+evImgHalf(name):'',...generic].filter(t=>t&&t.length>1);
+  return all.filter((t,i)=>all.indexOf(t)===i).slice(0,5).join(' ');
+}
+// 投稿文：1行目に社名と決算期、そのあとに表紙の台本、画像に入れた場面ごとに見出し＋台本
+function evImgCaption(v){
+  const nar=(v.settings&&v.settings.narration)||{};
+  const code=VD_CFG.ev.code()||(v.viz.company&&v.viz.company.code)||'',name=VD_CFG.ev.name()||(v.viz.company&&v.viz.company.name)||'';
+  const L=[`📊 ${name}${code?`（${code}）`:''} ${evImgPeriod(v.viz)}`];
+  const txt=id=>{const n=nar[id];return n&&typeof n.text==='string'?evImgDropIntro(evImgUnread(n.text.trim())):'';};
+  const cover=txt('cover');if(cover)L.push(cover);
+  for(const sc of v.scenes){
+    const t=txt(sc.id);if(!t)continue;   // 文が残らない場面は見出しも出さない
+    L.push('',`${EV_IMG_HEAD[sc.id]||'▶'} ${sc.title}`,t);
+  }
+  L.push('',evImgTags(v.viz));
+  return evImgHalf(L.join('\n')).replace(/\n{3,}/g,'\n\n');
+}
+// 1枚目：縦サムネ（2段の文）を画像投稿の大きさで
+async function evImgThumb(sz){
+  const p=evTh2Parts();if(!p||!(String(p.top||'').trim()||String(p.bot||'').trim()))return null;
+  const dt=new Date();
+  const html=buildVThumb2('',null,'画像で決算解説',false,{...p,img:{h:sz.h,date:`${dt.getFullYear()}.${dt.getMonth()+1}.${dt.getDate()}`}});
+  const ct=document.getElementById('render-target');
+  ct.innerHTML=html;
+  try{
+    await new Promise(r=>setTimeout(r,150));
+    try{await document.fonts.ready;}catch(e){}
+    await new Promise(r=>setTimeout(r,250));
+    const c=await html2canvas(ct.querySelector('.vth'),{width:sz.w,height:sz.h,scale:1,useCORS:true,allowTaint:true,backgroundColor:'#000000',logging:false});
+    return await releaseCanvasBlob(c,'image/png');
+  }finally{ct.replaceChildren();}
+}
+async function evImgMake(btn){
+  const v0=evVizData();if(!v0){evImgStatus('先に分析動画のデータを作ってください','error');return;}
+  const key=evImgRatio(),sz=EV_IMG_SIZES[key];
+  if(btn)btn.disabled=true;
+  try{
+    evImgStatus('動画の部品を読み込んでいます…');
+    const v=await evImgViz();
+    if(!v||!v.scenes.length){evImgStatus('画像にできる場面がありません','error');return;}
+    evImgStatus('サムネを作っています…');
+    let thumb=null;try{thumb=await evImgThumb(sz);}catch(e){console.warn('[evImg] thumb',e);}
+    const pngs=await v.KV.scenePngs({visualization:v.viz,settings:v.settings,ids:v.scenes.map(s=>s.id),width:sz.w,height:sz.h,onProgress:(a,b)=>evImgStatus(`画像を作っています… ${a}/${b}（このタブを表示したままにしてください）`)});
+    const list=[...(thumb?[{title:'サムネ',blob:thumb}]:[]),...pngs.map(p=>({title:p.title,blob:p.blob}))];
+    if(evImgOut)evImgOut.files.forEach(f=>URL.revokeObjectURL(f.url));
+    const code=VD_CFG.ev.code()||'code',name=VD_CFG.ev.name()||'';
+    const base=`${code}_${eaSafeName(name)||'決算'}_画像投稿`;
+    evImgOut={base,
+      files:list.map((f,i)=>({title:f.title,blob:f.blob,url:URL.createObjectURL(f.blob),name:`${base}_${String(i+1).padStart(2,'0')}_${eaSafeName(f.title)}.png`})),
+      caption:evImgCaption(v),
+      ttTitle:evImgHalf(`${ktShortName(name)}の決算を図解｜${evImgPeriod(v.viz)}`)};
+    evImgRender();
+    evImgStatus(`✅ ${list.length}枚できました（${sz.label}）`+(thumb?'':'（縦サムネの文が空なので、サムネは入れていません）'),thumb?'ok':'');
+  }catch(e){evImgStatus('❌ '+(e&&e.message||e),'error');}
+  finally{if(btn)btn.disabled=false;}
+}
+function evImgRender(){
+  const el=document.getElementById('ev-img-result');if(!el||!evImgOut)return;
+  const o=evImgOut,canShare=!!(navigator.canShare&&window.File);
+  el.innerHTML=`
+    <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:6px;"><span style="font-size:11px;color:var(--text-sub);">${o.files.length}枚</span>
+      <button class="btn-sm" onclick="evImgSave(this)" style="background:#16a34a;color:#fff;border-color:#16a34a;" title="画像を1枚ずつのファイルで続けて保存（${esc(o.files[0].name)} から）">⬇ まとめて保存</button>
+      ${canShare?`<button class="btn-sm" onclick="evImgShare(this)" title="画像を、ほかのアプリ（各 SNS）に渡します。投稿文はクリップボードにコピーしておくので、投稿画面に貼り付けてください">📤 共有</button>`:''}
+      <button class="btn-sm" onclick="evImgZip(this)" style="background:#16a34a;color:#fff;border-color:#16a34a;" title="画像と投稿文を1つの ZIP にまとめて保存">📦 ZIP</button>
+    </div>
+    <div style="display:flex;gap:6px;overflow-x:auto;padding:4px 0;">${o.files.map(f=>`<a href="${f.url}" target="_blank" title="${esc(f.name)}" style="flex:none;"><img src="${f.url}" alt="${esc(f.title)}" style="height:180px;border:1px solid var(--border,#e2e8f0);border-radius:4px;display:block;"></a>`).join('')}</div>
+    <div style="display:flex;gap:6px;align-items:center;margin-top:4px;"><span style="font-size:11px;color:var(--text-sub);">投稿文（Instagram・TikTok の説明文など）</span><span id="ev-img-capn" style="font-size:11px;color:var(--text-sub);">${o.caption.length}文字</span><button class="btn-sm" onclick="copyText(document.getElementById('ev-img-cap').value,this)">📋 コピー</button></div>
+    <textarea id="ev-img-cap" oninput="document.getElementById('ev-img-capn').textContent=this.value.length+'文字'" rows="8" style="width:100%;resize:vertical;font-size:12px;margin-top:2px;">${esc(o.caption)}</textarea>
+    <div style="display:flex;gap:6px;align-items:center;margin-top:6px;"><span style="font-size:11px;color:var(--text-sub);">TikTok タイトル</span><button class="btn-sm" onclick="copyText(document.getElementById('ev-img-tt').value,this)">📋 コピー</button></div>
+    <input id="ev-img-tt" value="${esc(o.ttTitle)}" style="width:100%;font-size:12px;">`;
+}
+const evImgCapText=()=>(document.getElementById('ev-img-cap')||{}).value??(evImgOut&&evImgOut.caption)??'';
+async function evImgSave(btn){
+  if(!evImgOut)return;
+  for(const f of evImgOut.files){const a=document.createElement('a');a.href=f.url;a.download=f.name;a.click();await new Promise(r=>setTimeout(r,400));}   // 続けて保存すると落とされることがあるので少し空ける
+}
+async function evImgShare(btn){
+  if(!evImgOut)return;
+  const files=evImgOut.files.map(f=>new File([f.blob],f.name,{type:'image/png'}));
+  // 共有先の多く（Instagram など）は画像と一緒に渡した文を入れないので、投稿文はクリップボードに入れておく
+  try{await navigator.clipboard.writeText(evImgCapText());}catch(e){}
+  try{
+    if(!navigator.canShare({files}))throw new Error('この端末では画像を共有できません（⬇ まとめて保存を使ってください）');
+    await navigator.share({files});
+  }catch(e){if(e.name!=='AbortError')evImgStatus('❌ '+e.message,'error');}
+}
+async function evImgZip(btn){
+  if(!evImgOut)return;
+  if(typeof JSZip==='undefined'){alert('ZIP の部品を読めていません。ページを再読み込みしてください');return;}
+  if(btn)btn.disabled=true;
+  try{
+    const zip=new JSZip();
+    for(const f of evImgOut.files)zip.file(f.name,f.blob);
+    zip.file('投稿文.txt',evImgCapText());
+    zip.file('TikTok.txt',`【タイトル】\n${(document.getElementById('ev-img-tt')||{}).value??evImgOut.ttTitle}\n\n【説明文】\n${evImgCapText()}\n`);
+    const blob=await zip.generateAsync({type:'blob'});
+    const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`${evImgOut.base}.zip`;a.click();
+    setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+  }catch(e){evImgStatus('❌ '+e.message,'error');}
+  finally{if(btn)btn.disabled=false;}
 }
 
 // AI ブリッジ（Chrome 拡張。リポジトリ xppen-shortcut-tool。すみぽん 2026-11-18〜19）。拡張が無ければ何もしない（今までどおりコピー・保存）。
