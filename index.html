@@ -17475,7 +17475,7 @@ function kgIsCommon(id){
     'yt-m-cut','yt-m-oped','yt-m-read','yt-m-qr','yt-m-plan','yt-m-post','yt-p-fixed','yt-f-yp','yt-f-ig','yt-f-l8','yt-f-tt'].includes(id);
 }
 // 分析動画のシーン（kessan-visualizer の src/schema/settings.ts の SCENE_ORDER・SCENE_DEFAULTS と同じ並び・秒数）
-const EV_VIZ_SCENES=[['thumbnail','サムネ',1],['cover','表紙',4],['summary','決算ハイライト',8],['quarter','四半期単独',8],['stock_price','株価の推移',8],['pl_waterfall','損益の構造',8],['income_trend','業績の推移',9],['forecast','業績予想の比較',8],['balance_sheet','貸借対照表',11],['cash_flow','キャッシュフロー',9],['segments','セグメント',8],['highlights','注目ポイント',9],['conclusion','総括',8]];
+const EV_VIZ_SCENES=[['thumbnail','サムネ',1],['cover','表紙',4],['summary','決算ハイライト',8],['quarter','四半期単独',8],['stock_price','株価の推移',8],['pl_waterfall','損益の構造',8],['income_trend','業績の推移',9],['forecast','業績予想の比較',8],['balance_sheet','貸借対照表',11],['cash_flow','キャッシュフロー',9],['segments','セグメント',8],['highlights','注目ポイント',9],['conclusion','総括',8],['note','noteのご案内',6]];
 const KG_SNS=[['ig','Instagram'],['l8','Lemon8'],['tt','TikTok']];   // YouTubeの投稿は定型文を使わない（本文とタグだけ）
 // g＝画面の置き場所、ids＝値を入れる元の欄、ctx＝その種類（stock＝株価分析の横動画／gen＝YT動画）のときだけ欄へ入れる、def＝まだ値が無いときの初期値
 // 決算まとめの最後の文（読み上げ）の初期値。共通設定（dg-outro）が空ならこれ
@@ -17490,6 +17490,9 @@ const DG_FIXED_OLD=['ナレーションや分析には生成AIを使用してい
 function dgFixedMigrate(){try{const v=String(kgGet('dg-fixed')||'').trim();if(v&&DG_FIXED_OLD.some(o=>o.trim()===v))kgSet('dg-fixed',DG_FIXED_DEF);if(String(kgGet('dg-outro')||'').trim()===DG_OUTRO_OLD)kgSet('dg-outro',DG_OUTRO_DEF);if(String(kgGet('blog-url')||'').trim()==='https://sumikko-money.com/category/financial-analysis/')kgSet('blog-url','https://sumikko-money.com/');}catch(e){}}
 const DG_OUTRO_DEF='今回ご紹介した決算は、ブログでさらに詳しく解説しています。noteでも、個別銘柄の分析を発信しています。どちらも概要欄のリンクからご覧ください。';
 const DG_OUTRO_OLD='noteでも、決算の解説を発信しています。詳しくは概要欄のリンクか、QRコードを読み込んでご覧ください。';   // 前の既定（ブログの案内を足す前。すみぽん 2026-11-03）
+// note の案内（動画の最後のスライド）の初期値と、設定のあるジャンル（すみぽん 2026-12-18）
+const NT_DEF={title:'noteで｜個別銘柄を深掘り',sub:'業績・事業の強み・株価の動きを分析',cap:'詳細はQRコードから',url:'https://note.com/sumikko_money/n/n0bec2232968b',script:'noteでは、個別銘柄の下値余地や今後の株価シナリオを分析しています。詳しくはプロフィールのリンク、またはQRコードからどうぞ。'};
+const NT_GENRES=[['earn','決算分析'],['digest','決算まとめ'],['cp','企業比較'],['rk','ランキング']];
 const KG_ITEMS=[
   {g:'thumb',key:'th3',label:'株価分析：3段目の初期値',ids:[],def:'#底値#と%４つの反転サイン%'},
   ...[['thv1','上段','{期間}｜{変動}'],['thv2','中段','{中段}'],['thv3','下段','{下段}']].map(([k,n,d])=>({g:'thumb',key:k,label:'株価分析：縦サムネの'+n,ids:[],def:d,
@@ -17524,10 +17527,22 @@ const KG_ITEMS=[
   {g:'post',key:'yt-p-fixed',label:'概要欄の定型文（使用ツール・AIの注意書き）',ids:['yt-p-fixed'],area:1,def:YT_POST_FIXED},
   {g:'post',key:'name-words',label:'社名で削る・言い換える言葉',ids:[],area:1,def:'フィナンシャルグループ\nフィナンシャルグループ→FG',tip:'1行に1つ。「言葉→言い換え」の行は「🔁 変換」で言い換え、「→」なしの言葉だけの行は「✂ 削除」で削ります（決算まとめ・決算分析の欄の横のボタン）。両方したい言葉は2行書きます。上の行から順に当てるので、長い言葉を上に。言葉の間に「・」や空白があっても当たります（フィナンシャル・グループ も）。作り直すと元に戻ります'},
   {g:'post',key:'vd-yt-fixed',label:'縦動画の概要欄の定型文（YouTubeショート）',ids:[],area:1,def:VD_YT_FIXED_DEF,tip:'株価分析の縦動画の、YouTubeショートの概要欄に入れる定型文（使用ツール・AIの注意書き）'},
-  {g:'digest',key:'note-url',label:'note のトップURL',ids:[],def:'',tip:'決算まとめの概要欄の「▼ noteはこちら」と、最後のスライドの QR コードに使います（https://note.com/… ）。空なら note のトップ https://note.com/ になります'},
   {g:'digest',key:'blog-url',label:'ブログのURL',ids:[],def:'https://sumikko-money.com/',tip:'決算まとめの概要欄の「■ ブログで各銘柄の詳しい決算解説を公開中」と、決算の分析動画の概要欄（ブログの記事URLが空のとき）に使います'},
   {g:'digest',key:'dg-fixed',label:'概要欄：目次の下の固定文（AI の利用・注意事項）',ids:[],area:1,def:DG_FIXED_DEF,tip:'決算まとめの概要欄で、目次の下・タグの上に入れる文。空にすると初期値に戻ります'},
-  {g:'digest',key:'dg-outro',label:'最後の文（読み上げ）',ids:[],area:1,def:DG_OUTRO_DEF,tip:'決算まとめの最後の読み上げ文の初期値。まとめの PJ でも直せます（直していない PJ は、ここを変えると追従します）'},
+  // note の案内（動画の最後のスライド）。共通＋ジャンルごと（空なら共通）。すみぽん 2026-12-18。値の選び方は ntConf
+  {g:'note',key:'nt-title',label:'見出し',ids:[],def:NT_DEF.title,tip:'「｜」で行を分けます。共通だけ（ジャンルごとの欄はありません）'},
+  {g:'note',key:'nt-sub',label:'説明（見出しの下）',ids:[],def:NT_DEF.sub,tip:'共通だけ（ジャンルごとの欄はありません）'},
+  {g:'note',key:'nt-cap',label:'QRコードの下の文言',ids:[],def:NT_DEF.cap},
+  {g:'note',key:'nt-url',label:'QRコードのURL',ids:[],def:NT_DEF.url,tip:'QRコードと、概要欄の note のリンクに使います'},
+  {g:'note',key:'nt-script',label:'台本（読み上げ）',ids:[],area:1,def:NT_DEF.script,tip:'横の動画（決算まとめ）では「プロフィール」を「概要欄」に置き換えて読みます'},
+  ...NT_GENRES.flatMap(([g])=>[
+    ...(g==='digest'?[{g:'note-'+g,key:'nt-cap@digest',label:'QRコードの下の文言（最後）',ids:[],def:'',tip:'空なら共通の文言'},{g:'note-'+g,key:'nt-cap-bridge@digest',label:'QRコードの下の文言（つなぎ）',ids:[],def:'',tip:'銘柄と銘柄の間の「つなぎ」の QR の下。空なら共通の文言'}]
+      :[{g:'note-'+g,key:'nt-cap@'+g,label:'QRコードの下の文言',ids:[],def:'',tip:'空なら共通の文言'}]),
+    {g:'note-'+g,key:'nt-url@'+g,label:'QRコードのURL',ids:[],def:'',tip:'空なら共通のURL'},
+    // 決算まとめの台本は前からの欄（dg-outro）をそのまま使う（今の文が入っている。空にすると共通の台本）
+    g==='digest'?{g:'note-digest',key:'dg-outro',label:'台本（読み上げ）',ids:[],area:1,def:DG_OUTRO_DEF,tip:'決算まとめの最後の読み上げ文。空にすると共通の台本。まとめの PJ でも直せます（直していない PJ は、ここを変えると追従します）'}
+      :{g:'note-'+g,key:'nt-script@'+g,label:'台本（読み上げ）',ids:[],area:1,def:'',tip:'空なら共通の台本'+(g==='earn'?'':'（記事を選んでいないときだけ使います）')},
+  ]),
   {g:'model-digest',key:'dg-model',label:'サムネの一文',ids:[],optsFrom:'ev-viz-model',def:'',tip:'決算まとめのサムネの中段の一文（✨ API で作る）に使う AI のモデル（初期値ではなく、いつもこの値）。「自動」は Gemini を上位から順に'},
   {g:'model-rk',key:'rk-th-model',label:'サムネの文言（3案）',ids:[],optsFrom:'ev-viz-model',def:'gemini-3.5-flash-lite',tip:'ランキングのサムネの文言（✨ 文言を3案作る）に使う AI のモデル（初期値ではなく、いつもこの値）。「自動」は Gemini を上位から順に'},
   {g:'model-cp',key:'cp-th-model',label:'サムネの文言（3案）',ids:[],optsFrom:'ev-viz-model',def:'gemini-3.5-flash-lite',tip:'企業比較のサムネの文言（✨ 文言を3案作る）に使う AI のモデル（初期値ではなく、いつもこの値）。「自動」は Gemini を上位から順に'},
@@ -18130,6 +18145,7 @@ async function evCoverLoad(st){
 }
 // 部品から返ってきた設定を欄に入れる（表紙は目印にしてから）。順番が入れ替わらないように1列で
 function evVizSettingsWrite(st,after){
+  if(st&&st.note_promo){const {note_promo,...rest}=st;st=rest;}   // note の案内の文言・QR は開くたびに設定から入れるので、PJ には残さない
   _evCoverQ=_evCoverQ.then(()=>evCoverStore(st)).then(s2=>{const el=document.getElementById('ev-viz-settings');if(el)el.value=JSON.stringify(s2);if(typeof saveState==='function')saveState();if(after)after(s2);}).catch(e=>console.warn('[ev] 設定の保存',e));
   return _evCoverQ;
 }
@@ -18552,7 +18568,16 @@ function evVizYtExtra(){
   try{dgFixedMigrate();}catch(e){}
   const fixed=String(kgGet('dg-fixed')||DG_FIXED_DEF).trim();
   const blog=String((document.getElementById('ea-blog-url')||{}).value||'').trim()||String(kgGet('blog-url')||'').trim();
-  return ['■ noteで個別銘柄の分析記事を公開中\n'+dgNoteUrl(),'■ ブログで詳しい決算解説を公開中\n'+blog,fixed].filter(Boolean).join('\n\n');
+  return ['■ noteで個別銘柄の分析記事を公開中\n'+dgNoteUrl('earn'),'■ ブログで詳しい決算解説を公開中\n'+blog,fixed].filter(Boolean).join('\n\n');
+}
+// 最後の「noteのご案内」の場面：⚙ 設定の「noteの案内」の決算分析の欄（空なら共通）の文言・QR・台本を入れる（すみぽん 2026-12-18）。
+// 台本は決まった文（ほかの場面の台本を作り直しても変わらない）。文が変わったときだけ音声の長さを消す（音声を作り直す）
+async function evVizNoteApply(st){
+  if(!st)return st;
+  const nt=ntConf('earn');
+  const nar=st.narration||{},cur=nar.note;
+  const note=cur&&String(cur.text||'').trim()===nt.script?cur:{text:nt.script,seconds:null};
+  return {...st,note_promo:{title:nt.title,sub:nt.sub,caption:nt.caption,qr:await ntQr(nt.url)},narration:{...nar,note}};
 }
 async function evVizMount(force){
   evVizKindRefresh();
@@ -18569,7 +18594,7 @@ async function evVizMount(force){
   if(d.analysis){try{vizNow=KV.build(d.analysis,evVizExtras());}catch(e){console.warn('viz rebuild',e);}}
   let st0=evVizSettings()||evVizDefaultSettings(KV);
   if(Object.keys(EV_COVER_KEY).some(f=>typeof st0[f]==='string'&&st0[f].startsWith('data:')))st0=await evCoverStore(st0).then(s2=>{const el=document.getElementById('ev-viz-settings');if(el)el.value=JSON.stringify(s2);if(typeof saveState==='function')saveState();return s2;});   // 古い PJ：JSON の中の表紙をファイルへ
-  const props={visualization:vizNow,settings:await evCoverLoad(st0),controlsEl:document.getElementById('ev-viz-controls'),importCoverImage:evVizCoverImage,tts:evVizTts,audioStore:evVizAudioStore,importBgm:evVizImportBgm,transcribe:evVizTranscribe,ytDescExtra:evVizYtExtra(),wordRules:ktWordRules,snsEl:document.getElementById('ev-viz-sns'),onChange:(st)=>{evVizSettingsWrite(st);const k=st&&st.orientation==='portrait'?'v':'h';if(k!==_evThKind)evThSwitch(k);}};
+  const props={visualization:vizNow,settings:await evVizNoteApply(await evCoverLoad(st0)),controlsEl:document.getElementById('ev-viz-controls'),importCoverImage:evVizCoverImage,tts:evVizTts,audioStore:evVizAudioStore,importBgm:evVizImportBgm,transcribe:evVizTranscribe,ytDescExtra:evVizYtExtra(),wordRules:ktWordRules,snsEl:document.getElementById('ev-viz-sns'),onChange:(st)=>{evVizSettingsWrite(st);const k=st&&st.orientation==='portrait'?'v':'h';if(k!==_evThKind)evThSwitch(k);}};
   if(_evVizHandle){_evVizHandle.update(props);}else{_evVizHandle=KV.mount(host,props);}
   ktBgmPick('ev-viz-controls','bgm:viz',()=>{if(_evVizHandle){try{_evVizHandle.unmount();}catch(e){}_evVizHandle=null;}return evVizMount(true);});
   // 読み替えの欄：空か別の銘柄の読みなら、レポートから入れ、何が何か所置き換わるかを出しておく（押す前に分かるように。2026-12-14）
@@ -18847,9 +18872,13 @@ async function rkMount(){
   // 表紙の読み上げは表紙の題そのもの。台本を入れたあとに題を変えても古いままだったので、題に合わせて作り直す（音声は作り直しになる。すみぽん 2026-12-01）
   {const nar=settings.narration||{},lead=KV.ranking.introLead?KV.ranking.introLead(data):'';
    if(lead&&nar.intro&&String(nar.intro.text||'').trim()!==lead){settings={...settings,narration:{...nar,intro:{...nar.intro,text:lead,seconds:null,cues:null}}};rkSetJson('rk-settings',settings);if(_rkHandle){try{_rkHandle.unmount();}catch(e){}_rkHandle=null;}}}
-  // note の案内の QR（共通設定の note のトップ URL。変わったら作り直す）
-  const noteUrl=dgNoteUrl();
-  if(!settings.note_qr||settings.note_qr_url!==noteUrl){settings={...settings,note_qr:await dgQr(noteUrl),note_qr_url:noteUrl};rkSetJson('rk-settings',settings);}
+  // note の案内（⚙ 設定の「noteの案内」のランキングの欄。空なら共通）。QR は URL が変わったら作り直す
+  const nt=ntConf('rk'),noteUrl=nt.url;
+  if(!settings.note_qr||settings.note_qr_url!==noteUrl){settings={...settings,note_qr:await ntQr(noteUrl),note_qr_url:noteUrl};rkSetJson('rk-settings',settings);}
+  settings={...settings,note_promo:{title:nt.title,sub:nt.sub,caption:nt.caption}};
+  // 記事を選んでいないときの note の案内の台本は、設定の決まった文（表紙の文と同じく、いつも入れ直す。すみぽん 2026-12-18）
+  if(!data.companies.some(c=>c.note_url)){const nar=settings.narration||{},cur=nar.promo;
+    if(!cur||String(cur.text||'').trim()!==nt.script){settings={...settings,narration:{...nar,promo:{...(cur||{}),text:nt.script,seconds:null,cues:null}}};rkSetJson('rk-settings',settings);if(_rkHandle){try{_rkHandle.unmount();}catch(e){}_rkHandle=null;}}}
   const props={data,settings,controlsEl:document.getElementById('rk-controls'),tts:rkTts,ttsPerScene:rkEngine()!=='gemini',audioStore:rkAudioStore,transcribe:evVizTranscribe,importBgm:evVizImportBgm,
     fileName:'ランキング_'+(rkThemeFlat()||'無題'),onChange:st=>{rkSetJson('rk-settings',st);rkTouch();}};
   if(_rkHandle)_rkHandle.update(props);else if(host)_rkHandle=KV.ranking.mount(host,props);
@@ -19493,7 +19522,7 @@ function rkDescRender(force){
   const byRank=[...data.companies].sort((a,b)=>a.rank-b.rank);
   const first=byRank.find(c=>c.rank===1);
   const notes=byRank.filter(c=>c.note_url).map(c=>(c.rank===1?'1位の銘柄（答えはコメントで）':c.name)+'：'+c.note_url);
-  const noteTop=dgNoteUrl();
+  const noteTop=dgNoteUrl('rk');
   // 冒頭（検索・タップで見える）は動画の中身（1位は伏せる）。note の案内はそのあと、1位の答えを含む結果はさらにそのあと。
   // 記事が無いときは AI の文を使わず決まった文（この会社の分析があるように読めないように。すみぽん 2026-12-01）
   const noteHook=notes.length?String(ai.note_hook||'').trim():'note では個別銘柄の分析をしています。';
@@ -19816,7 +19845,9 @@ async function cpMount(){
   let settings=KV.compare.ensureSettings(cpJson('cp-settings',null));
   // 表紙と最後（note の案内）の台本は決まった文（AI に作らせない。すみぽん 2026-12-01）。
   // 置きかえるのは、空のときと、ツールが入れたまま（fixed:true）のときだけ。「🎬 動画」で手で直した文は残す（直すと fixed が外れる。すみぽん 2026-12-09）
-  if(KV.compare.fixedNarration){const fx=KV.compare.fixedNarration(data);let ch=false;const nar={...(settings.narration||{})};
+  const nt=ntConf('cp');
+  // 記事を選んでいないときの note の案内は、⚙ 設定の「noteの案内」の台本（企業比較の欄。空なら共通）。すみぽん 2026-12-18
+  if(KV.compare.fixedNarration){const fx=KV.compare.fixedNarration(data);if(!data.companies.some(c=>c.note_url))fx.promo=nt.script;let ch=false;const nar={...(settings.narration||{})};
     for(const [id,t] of Object.entries(fx)){const n=nar[id];
       if(n&&n.text&&n.text===t){if(!n.fixed){nar[id]={...n,fixed:true};ch=true;}continue;}
       // 空白だけ違う文（前の決まった文「note で」など。2026-12-09 に「noteで」へ）も、ツールの文として入れかえる
@@ -19824,8 +19855,9 @@ async function cpMount(){
       if(!n||!String(n.text||'').trim()||n.fixed||sameNoSp){nar[id]={text:t,seconds:null,cues:null,fixed:true};ch=true;}}
     if(ch){settings={...settings,narration:nar};cpSetJson('cp-settings',settings);}}
   settings={...settings,readings:ktDictParse(rkV('cp-dict'))};
-  const noteUrl=dgNoteUrl();
-  if(!settings.note_qr||settings.note_qr_url!==noteUrl){settings={...settings,note_qr:await dgQr(noteUrl),note_qr_url:noteUrl};cpSetJson('cp-settings',settings);}
+  const noteUrl=nt.url;
+  if(!settings.note_qr||settings.note_qr_url!==noteUrl){settings={...settings,note_qr:await ntQr(noteUrl),note_qr_url:noteUrl};cpSetJson('cp-settings',settings);}
+  settings={...settings,note_promo:{title:nt.title,sub:nt.sub,caption:nt.caption}};
   const props={data,settings,controlsEl:document.getElementById('cp-controls'),exportEl:document.getElementById('cp-export'),tts:cpTts,ttsPerScene:cpEngine()!=='gemini',audioStore:cpAudioStore,transcribe:evVizTranscribe,importBgm:evVizImportBgm,
     fileName:'企業比較_'+(cpThemeFlat()||'無題'),onChange:st=>{cpSetJson('cp-settings',st);cpTouch();},
     // 書き出しと一緒に保存するサムネ：縦は「⬇ 縦のサムネ」と同じ画像（すみぽん 2026-12-09）。横はツールにサムネが無いので部品が表紙のコマを使う
@@ -20308,7 +20340,7 @@ async function cpDescRender(force){
   // インスタ・TikTok はタイトルなし・URL なし（note はプロフィールのリンクへ）。TikTok は長め。固定コメントは作らない
   // 冒頭（検索・タップで見える）は動画の中身。note の案内はそのあと。記事が無いときは AI の文を使わず決まった文（この会社の分析があるように読めないように。すみぽん 2026-12-01）
   const noteHook=notes.length?String(ai.note_hook||'').trim():'note では個別銘柄の分析をしています。';
-  const noteBlock=[noteHook,notes.length?'▼ 株価分析（note）\n'+notes.join('\n'):'▼ 個別銘柄の分析（note）\n'+dgNoteUrl()].filter(Boolean).join('\n');
+  const noteBlock=[noteHook,notes.length?'▼ 株価分析（note）\n'+notes.join('\n'):'▼ 個別銘柄の分析（note）\n'+dgNoteUrl('cp')].filter(Boolean).join('\n');
   const asofL=(KV&&KV.ranking&&KV.ranking.asofLabel)?KV.ranking.asofLabel(data.companies):'';
   const dataBlock='■ データ\n株価：'+(asofL?asofL+'の終値（6か月）':data.price_asof?jpDateRk(data.price_asof)+'時点の終値（6か月）':'')+'\n決算：\n'+data.companies.map(c=>'・'+c.name+'：'+[(cs[c.id]||{}).period_label,(cs[c.id]||{}).doc_kind].filter(Boolean).join(' ')).join('\n');
   let fixed='';try{fixed=String(kgGet('dg-fixed')||DG_FIXED_DEF).trim();}catch(e){}
@@ -20394,7 +20426,17 @@ function cpRenderSide(){
 // ほかの PJ の動画データ・設定は KTStore.fetchDocs、読み上げ音声は KT_TTS.getFor（開いていない PJ のファイルを読む）
 // ============================================================
 let _dgHandle=null,_dgItems=[],_dgLoadedKey='',_dgLoading=null,_dgDescTimer=null,_dgThTimer=null;
-const dgNoteUrl=()=>(String(kgGet('note-url')||'').trim()||'https://note.com/');
+// note の案内の値：ジャンルごとの欄（空なら共通の欄、それも空なら初期値）。g は NT_GENRES の earn / digest / cp / rk
+function ntConf(g){
+  const v=k=>String(kgGet(k)||'').trim();
+  const caption=v('nt-cap@'+g)||v('nt-cap')||NT_DEF.cap;
+  return {title:v('nt-title')||NT_DEF.title,sub:v('nt-sub')||NT_DEF.sub,caption,bridge_caption:g==='digest'?(v('nt-cap-bridge@digest')||caption):undefined,
+    url:v('nt-url@'+g)||v('nt-url')||NT_DEF.url,script:(g==='digest'?v('dg-outro'):v('nt-script@'+g))||v('nt-script')||NT_DEF.script};
+}
+const dgNoteUrl=(g='digest')=>ntConf(g).url;
+// QR は URL ごとに1回だけ作る
+const _ntQr={};
+async function ntQr(url){if(!_ntQr[url])_ntQr[url]=await dgQr(url);return _ntQr[url];}
 // 最後のスライドの QR（note の URL）。data URL。作れなければ null
 async function dgQr(url){try{const c=await yqQr(url,400,'#1e3a5f','#ffffff');return c.toDataURL('image/png');}catch(e){console.warn('[digest] qr',e);return null;}}
 function dgVal(id){const el=document.getElementById(id);return el?el.value:'';}
@@ -20526,11 +20568,14 @@ async function dgLoadItems(force){
     if(dates.length){const d=dates[dates.length-1];if(!settings.date_auto||settings.date===settings.date_auto)settings={...settings,date:d,date_auto:d};else settings={...settings,date_auto:d};}
     // 最後の文：共通設定の初期値（手で直していなければ追従）
     dgFixedMigrate();
-    const outroDef=String(kgGet('dg-outro')||DG_OUTRO_DEF);
+    // 台本は ⚙ 設定の「noteの案内」の決算まとめの欄（空なら共通）。横の文なので「プロフィール」は「概要欄」に（縦の文は部品が「概要欄」→「プロフィール」に戻して作る）
+    const nt=ntConf('digest');
+    const outroDef=nt.script.replace(/プロフィール/g,'概要欄');
     if(!String(settings.outro.text||'').trim()||settings.outro_auto===undefined||settings.outro.text===settings.outro_auto){if(settings.outro.text!==outroDef)settings={...settings,outro:{text:outroDef,seconds:null}};settings={...settings,outro_auto:outroDef};}
     // QR（note の URL が変わったら作り直す）
-    const noteUrl=dgNoteUrl();
-    if(!settings.note_qr||settings.note_qr_url!==noteUrl){settings={...settings,note_qr:await dgQr(noteUrl),note_qr_url:noteUrl};}
+    const noteUrl=nt.url;
+    if(!settings.note_qr||settings.note_qr_url!==noteUrl){settings={...settings,note_qr:await ntQr(noteUrl),note_qr_url:noteUrl};}
+    settings={...settings,note_promo:{title:nt.title,sub:nt.sub,caption:nt.caption,bridge_caption:nt.bridge_caption}};
     // 冒頭・最後の読み上げ：前に作ったものの頭で読まれた速さの指示文と、最後の雑音を落とす（1度確かめたら edgeChecked を残す。すみぽん 2026-11-12）
     // あわせて頭とお尻の長い無音を詰める（頭 0.1 秒・お尻 0.2 秒だけ残す。縦の最後の文の前に長い無音があった。tightChecked を残す）
     for(const w of ['intro','outro','outro_v']){
@@ -21250,7 +21295,7 @@ const EV_IMG_SIZES={'45':{w:1080,h:1350,label:'4:5'},'34':{w:1080,h:1440,label:'
 function evImgRatio(){try{return localStorage.getItem(EV_IMG_RATIO_KEY)==='34'?'34':'45';}catch(e){return '45';}}
 function evImgRatioSet(v){try{localStorage.setItem(EV_IMG_RATIO_KEY,v==='34'?'34':'45');}catch(e){}const el=document.getElementById('ev-img-ratio');if(el)el.value=evImgRatio();}
 document.addEventListener('DOMContentLoaded',()=>evImgRatioSet(evImgRatio()));
-const EV_IMG_SKIP=['thumbnail','cover','stock_price'];
+const EV_IMG_SKIP=['thumbnail','cover','stock_price','note'];
 const EV_IMG_HEAD={summary:'📊',quarter:'🗓',pl_waterfall:'🧾',income_trend:'📈',forecast:'🎯',balance_sheet:'🏦',cash_flow:'💴',segments:'🧩',highlights:'🔎',conclusion:'📝'};
 // スライドを紹介するだけの文（台本の定型文。kessan-visualizer src/narration/script.ts）。中身のある文（「〜は上方修正されました」など）は残す
 const EV_IMG_INTRO=[
@@ -22118,6 +22163,20 @@ async function dgCopy(id,btn){
     <div class="kg-sec">
       <h3>投稿の定型文</h3>
       <div id="kg-g-post"></div>
+    </div>
+    <div class="kg-sec">
+      <h3>noteの案内（動画の最後のスライド）</h3>
+      <div class="kg-note">下のジャンルごとの欄が空なら、共通の値を使います。</div>
+      <h4>共通</h4>
+      <div id="kg-g-note"></div>
+      <h4>決算分析</h4>
+      <div id="kg-g-note-earn"></div>
+      <h4>決算まとめ</h4>
+      <div id="kg-g-note-digest"></div>
+      <h4>企業比較</h4>
+      <div id="kg-g-note-cp"></div>
+      <h4>ランキング</h4>
+      <div id="kg-g-note-rk"></div>
     </div>
     <div class="kg-sec">
       <h3>決算まとめ</h3>
