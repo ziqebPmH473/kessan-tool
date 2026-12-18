@@ -21290,25 +21290,37 @@ async function evImgViz(){
   return {KV,viz,settings,scenes};
 }
 function evImgPeriod(viz){const p=String((viz&&viz.company&&viz.company.fiscal_period_label)||'').trim();return !p?'決算':/決算\s*$/.test(p)?p:p+' 決算';}
-function evImgTags(viz){
-  const name=ktShortName(VD_CFG.ev.name()||(viz&&viz.company&&viz.company.name)||'').replace(/[\s　・･·（）()「」\-－.,、。&＆]/g,'');
-  const generic=getMarket()==='us'?['#決算','#米国株','#株式投資','#決算分析']:['#決算','#日本株','#株式投資','#決算分析'];
-  const all=[name?'#'+evImgHalf(name):'',...generic].filter(t=>t&&t.length>1);
-  return all.filter((t,i)=>all.indexOf(t)===i).slice(0,5).join(' ');
+// ハッシュタグ：YouTube の概要欄と同じタグ（分析動画の設定 posts.yt_desc の最後のタグの行。手で直していればその行）。#Shorts などショート向けのタグは外す。5つまで（すみぽん 2026-12-18「汎用的なものじゃないのがいい。YouTube と同じで。ショートみたいなのはいらない」）
+function evImgTags(v){
+  const po=(v.settings&&v.settings.posts)||{};
+  const lastTags=t=>String(t||'').trim().split('\n').map(x=>x.trim()).filter(x=>x.startsWith('#')).pop()||'';
+  let tags=(lastTags(po.yt_desc)||lastTags(po.auto_yt_desc)).split(/\s+/).filter(t=>t.startsWith('#')&&t.length>1&&!/short/i.test(t));
+  if(!tags.length){   // まだ YouTube の文が無いとき：YouTube と同じ作り（#決算分析・社名・コード）
+    const tag=x=>{const t=String(x||'').replace(/[\s　・･·、,。.!！?？「」『』（）()［］\[\]【】&＆'"’\-‐－—―~〜:：/／]/g,'');return t?'#'+t:'';};
+    tags=['#決算分析',tag(VD_CFG.ev.name()||(v.viz.company&&v.viz.company.name)),tag(VD_CFG.ev.code()||(v.viz.company&&v.viz.company.code))];
+  }
+  tags=tags.map(evImgHalf).filter(Boolean);
+  return tags.filter((t,i)=>tags.indexOf(t)===i).slice(0,5).join(' ');
 }
-// 投稿文：1行目に社名と決算期、そのあとに表紙の台本、画像に入れた場面ごとに見出し＋台本
+// タイトル（「📊 社名（コード） 決算期 決算」。投稿文には入れない。すみぽん 2026-12-18）
+function evImgTitle(v){
+  const code=VD_CFG.ev.code()||(v.viz.company&&v.viz.company.code)||'',name=VD_CFG.ev.name()||(v.viz.company&&v.viz.company.name)||'';
+  return evImgHalf(`📊 ${name}${code?`（${code}）`:''} ${evImgPeriod(v.viz)}`);
+}
+// 場面の見出しを投稿文だけ言い換える（スライドの題は変えない）
+const EV_IMG_HEAD_TEXT={conclusion:'まとめ'};
+// 投稿文：表紙の台本、そのあとに画像に入れた場面ごとに見出し＋台本、最後にハッシュタグ
 function evImgCaption(v){
   const nar=(v.settings&&v.settings.narration)||{};
-  const code=VD_CFG.ev.code()||(v.viz.company&&v.viz.company.code)||'',name=VD_CFG.ev.name()||(v.viz.company&&v.viz.company.name)||'';
-  const L=[`📊 ${name}${code?`（${code}）`:''} ${evImgPeriod(v.viz)}`];
+  const L=[];
   const txt=id=>{const n=nar[id];return n&&typeof n.text==='string'?evImgDropIntro(evImgUnread(n.text.trim())):'';};
   const cover=txt('cover');if(cover)L.push(cover);
   for(const sc of v.scenes){
     const t=txt(sc.id);if(!t)continue;   // 文が残らない場面は見出しも出さない
-    L.push('',`${EV_IMG_HEAD[sc.id]||'▶'} ${sc.title}`,t);
+    L.push('',`${EV_IMG_HEAD[sc.id]||'▶'} ${EV_IMG_HEAD_TEXT[sc.id]||sc.title}`,t);
   }
-  L.push('',evImgTags(v.viz));
-  return evImgHalf(L.join('\n')).replace(/\n{3,}/g,'\n\n');
+  L.push('',evImgTags(v));
+  return evImgHalf(L.join('\n')).replace(/\n{3,}/g,'\n\n').trim();
 }
 // 1枚目：縦サムネ（2段の文）を画像投稿の大きさで
 async function evImgThumb(sz){
@@ -21343,7 +21355,7 @@ async function evImgMake(btn){
     evImgOut={base,
       files:list.map((f,i)=>({title:f.title,blob:f.blob,url:URL.createObjectURL(f.blob),name:`${base}_${String(i+1).padStart(2,'0')}_${eaSafeName(f.title)}.png`})),
       caption:evImgCaption(v),
-      ttTitle:evImgHalf(`${ktShortName(name)}の決算を図解｜${evImgPeriod(v.viz)}`)};
+      ttTitle:evImgTitle(v)};
     evImgRender();
     evImgStatus(`✅ ${list.length}枚できました（${sz.label}）`+(thumb?'':'（縦サムネの文が空なので、サムネは入れていません）'),thumb?'ok':'');
   }catch(e){evImgStatus('❌ '+(e&&e.message||e),'error');}
@@ -21361,7 +21373,7 @@ function evImgRender(){
     <div style="display:flex;gap:6px;overflow-x:auto;padding:4px 0;">${o.files.map(f=>`<a href="${f.url}" target="_blank" title="${esc(f.name)}" style="flex:none;"><img src="${f.url}" alt="${esc(f.title)}" style="height:180px;border:1px solid var(--border,#e2e8f0);border-radius:4px;display:block;"></a>`).join('')}</div>
     <div style="display:flex;gap:6px;align-items:center;margin-top:4px;"><span style="font-size:11px;color:var(--text-sub);">投稿文（Instagram・TikTok の説明文など）</span><span id="ev-img-capn" style="font-size:11px;color:var(--text-sub);">${o.caption.length}文字</span><button class="btn-sm" onclick="copyText(document.getElementById('ev-img-cap').value,this)">📋 コピー</button></div>
     <textarea id="ev-img-cap" oninput="document.getElementById('ev-img-capn').textContent=this.value.length+'文字'" rows="8" style="width:100%;resize:vertical;font-size:12px;margin-top:2px;">${esc(o.caption)}</textarea>
-    <div style="display:flex;gap:6px;align-items:center;margin-top:6px;"><span style="font-size:11px;color:var(--text-sub);">TikTok タイトル</span><button class="btn-sm" onclick="copyText(document.getElementById('ev-img-tt').value,this)">📋 コピー</button></div>
+    <div style="display:flex;gap:6px;align-items:center;margin-top:6px;"><span style="font-size:11px;color:var(--text-sub);">タイトル（TikTok など）</span><button class="btn-sm" onclick="copyText(document.getElementById('ev-img-tt').value,this)">📋 コピー</button></div>
     <input id="ev-img-tt" value="${esc(o.ttTitle)}" style="width:100%;font-size:12px;">`;
 }
 const evImgCapText=()=>(document.getElementById('ev-img-cap')||{}).value??(evImgOut&&evImgOut.caption)??'';
