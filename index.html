@@ -21314,9 +21314,8 @@ function evImgCaption(v){
   const nar=(v.settings&&v.settings.narration)||{};
   const L=[];
   const txt=id=>{const n=nar[id];return n&&typeof n.text==='string'?evImgDropIntro(evImgUnread(n.text.trim())):'';};
-  const cover=txt('cover');if(cover)L.push(cover);
-  // 株価の推移は画像に入れないが、台本（決算を受けて株価は〜しました）は1行目のすぐ下に見出しなしで続ける（すみぽん 2026-12-18）
-  const price=txt('stock_price');if(price)L.push(price);
+  // 株価の推移は画像に入れないが、台本（決算を受けて株価は〜しました）は1行目に改行なしで続ける（すみぽん 2026-12-18）
+  const first=txt('cover')+txt('stock_price');if(first)L.push(first);
   for(const sc of v.scenes){
     const t=txt(sc.id);if(!t)continue;   // 文が残らない場面は見出しも出さない
     L.push('',`${EV_IMG_HEAD[sc.id]||'▶'} ${EV_IMG_HEAD_TEXT[sc.id]||sc.title}`,t);
