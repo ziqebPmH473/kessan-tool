@@ -935,6 +935,98 @@ body:not(.kt-yt) #yt-root>.sa-subtabs{position:static;}
 .s5-rlist{list-style:none;display:flex;flex-direction:column;gap:var(--s5-lgap,10px);}
 .s5-rlist li{font-size:var(--s5-fsize,18px);color:#475569;padding-left:18px;position:relative;line-height:1.55;}
 .s5-rlist li::before{content:'・';position:absolute;left:0;color:#94a3b8;}
+/* ===== 株価分析スライド（新しい見た目。2026-12-23）。前の見た目は .s1-〜.s6- のまま残す ===== */
+.ns *{box-sizing:border-box;margin:0;padding:0;border:0;letter-spacing:normal}
+.ns i,.ns em,.ns u{font-style:normal;text-decoration:none}
+.ns ul{list-style:none}
+.ns>*{flex-shrink:0}
+.ns{background:#fff;color:#111;padding:36px 48px 44px;display:flex;flex-direction:column;line-height:1.45;font-size:20px;text-align:left}
+.ns small{font-size:.58em;font-weight:700;margin-left:2px}
+.ns footer{position:absolute;right:48px;bottom:14px;font-size:15px;line-height:22px;font-weight:500;color:#777d86}
+.ns header{display:flex;justify-content:space-between;align-items:flex-end}
+.ns h1{font-size:44px;font-weight:900;line-height:1.15;color:#111}
+.ns h1 i{font-size:22px;font-weight:500;color:#5b6068;margin-left:14px}
+.ns h2{font-size:23px;font-weight:900;margin-bottom:6px;color:#111}
+.ns h3{font-size:16px;font-weight:500;color:#56606a}
+.ns li,.ns p{text-wrap:pretty}
+/* 01 */
+.ns header p{font-size:19px;color:#4a4f57;margin-top:4px}
+.ns .pr{text-align:right;white-space:nowrap}
+.ns .pr b{font-size:52px;font-weight:900;line-height:1;display:block}
+.ns .pr span{font-size:18px;color:#4a4f57}
+.ns .pr em{font-size:26px;font-weight:900;color:#c22f3d;margin-right:10px}
+.ns .pr em.up{color:#15803d}
+.ns .mid{flex:1;min-height:0;display:flex;gap:40px;margin:10px 0 12px}
+.ns .cw{flex:1;min-width:0;display:flex;flex-direction:column}
+.ns .cw .ch{flex:1;min-width:0;min-height:0;overflow:hidden}
+.ns dl{width:290px;display:flex;flex-direction:column;justify-content:space-between}
+.ns dl div{display:flex;justify-content:space-between;align-items:baseline;border-top:1px solid #d5d8dd;padding-top:3px;flex:1}
+.ns dt{font-size:18px;color:#4a4f57;white-space:nowrap}
+.ns dd{font-size:22px;font-weight:700}
+.ns dl div:last-child dd{font-size:19px}
+.ns .rw section{display:flex;border-top:1px solid #c9cdd4;padding:7px 0 6px}
+.ns .rw section:first-child{border-top:3px solid #111}
+.ns .rw h2{width:200px;flex:none;font-size:21px;line-height:1.35;margin:0}
+.ns .rw .k h2{color:#0047ab}
+.ns .rw ul{flex:1}
+.ns li{position:relative;padding-left:1.05em;font-size:var(--fs)}
+.ns li::before{content:'';position:absolute;left:.15em;top:.56em;width:.38em;height:.38em;background:#17202e}
+.ns .rw li{line-height:1.42;margin-bottom:2px}
+.ns .rw .k li::before{background:#0047ab}
+/* 02・03 */
+.ns.a2,.ns.a3{justify-content:space-between}
+.ns .sc{display:grid;grid-template-columns:repeat(3,1fr);gap:36px}
+.ns .sc section{border-top:4px solid var(--c);padding-top:8px;display:flex;flex-direction:column}
+.ns .sc .bear{--c:#c22f3d}.ns .sc .base{--c:#6a717c}.ns .sc .bull{--c:#0047ab}
+.ns .sc h2{color:var(--c);margin:0}
+.ns .sc em{font-size:18px;font-weight:700;color:#4a4f57}
+.ns .sc b{font-size:33px;font-weight:900;line-height:1.25}
+.ns .sc p{font-size:var(--fs);line-height:1.45;margin-top:6px;color:#25282d}
+.ns .kp{display:grid;grid-template-columns:repeat(3,1fr);gap:36px}
+.ns .kp span{display:block;font-size:18px;color:#4a4f57}
+.ns .kp b{display:block;font-size:44px;font-weight:900;line-height:1.15}
+.ns .kp small{font-size:17px;font-weight:500;color:#4a4f57;margin:0}
+/* 04 */
+.ns .ms{flex:1;min-height:0;display:grid;gap:14px 16px;margin:16px 0 6px}
+.ns.gr .ms{grid-template-columns:1fr 1fr}
+.ns.a4 section{background:#f2f4f8;border-radius:14px;padding:14px 24px;display:flex;flex-direction:column;justify-content:space-between;min-height:0}
+.ns.ro section{flex-direction:row;align-items:center}
+.ns.ro section>div:last-child{width:560px}
+.ns.a4 h2{margin:0;line-height:1.3;white-space:nowrap}
+.ns .n{display:flex;align-items:baseline;gap:14px;font-size:17px;color:#46505f;white-space:nowrap}
+.ns .n b{font-size:var(--z);font-weight:900;color:#17202e;margin-left:7px;line-height:1.2}
+.ns .n .t b{color:#0047ab}
+.ns .n>i{font-size:24px}
+.ns.a4 p{font-size:var(--fs);line-height:1.42;color:#25282d}
+.ns.sm section{padding:9px 24px}
+.ns.sm p{line-height:1.35}
+.ns .lg{position:absolute;left:48px;bottom:12px;display:flex;align-items:center;gap:8px;font-size:16px;color:#46505f}
+.ns .lg i{width:26px;height:12px;background:#17202e;border-radius:2px}
+.ns .lg u{width:26px;height:18px;background:#b5cdf3;border-left:4px solid #0047ab;margin-left:16px}
+/* 05 */
+.ns .bx{flex:1;min-height:0;margin-top:22px;display:grid;grid-template-columns:1fr 1fr;gap:24px;align-content:start}
+.ns .bx section{background:#f2f4f8;border-radius:14px;overflow:hidden;--c:#a35a00}
+.ns .bx .r0{--c:#c22f3d}
+.ns .bx h2{background:var(--c);color:#fff;margin:0;padding:0 26px;height:82px;display:flex;flex-direction:column;justify-content:center;font-size:28px;line-height:1.25}
+.ns .bx h2 em{display:block;font-weight:500;font-size:18px}
+.ns .bx ul{padding:24px 26px 4px}
+.ns .bx li{line-height:1.45;margin-bottom:22px}
+.ns .bx li::before{background:var(--c)}
+/* 06 */
+.ns .two{flex:1;min-height:0;display:grid;grid-template-columns:740px 400px;gap:44px;margin-top:16px}
+.ns.a6 h2{margin-bottom:4px}
+.ns .lg6{display:flex;align-items:center;gap:8px;font-size:18px;font-weight:700;margin-top:4px}
+.ns .lg6 i{width:22px;height:14px;border-radius:3px}
+.ns .lg6 i:not(:first-child){margin-left:18px}
+.ns .two>div:last-child{display:flex;flex-direction:column}
+.ns .ml{flex:1;display:flex;flex-direction:column;justify-content:space-between}
+.ns .ml>div{border-top:1px solid #c9cdd4;padding-top:7px}
+.ns .ml h3{font-size:18px;font-weight:700;color:#111;line-height:1.3}
+.ns .ml p{font-weight:900;line-height:1.3;white-space:nowrap}
+.ns .ml p b{color:#0047ab;font-weight:900}
+.ns .ml p i{margin:0 8px;color:#777d86;font-weight:500}
+.ns .ml.tight h3{font-size:16px}
+.ns .ml.tight>div{padding-top:4px}
 /* ===== 株価分析タブ：他タブと見た目・挙動を揃える ===== */
 /* ページ全体はスクロールさせず、サイドバーとプレビューの中だけスクロールする
    （元ツールと同じ挙動。3タブ共通で適用） */
@@ -2468,6 +2560,13 @@ FCF|マイナス|黒字化|営業CFが投資CFを上回る状態
       <button class="btn-danger" onclick="clearData()">✕ クリア</button>
     </div>
     <textarea id="ta-data" placeholder="出力データ作成の結果がここに入ります（手貼りも可）" style="min-height:40px;" oninput="debouncedPrev()"></textarea>
+    <div class="row" style="flex-wrap:nowrap;gap:4px;align-items:center;">
+      <label for="sa-look" style="font-size:11px;color:var(--text-sub);flex:none;">見た目</label>
+      <select id="sa-look" style="flex:1;min-width:0;font-size:11px;padding:4px;" onchange="renderPrev()" title="スライドの見た目。プロジェクトごとに覚えます">
+        <option value="" selected>新しい</option>
+        <option value="old">前のもの</option>
+      </select>
+    </div>
     <details>
       <summary style="font-size:11px;color:var(--text-sub);cursor:pointer;">まとめスライドの目盛り（空欄=自動）</summary>
       <div class="row" style="flex-wrap:nowrap;gap:4px;align-items:center;margin-top:4px;">
@@ -7895,6 +7994,11 @@ function buildS5(d){
 function buildAll(d){
   const info=parseBankyo(d);
   const n=info.name||'';const c=info.code||'';
+  const look=document.getElementById('sa-look');
+  if(!look||look.value!=='old'){
+    const names=['01_現状整理','02_短期予測','03_12か月シナリオ','04_転換点','05_リスク','06_まとめ'];
+    return snBuild(d).map((s,i)=>({...s,name:`${c}_${n}_${names[i]}`}));
+  }
   return[
     {html:buildS1(d),name:`${c}_${n}_01_現状整理`},
     {html:buildS2(d),name:`${c}_${n}_02_短期予測`},
@@ -7904,6 +8008,181 @@ function buildAll(d){
     {html:buildS6(d),name:`${c}_${n}_06_まとめ`},
   ];
 }
+
+// ============================================================
+// 株価分析スライド（新しい見た目。2026-12-23）
+// 前の見た目（buildS1〜S6）と、同じデータ・同じ読み取り関数を使う。「2.」の「見た目」で選ぶ（sa-look）。
+// CSS は .ns の中だけ。置いたあとに slide.fit(置いた箱) を呼ぶと、図を描いて文を枠に収める。
+// ============================================================
+const snBuild=(()=>{
+const N = s => (String(s).replace(/,/g, '').match(/\d+(?:\.\d+)?/g) || []).map(Number);
+const SIG = 'すみっこマネー大学/@sumikko_money';
+const COL = { bear: '#c22f3d', base: '#6a717c', bull: '#0047ab', ink: '#111', sub: '#5b6068', grid: '#e4e6ea', tgt: '#a35a00' };
+const svg = (w, h, s) => `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" font-family="'Noto Sans JP','Hiragino Sans','Yu Gothic','Meiryo',Arial,sans-serif" style="display:block">${s}</svg>`;
+const li = a => a.map(s => `<li>${esc(trimDot(s))}</li>`).join('');
+const tw = s => [...String(s)].reduce((a, c) => a + (/[ -~]/.test(c) ? .58 : 1), 0);
+const numW = s => { const m = addComma(s).match(/^([-+▲▼±]*[\d,.]+(?:〜[\d,.]+)?)(.*)$/); return m ? tw(m[1]) + tw(m[2]) * .6 : tw(s); };
+const big = s => esc(addComma(s)).replace(/^([-+▲▼±]*[\d,.]+(?:〜[\d,.]+)?)(.*)$/, '$1<small>$2</small>');
+
+// ===== モノサシ：値と目安の読み取り =====
+// 値：▲38.23億円（会計のマイナス）と ▲+8.2%（増加の印）を読み分ける。数字が無ければ NaN
+function msNum(s) {
+  s = String(s).replace(/,/g, '').replace(/[−－]/g, '-').trim();
+  const m = s.match(/([▲▼±]?)\s*([-+]?)(\d+(?:\.\d+)?)/); if (!m) return NaN;
+  const neg = m[2] === '-' || (!m[2] && (m[1] === '▲' || m[1] === '▼'));
+  const u = s.slice(m.index + m[0].length), k = /^兆/.test(u) ? 1e12 : /^億/.test(u) ? 1e8 : /^万/.test(u) ? 1e4 : 1;
+  return (neg ? -1 : 1) * m[3] * k;
+}
+const msUnit = s => String(s).replace(/[-+▲▼±−－\d,.〜～\s]|以上|以下|未満|以内|超|前後|約|兆|億|万/g, '');
+// 目安：{lo,hi}（片側だけなら ±Infinity）。向きは目安の文字 → 無ければ補足文の「同じ数字＋以上/以下」から読む
+function msGoal(t, note) {
+  const s = String(t).replace(/～|~/g, '〜');
+  let w = (s.match(/以上|以下|未満|以内|超/) || [''])[0], add = '';
+  const rg = s.match(/^(.*?\d[\d,.]*)([^\d〜]*)〜\s*(.*)$/);
+  if (rg) {
+    const tail = (rg[3].match(/\d[\d,.]*\s*([兆億万]?)/) || [])[1] || '';
+    const a = msNum(rg[1] + (rg[2].trim() || tail)), b = msNum(rg[3]);
+    if (/以上|超/.test(w)) return { lo: Math.min(a, b), hi: Infinity, add };
+    if (/以下|未満|以内/.test(w)) return { lo: -Infinity, hi: Math.max(a, b), add };
+    return { lo: Math.min(a, b), hi: Math.max(a, b), add };
+  }
+  const v = msNum(s); if (!isFinite(v)) return null;
+  if (!w && !/前後|約/.test(s)) {
+    const re = /([-+▲▼±−－]*\d[\d,]*(?:\.\d+)?\s*[兆億万]?[^\d\s、。〜以未超を]{0,4})(以上|以下|未満|以内|超|を超|を下回|を上回)/g; let m;
+    while ((m = re.exec(note || ''))) if (Math.abs(msNum(m[1]) - v) <= Math.abs(v) * 1e-6) { w = { 'を超': '超', 'を下回': '未満', 'を上回': '超' }[m[2]] || m[2]; add = w; break; }
+  }
+  if (/以上|超/.test(w)) return { lo: v, hi: Infinity, add };
+  if (/以下|未満|以内/.test(w)) return { lo: -Infinity, hi: v, add };
+  return { lo: v, hi: v, add };
+}
+// 図：0 からの棒＝現在、水色の帯＝目安の範囲。マイナスは 0 の左へ伸びる
+function msBar(cur, goal, w, note, sm) {
+  const c = msNum(cur), g = msGoal(goal, note);
+  if (!isFinite(c) || !g || msUnit(cur) !== msUnit(goal)) return '';
+  const pts = [0, c, g.lo, g.hi].filter(isFinite); let lo = Math.min(...pts), hi = Math.max(...pts); const sp = (hi - lo) || 1;
+  if (lo < 0 || g.lo === -Infinity && lo === 0 && g.hi <= 0) lo -= sp * .12; hi += sp * .16;
+  const X = v => Math.max(0, Math.min(w, (v - lo) / (hi - lo) * w)), H = sm ? 32 : lo < 0 ? 52 : 40, y = sm ? 10 : 13;
+  const a = X(g.lo), b = X(g.hi), one = g.lo === g.hi;
+  let s = `<rect x="0" y="${y}" width="${w}" height="14" rx="3" fill="#dde2ea"/>`;
+  if (!one) s += `<rect x="${a}" y="${y - 8}" width="${Math.max(6, b - a)}" height="30" rx="3" fill="#b5cdf3"/>`;
+  s += `<rect x="${Math.min(X(0), X(c))}" y="${y}" width="${Math.max(3, Math.abs(X(c) - X(0)))}" height="14" rx="2" fill="#17202e"/>`;
+  [g.lo, g.hi].filter(isFinite).forEach(v => s += `<rect x="${X(v) - 3.5}" y="${y - 10}" width="7" height="34" fill="#fff"/><rect x="${X(v) - 2}" y="${y - 9}" width="4" height="32" fill="#0047ab"/>`);
+  if (lo < 0) s += `<line x1="${X(0)}" x2="${X(0)}" y1="${y - 5}" y2="${y + 19}" stroke="#17202e" stroke-width="2"/><text x="${X(0)}" y="${H - (sm ? 99 : 1)}" text-anchor="middle" font-size="14" font-weight="500" fill="#46505f">0</text>`;
+  return svg(w, H, s);
+}
+const goalTxt = t => { const g = msGoal(t.target, t.note); return t.target + (g ? g.add : ''); };
+
+return function build(D) {
+  const I = parseBankyo(D), ST = parseShortTerm(D), R12 = parse12m(D), TP = parseTurning(D), CONS = parseConsensus(D), RK = parseRisks(D);
+  const code = I.code, px = s => fmtPrice(s, code), pc = s => cleanPct(s), P0 = N(ST.p0)[0] || N(I.price)[0], TGT = CONS[0] ? N(CONS[0].val)[0] : 0, down = !String(ST.direction).includes('上昇');
+  const CL = getSec(D, 'チャート');
+  const K = CL.map(l => l.split(',')).filter(a => a.length > 4).map(a => ({ d: a[0], o: +a[1], h: +a[2], l: +a[3], c: +a[4], v: +a[5] || 0 })).filter(k => [k.o, k.h, k.l, k.c].every(isFinite)).sort((a, b) => a.d < b.d ? -1 : 1);
+  const T = (x, y, t, a, c, z, b) => `<text x="${x}" y="${y}" text-anchor="${a || 'start'}" fill="${c || COL.sub}" font-size="${z || 17}" font-weight="${b || 500}">${t}</text>`;
+  const ticks = (lo, hi, n, st) => { const r = (hi - lo) / n, e = 10 ** Math.floor(Math.log10(r)), f = r / e; let s = (f < 1.5 ? 1 : f < 3 ? 2 : f < 7 ? 5 : 10) * e; const o = []; if (st > 0 && (hi - lo) / st <= 10) s = st; for (let t = Math.ceil(lo / s) * s; t <= hi; t += s) o.push(t); return o; };
+  // 株価の図。groups＝右側に同じ目盛りで並べるレンジ
+  function chart(w, h, o) {
+    const G = o.groups || [], GW = o.gw || 0, vals = K.flatMap(k => o.candle ? [k.h, k.l] : [k.c]);
+    G.forEach(g => g.rows.forEach(r => vals.push(...N(r.range)))); if (o.tgt && TGT) vals.push(TGT); if (P0) vals.push(P0);
+    if (!vals.length || (o.candle && !K.length)) return '';
+    let lo = Math.min(...vals), hi = Math.max(...vals); const d0 = lo, d1 = hi, p = (hi - lo || hi * .1 || 1) * .06; lo -= o.candle ? (hi - lo) * .24 : p; hi += p;
+    // 目盛りの手動設定（空欄＝自動）。描くものがはみ出す値は、入るところまで広げる
+    const ax = o.ax || {}; if (isFinite(ax.min)) lo = Math.min(ax.min, d0); if (isFinite(ax.max)) hi = Math.max(ax.max, d1);
+    const x1 = w - 64 - GW * G.length, y0 = G.length ? 34 : 8, y1 = h - (o.noMonth ? 10 : 29), X = i => K.length ? 2 + (i + .5) * (x1 - 2) / K.length : x1 - 10, Y = v => y0 + (hi - v) / (hi - lo) * (y1 - y0), L = K.length - 1;
+    let s = '', pm = '', lx = -99;
+    ticks(lo, hi, 4, ax.step).forEach(t => s += `<line x1="2" x2="${w - 64}" y1="${Y(t)}" y2="${Y(t)}" stroke="${COL.grid}"/>` + T(w, Y(t) + 6, (t || 0).toLocaleString(), 'end'));
+    if (!o.noMonth) K.forEach((k, i) => { const m = +k.d.slice(5, 7); if (m !== pm) { if (i && X(i) - lx > 44 && X(i) < x1 - 14) { s += T(X(i), h - 5, m, 'middle'); lx = X(i); } pm = m; } });
+    if (o.candle) {
+      const cw = (x1 - 2) / K.length * .62, mv = Math.max(...K.map(k => k.v)) || 1;
+      K.forEach((k, i) => { const c = k.c >= k.o ? '#d63a3a' : '#2b66d9', a = Y(Math.max(k.o, k.c)), b = Y(Math.min(k.o, k.c)), q = k.v / mv * (y1 - y0) * .16; s += `<rect x="${X(i) - cw / 2}" y="${y1 - q}" width="${cw}" height="${q}" fill="${c}" fill-opacity=".35"/><line x1="${X(i)}" x2="${X(i)}" y1="${Y(k.h)}" y2="${Y(k.l)}" stroke="${c}" stroke-width="2"/><rect x="${X(i) - cw / 2}" y="${a}" width="${cw}" height="${Math.max(2, b - a)}" fill="${c}"/>`; });
+    } else {
+      const pt = K.map((k, i) => `${X(i).toFixed(1)},${Y(k.c).toFixed(1)}`).join(' ');
+      if (K.length) s += `<polygon points="${X(0)},${y1} ${pt} ${X(L)},${y1}" fill="#0047ab" fill-opacity=".08"/><polyline points="${pt}" fill="none" stroke="#0047ab" stroke-width="3.5" stroke-linejoin="round"/>`;
+      if (P0) s += `<line x1="${X(L)}" x2="${w - 64}" y1="${Y(P0)}" y2="${Y(P0)}" stroke="#111" stroke-width="2" stroke-dasharray="3 5"/>`;
+      const pv = K.slice(-10, -1), rise = pv.reduce((a, k) => a + k.c, 0) / pv.length < P0;
+      G.forEach((g, gi) => {
+        const bx = x1 + GW * gi + 26, bw = o.bw || 100; s += T(bx, 18, g.title, 'start', '#111', 18, 700);
+        const it = g.rows.filter(r => N(r.range).length).map(r => { const n = N(r.range), a = Y(Math.max(...n)), b = Y(Math.min(...n)); return { r, a, b, y: (a + b) / 2, c: COL[lc(r.label)] }; }).sort((a, b) => a.y - b.y);
+        const gap = o.vals ? 23 : 24; for (let n = 0; n < 20; n++) for (let i = 1; i < it.length; i++) { const q = gap - (it[i].y - it[i - 1].y); if (q > 0) { it[i].y += q / 2; it[i - 1].y -= q / 2; } }
+        it.forEach(t => { s += `<rect x="${bx}" y="${t.a}" width="${bw}" height="${Math.max(6, t.b - t.a)}" rx="3" fill="${t.c}"/>` + T(bx + bw + 10, t.y + 6, o.vals ? addComma(t.r.range) : t.r.label, 'start', t.c, o.vals ? 17 : 20, 700).replace('<text ', '<text stroke="#fff" stroke-width="5" paint-order="stroke" '); });
+        if (o.tgt && TGT) s += `<line x1="${bx - 8}" x2="${bx + bw + 6}" y1="${Y(TGT)}" y2="${Y(TGT)}" stroke="${COL.tgt}" stroke-width="3"/>` + T(bx - 14, rise && Y(TGT) - 8 > Y(P0) - 40 && Y(TGT) - 8 < Y(P0) + 6 ? Y(P0) - 40 : Y(TGT) - 8, 'アナリスト目標 ' + px(String(TGT)), 'end', COL.tgt, 17, 700);
+      });
+      if (!P0) return svg(w, h, s);
+      s += `<circle cx="${X(L)}" cy="${Y(P0)}" r="7" fill="#111" stroke="#fff" stroke-width="2.5"/>`;
+      const ny = rise || Y(P0) + 30 > y1 - 4 ? Y(P0) - 16 : Y(P0) + 30; s += `<text x="${X(L)}" y="${ny}" text-anchor="end" font-size="19" font-weight="700" fill="#111" stroke="#fff" stroke-width="4" paint-order="stroke">現在 ${esc(px(ST.p0))}</text>`;
+    }
+    return svg(w, h, s);
+  }
+  // 横の目盛り（02）
+  function axis(w, rows, marks) {
+    rows = rows.filter(r => N(r.range).length); marks = marks.filter(m => isFinite(m.v)); if (!rows.length && !marks.length) return '';
+    const all = [...rows.flatMap(r => N(r.range)), ...marks.map(m => m.v)]; let lo = Math.min(...all), hi = Math.max(...all); const p = (hi - lo || 1) * .05; lo -= p; hi += p;
+    const X = v => (v - lo) / (hi - lo) * w, y = 34; let s = `<rect x="0" y="${y}" width="${w}" height="34" rx="4" fill="#eceff3"/>`;
+    rows.forEach(r => { const n = N(r.range), a = X(Math.min(...n)), b = X(Math.max(...n)); s += `<rect x="${a}" y="${y}" width="${Math.max(6, b - a)}" height="34" rx="4" fill="${COL[lc(r.label)]}"/>` + T((a + b) / 2, y + 58, r.label, 'middle', COL[lc(r.label)], 20, 700); });
+    const m = marks.slice().sort((a, b) => a.v - b.v), near = m.length > 1 && X(m[1].v) - X(m[0].v) < 250;
+    m.forEach((k, i) => { const x = X(k.v), t = k.t + ' ' + px(String(k.v)), half = tw(t) * 9.5; let a = near ? (i ? 'start' : 'end') : 'middle'; if (x + (a === 'start' ? half * 2 : half) > w) a = 'end'; if (x - half < 0) a = 'start'; const both = near && i && a === 'end'; s += `<line x1="${x}" x2="${x}" y1="${y - 8}" y2="${y + 42}" stroke="${k.c}" stroke-width="4"/>` + (both ? '' : T(x, 18, t, a, k.c, 19, 700)); if (both) s = s.replace(/<text[^>]*>[^<]*<\/text>$/, '') + T(x, 18, m.map(q => q.t + ' ' + px(String(q.v))).join('　'), 'end', '#111', 19, 700); });
+    if (near && X(m[1].v) + tw(m[1].t) * 19 + 90 > w) s = s.replace(new RegExp(`<text[^>]*>${m[0].t} [^<]*</text>`), '');
+    return svg(w, y + 64, s);
+  }
+  const axIn = id => { const e = document.getElementById(id); return e ? parseFloat(e.value) : NaN; }, AX = { min: axIn('s6-axis-min'), max: axIn('s6-axis-max'), step: axIn('s6-axis-step') };
+  const fit = (a, b) => ` data-fit="${Array.from({ length: a - b + 1 }, (_, i) => a - i).join()}"`;   // 入るまで小さくする文字の大きさの候補
+  const METR = [['予想PER', I['PER']], ['実績PBR', I['PBR']], ['配当利回り', I['配当']], ['時価総額', I['時価総額']], ['52週レンジ', I['52週']]].map(([l, v]) => [l, addComma(v || '—')]);
+  const wrap = (c, h) => `<div class="slide ns ${c}">${h}<footer>${SIG}</footer></div>`, H1 = t => `<header><h1>${t}</h1></header>`;
+  const scen = (rows, fs) => `<div class="sc" data-fit="${fs}">${rows.map(r => `<section class="${lc(r.label)}"><h2>${esc(r.label)}</h2><b>${esc(px(r.range))}</b><em>現在値比 ${esc(pc(r.pct))}</em><p>${esc(trimDot(r.cond))}</p></section>`).join('')}</div>`;
+  const chartLbl = `${chartGranularityLabel(CL)}チャート（${chartPeriodLabel(CL)}）`;
+
+  const top1 = `<header><div><h1>${esc(I.name)}<i>${esc(code)}</i></h1><p>${esc(I.desc)}</p></div><div class="pr"><b>${esc(px(I.price))}</b><span><em class="${down ? '' : 'up'}">${esc(pc(I.change))}</em>${esc(I.basis)}</span></div></header>
+<div class="mid"><div class="cw"><h3>${chartLbl}</h3><div class="ch" data-ch="candle"></div></div><dl>${METR.map(m => `<div><dt>${m[0]}</dt><dd>${esc(m[1])}</dd></div>`).join('')}</dl></div>`;
+
+  const third = ST.indicator ? [ST.indicator.label, addComma(ST.indicator.val), ST.indicator.sub] : ['実績PBR', I['PBR'] || '—', 'バリュエーションの参照基準'];
+  const rw = down ? '52週安値' : '52週高値';
+  const top = [['現在の基準株価', px(ST.p0), `${pc(I.change)}（${I.basis}）`], [rw, ST.ref52 ? px(ST.ref52) : '—', '過去52週の参照水準'], third];
+  const s2 = wrap('a2', H1(down ? '短期〜中期の下値シナリオ' : '短期〜中期の上値シナリオ') + `<div class="kp">${top.map(t => `<div><span>${esc(t[0])}</span><b>${esc(t[1])}</b><small>${esc(t[2])}</small></div>`).join('')}</div>` +
+    axis(1184, ST.scenarios.slice(0, 3), [{ v: P0, t: '現在', c: '#111' }, ...(ST.ref52 ? [{ v: N(ST.ref52)[0], t: rw, c: COL.tgt }] : [])]) + scen(ST.scenarios.slice(0, 3), '18,17,16,15,14,13,12,11'));
+  const s3 = wrap('a3', H1('12か月後の想定株価レンジ') + '<div class="ch" data-ch="year" style="height:276px"></div>' + scen(R12, '18,17,17/250,16/250,16/220,15/220,14/220,14/190,13/190,12/190,11/190'));
+
+  const n = TP.length, grid = n === 4 || n >= 6, nz = n >= 6 ? 36 : n === 5 ? 34 : 46;
+  const z = Math.min(nz, ...TP.map(t => Math.floor(((grid ? 536 : 500) - 128) / (numW(t.current) + (t.isDual ? 0 : numW(goalTxt(t)))))));   // 数字の大きさは全カードでそろえる
+  const s4 = wrap('a4 ' + (grid ? 'gr' : 'ro') + (n >= 5 ? ' sm' : ''), H1('転換点を見極める「株価以外のモノサシ」') + `<div class="ms"${fit(n >= 5 ? 17 : 18, 11)} style="grid-template-rows:repeat(${grid ? Math.ceil(n / 2) : n},1fr)">${TP.map(t => {
+    const dual = t.isDual, gt = dual ? '' : goalTxt(t), nw = grid ? 536 : 500;
+    const hz = Math.min(n >= 5 ? 21 : 23, Math.floor(nw / tw(t.name)));
+    const bar = dual ? '' : msBar(t.current, t.target, grid ? 536 : 560, t.note, n >= 5);
+    const num = `<div class="n" style="--z:${z}px"><span>現在<b>${big(t.current)}</b></span>${dual ? '' : `<i>→</i><span class="t">目安<b>${big(gt)}</b></span>`}</div>`;
+    const note = dual ? `<p>↑ ${esc(t.posSignal)}</p><p>↓ ${esc(t.negSignal)}</p>${t.note ? `<p>${esc(trimDot(t.note))}</p>` : ''}` : `<p>${esc(trimDot(t.note))}</p>`;
+    return grid ? `<section><h2 style="font-size:${hz}px">${esc(t.name)}</h2>${num}${bar}${note}</section>` : `<section><div><h2 style="font-size:${hz}px">${esc(t.name)}</h2>${num}</div><div>${bar}${note}</div></section>`;
+  }).join('')}</div><div class="lg"><i></i>現在<u></u>目安の範囲</div>`);
+
+  const rt = { '下振れ': ['さらなる下落リスク', '短期レンジの下振れ'], '崩壊': ['上昇トレンド崩壊リスク', ''], '修正': ['シナリオ下方修正リスク', '12か月予測の前提崩壊'] };
+  const s6 = wrap('a6', H1('まとめ ― シナリオと監視ポイント') + `<div class="two"><div><h2>株価シナリオ</h2>${chart(740, 480, { groups: [{ title: down ? '短期的な下値' : '短期的な上値', rows: ST.scenarios.slice(0, 3) }, { title: '12か月後', rows: R12 }], gw: 206, bw: 46, vals: 1, noMonth: 1, ax: AX })}<div class="lg6">${['強気', 'ベース', '弱気'].map(l => `<i style="background:${COL[lc(l)]}"></i>${l}`).join('')}</div></div>
+<div><h2>株価以外のモノサシ</h2><div class="ml${n >= 5 ? ' tight' : ''}">${TP.map(t => { const g = t.isDual ? '' : goalTxt(t), z = Math.min(n >= 5 ? 21 : 26, Math.floor(330 / (tw(t.current) + tw(g)))); return `<div><h3>${esc(t.name)}</h3><p style="font-size:${z}px">${esc(addComma(t.current))}${g ? `<i>→</i><b>${esc(addComma(g))}</b>` : ''}</p>${t.isDual ? '' : msBar(t.current, t.target, 400, t.note, 1)}</div>`; }).join('')}</div></div></div>`);
+
+  // 01：上は基本情報とチャート、下は見出しを左に置いた箇条書き
+  const G1 = [[down ? '下落の要因' : '上昇の要因', getSec(D, '変動要因').slice(0, 3), 'k'], ['企業の強み', getSec(D, '強み').slice(0, 4), ''], ['企業の弱み', getSec(D, '弱み').slice(0, 4), '']];
+  const h1 = f => G1.reduce((a, g) => a + 17 + g[1].reduce((q, s) => q + Math.ceil(tw(trimDot(s)) * f / 940) * f * 1.42 + 2, 0), 0);
+  const f1 = [20, 19, 18, 17].find(f => h1(f) <= 312) || 16;
+  const s1 = wrap('a1', top1 + `<div class="rw"${fit(f1, 13)}>${G1.map(g => `<section class="${g[2]}"><h2>${g[0]}</h2><ul>${li(g[1])}</ul></section>`).join('')}</div>`);
+
+  // 05
+  const RT = r => rt[r.type] || [r.type, ''], H5 = H1('投資家が注意すべきリスク');
+  const pick = (w, pad, max, sz) => sz.find(f => RK.every(r => r.bullets.reduce((a, b) => a + Math.ceil(tw(b) * f / (w - f * 1.2)) * f * 1.45 + pad, 0) <= max)) || sz[sz.length - 1];
+  const s5 = wrap('a5', H5 + `<div class="bx"${fit(pick(500, 22, 420, [29, 27, 25, 23, 21, 19, 18, 17]), 11)}>${RK.map((r, i) => `<section class="r${i}"><h2>${esc(RT(r)[0])}<em>${esc(RT(r)[1])}</em></h2><ul>${li(r.bullets)}</ul></section>`).join('')}</div>`);
+
+
+  // 画面に置いたあとに、図を描いて、文が入るまで文字を小さくする（data-fit＝「文字の大きさ/図の高さ」の候補）
+  const draw = el => el.querySelectorAll('[data-ch]').forEach(e => { e.innerHTML = e.dataset.ch === 'candle' ? chart(e.clientWidth, e.clientHeight, { candle: 1 }) : chart(1184, parseInt(e.style.height), { groups: [{ title: '12か月後', rows: R12 }], gw: 250, bw: 110, tgt: 1 }); });
+  const ok = el => {
+    const top = el.getBoundingClientRect(), k = top.width / SLIDE_W || 1, lim = (el.querySelector('footer').getBoundingClientRect().top - top.top) / k + 1;
+    const c = el.querySelector('[data-ch=candle]'); if (c && c.clientHeight < 165) return false;
+    return [...el.querySelectorAll('li,p,.ms section,.bx section')].every(e => (e.getBoundingClientRect().bottom - top.top) / k <= lim && (!e.matches('.ms section') || e.scrollHeight <= e.clientHeight + 2));
+  };
+  const fitIn = root => {
+    const el = root.querySelector('.ns'), f = el && el.querySelector('[data-fit]'); if (!f) { if (el) draw(el); return true; }
+    const ch = el.querySelector('[data-ch=year]');
+    for (const c of f.dataset.fit.split(',')) { const [z, h] = c.split('/'); f.style.setProperty('--fs', z + 'px'); if (ch) ch.style.height = (h || 276) + 'px'; if (ok(el)) { draw(el); return true; } }
+    draw(el); return false;
+  };
+  return [s1, s2, s3, s4, s5, s6].map(html => ({ html, fit: fitIn }));
+};
+})();
 
 // ============================================================
 // SLIDE 6: まとめ（左＝株価シナリオ／右＝株価以外のモノサシ）
@@ -8185,6 +8464,12 @@ function renderPrev(){
     wrap.appendChild(inner);
     area.appendChild(wrap);
     setTimeout(()=>{
+      if(s.fit){
+        // 表示前（幅0）だと高さを測れないので、実寸が取れるまで数回待つ
+        let tries=0;
+        (function go(){if(!inner.offsetWidth&&tries++<10)return setTimeout(go,150);s.fit(inner);})();
+        return;
+      }
       const cv=inner.querySelector('canvas[data-chart]');
       if(!cv)return;
       // レイアウト確定前（幅0）に描くと縮尺が狂うため、実寸が取れるまで数回待つ
@@ -8207,6 +8492,7 @@ async function renderToBlob(slide){
   await new Promise(r=>setTimeout(r,150));
   const cv=ct.querySelector('canvas[data-chart]');
   if(cv){saDrawChart(cv,cv.dataset.chart.split(';').filter(Boolean));await new Promise(r=>setTimeout(r,120));}
+  if(slide.fit){slide.fit(ct);await new Promise(r=>setTimeout(r,60));}
   const el=ct.querySelector('.slide');
   const c=await html2canvas(el,{width:SLIDE_W,height:SLIDE_H,scale:2,useCORS:true,allowTaint:true,backgroundColor:'#f8fafc',logging:false});
   ct.innerHTML='';
@@ -16625,6 +16911,8 @@ function tabIoCollectFields(tab){
   return {fields,radios};
 }
 function tabIoApplyFields(tab,fields,radios){
+  // スライドの見た目は、欄ができる前のPJには入っていない。前に開いていたPJの選択を引き継がず「新しい」に戻す
+  if(tab==='price'&&fields&&'ta-data' in fields&&!('sa-look' in fields))fields={...fields,'sa-look':''};
   tabIoElements(tab).forEach(el=>{
     const t=(el.type||'').toLowerCase();
     if(t==='radio'){if(el.name&&radios&&radios[el.name]!=null)el.checked=(el.value===String(radios[el.name]));return;}
