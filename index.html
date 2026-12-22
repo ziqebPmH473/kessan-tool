@@ -6109,7 +6109,8 @@ function convertPeriod(){
 }
 const esc=s=>String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 // 4桁以上の整数部にカンマを挿入
-function addComma(s){return String(s||'').replace(/\d+/g,m=>m.length<4?m:parseInt(m).toLocaleString('ja-JP'));}
+// 桁区切りは整数の部分だけ（0.0293312 のような小数の中には入れない）
+function addComma(s){return String(s||'').replace(/(\.\d+)|\d+/g,(m,f)=>f||(m.length<4?m:parseInt(m).toLocaleString('ja-JP')));}
 // ▼-28% → -28%、▲+17% → +17%（重複記号除去）
 function cleanPct(s){return String(s||'').replace(/[▼▲]/g,'');}
 // 末尾の「。」を除去
