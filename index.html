@@ -2626,6 +2626,7 @@ FCF|マイナス|黒字化|営業CFが投資CFを上回る状態
     <textarea id="art-body" placeholder="生成後にnote記事本文が入ります" style="min-height:130px;"></textarea>
     <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px;"><label style="font-size:11px;color:var(--text-sub);">ハッシュタグ</label><button class="btn-sm" onclick="copyText(document.getElementById('art-tags').value,this)">📋 コピー</button></div>
     <textarea id="art-tags" placeholder="生成後にハッシュタグが入ります" rows="2" style="height:46px;min-height:46px;"></textarea>
+    <button class="btn-sm" id="art-note-btn" onclick="saNoteDraft(this)" style="width:100%;margin-top:6px;background:#0d9488;color:#fff;" title="AIブリッジの拡張で note の新しい記事を開き、タイトル・サムネ・本文・画像（説明つき）・カードを入れて止まります。本文を確かめて note の画面の「公開設定へ進む」を押すと、ハッシュタグ・値段・メンバーシップのプランが入ります。公開はしません。値段とプランは ⚙設定 の「投稿文」で変えられます">📝 note の下書きに入れる</button>
     <div class="row" style="flex-wrap:nowrap;gap:4px;align-items:center;margin-top:6px;">
       <button class="btn-sm" id="art-pub-btn" onclick="artPublished(this)" style="flex:none;background:#0d9488;color:#fff;" title="noteに公開したら押します。押した日が公開日になり、その週の何本目かを数えます（週は月曜〜日曜。公開日を入れたPJをまとめて数えます）">✅ 公開した</button>
       <span id="art-pub-info" style="flex:1;min-width:0;font-size:11px;color:var(--text-sub);"></span>
@@ -12520,6 +12521,42 @@ async function saBlogZip(btn){
   }catch(e){st('❌ '+(e&&e.message||e),'error');}
   finally{if(btn){btn.disabled=false;btn.textContent=o;}}
 }
+// ---- 株価分析の記事を、note の新しい下書きに入れる（AI ブリッジの note.js。すみぽん 2026-12-26）----
+// 画像の割り当てはブログ用 ZIP と同じ saBlogSlides。本文は note 用のまま（証券コードの行・メンバーシップの URL を残す）
+async function saNoteThumbFile(){
+  const g=id=>document.getElementById(id),ctx=(g('th-ctx')||{}).value||'note';
+  const text=String(ctx==='note'?(g('th-input')||{}).value:(g('th-note-text')||{}).value||'').trim();
+  if(!text)return null;
+  const pr=ctx==='note'?null:THUMB_PRESETS[(g('th-note-preset')||{}).value||'note'];
+  const keep={offsetTop:THUMB.offsetTop,offsetMid:THUMB.offsetMid,offsetBot:THUMB.offsetBot};
+  if(pr)Object.assign(THUMB,{offsetTop:pr.offsetTop,offsetMid:pr.offsetMid,offsetBot:pr.offsetBot});
+  try{const b=await thumbPngBlob(text);return b?new File([b],'サムネイル.png',{type:'image/png'}):null;}finally{Object.assign(THUMB,keep);}
+}
+async function saNoteDraft(btn){
+  const v=id=>((document.getElementById(id)||{}).value||'').trim(),st=(m,c)=>setGemStatus('gem-article-status',m,c);
+  const title=v('art-title'),body0=v('art-body');
+  if(!title||!body0){alert('先に記事を作ってください');return;}
+  if(!window.AiBridge||!AiBridge.connected){alert('AI ブリッジの拡張とつながっていません。このページを F5 で読み直してから、もう一度押してください');return;}
+  const o=btn.textContent;btn.disabled=true;btn.textContent='準備中…';
+  try{
+    st('サムネを作っています…','info');
+    const thumb=await saNoteThumbFile();
+    if(!thumb)throw new Error('サムネイルの文がありません（右のサムネイルに文を入れてから押してください）');
+    const frames=body0.split('\n').filter(l=>SA_FRAME_RE.test(l)).length;
+    const sl=await saBlogSlides(body0,m=>st(m,'info'));
+    const lines=sl.body.split('\n').map(l=>l.trim()).filter(l=>SA_FRAME_RE.test(l));
+    if(frames&&(sl.files.length!==frames||lines.length!==frames))throw new Error('本文の画像の位置 '+frames+' か所に、画像が '+sl.files.length+' 枚しか合いません（'+sl.note+'）。note には入れていません');
+    const files=[thumb,...sl.files.map(f=>new File([f.blob],f.name.replace(/^.*\//,''),{type:'image/png'}))];
+    const marks=lines.map((line,i)=>({line,caption:line.match(SA_FRAME_RE)[1],file:i+1}));
+    const tags=[...new Set(v('art-tags').split(/[\s、,]+/).map(t=>t.replace(/^[#＃]+/,'')).filter(Boolean))];
+    const price=parseInt(String(kgGet('note-price')).replace(/\D/g,''),10)||0,plan=String(kgGet('note-plan')||'').trim();
+    st('拡張に渡しています…','info');
+    const ok=await AiBridge.post({sns:'note',ref:'sa-note:'+(getTicker()||title),label:title,title,text:sl.body,account:v('note-id')||'sumikko_money',files,note2:{thumb:0,marks,tags,price,plan}});
+    if(!ok)throw new Error('拡張に渡せませんでした（AI ブリッジを新しい版にして、このページを F5 で読み直してください）');
+    st('✅ note に入れています（画像'+marks.length+'枚・ハッシュタグ'+tags.length+'個・'+(price?price+'円':'無料')+'）。note の画面で本文を確かめ、右下の「公開設定へ進む」を押してください','ok');
+  }catch(e){st('❌ '+(e&&e.message||e),'error');}
+  finally{btn.disabled=false;btn.textContent=o;}
+}
 // サムネ案を、右のサムネイル（th-input）に入れて表示する
 function ytThumbUse(k){
   const v=ytVal('p-s'+k);if(!v){alert('サムネ案が空です');return;}
@@ -17814,6 +17851,8 @@ const KG_ITEMS=[
   {g:'reelgen',key:'reel-yt2@gen',label:'YouTube：説明',ids:[],def:'YouTubeで解説',tip:'YouTubeの見出し（2行）はPJごとにSNSタブで入れます。「｜」で行を分けます'},
   {g:'reelgen',key:'reel-nt1@gen',label:'note：見出し',ids:[],def:'もっと詳しい｜分析は',tip:'*で囲んだ所が緑になります。「｜」で行を分けます（3行まで）'},
   {g:'reelgen',key:'reel-nt2@gen',label:'note：説明',ids:[],def:'noteで',tip:'線の下に出ます。「｜」で行を分けます。「note」の文字はロゴ付きで出ます'},
+  {g:'post',key:'note-price',label:'note の値段（円。株価分析）',ids:[],def:'100',tip:'「📝 note の下書きに入れる」で、公開設定に入れる値段。0 にすると無料のまま'},
+  {g:'post',key:'note-plan',label:'note のメンバーシップのプラン（株価分析）',ids:[],def:'分析記事読み放題プラン',tip:'「📝 note の下書きに入れる」で、公開設定に追加するプラン。note の画面の名前と同じに書く（空にすると選びません）'},
   {g:'post',key:'yt-p-fixed',label:'概要欄の定型文（使用ツール・AIの注意書き）',ids:['yt-p-fixed'],area:1,def:YT_POST_FIXED},
   {g:'post',key:'name-words',label:'社名で削る・言い換える言葉',ids:[],area:1,def:'フィナンシャルグループ\nフィナンシャルグループ→FG',tip:'1行に1つ。「言葉→言い換え」の行は「🔁 変換」で言い換え、「→」なしの言葉だけの行は「✂ 削除」で削ります（決算まとめ・決算分析の欄の横のボタン）。両方したい言葉は2行書きます。上の行から順に当てるので、長い言葉を上に。言葉の間に「・」や空白があっても当たります（フィナンシャル・グループ も）。作り直すと元に戻ります'},
   {g:'post',key:'vd-yt-fixed',label:'縦動画の概要欄の定型文（YouTubeショート）',ids:[],area:1,def:VD_YT_FIXED_DEF,tip:'株価分析の縦動画の、YouTubeショートの概要欄に入れる定型文（使用ツール・AIの注意書き）'},
