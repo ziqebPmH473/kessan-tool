@@ -17863,6 +17863,7 @@ const KG_ITEMS=[
   {g:'note',key:'nt-sub',label:'説明（見出しの下）',ids:[],def:NT_DEF.sub,tip:'共通だけ（ジャンルごとの欄はありません）'},
   {g:'note',key:'nt-cap',label:'QRコードの下の文言',ids:[],def:NT_DEF.cap},
   {g:'note',key:'nt-url',label:'QRコードのURL',ids:[],def:NT_DEF.url,tip:'QRコードと、概要欄の note のリンクに使います'},
+  {g:'note',key:'nt-img',label:'画像投稿にも入れる',ids:[],def:'1',opts:[['1','入れる'],['0','入れない']],tip:'決算分析の「画像投稿」の最後の1枚と、投稿文のハッシュタグの前に入れます（文言・QR は動画と同じ）'},
   {g:'note',key:'nt-script',label:'台本（読み上げ）',ids:[],area:1,def:NT_DEF.script,tip:'横の動画（決算まとめ）では「プロフィール」を「概要欄」に置き換えて読みます'},
   ...NT_GENRES.flatMap(([g])=>[
     ...(g==='digest'?[{g:'note-'+g,key:'nt-cap@digest',label:'QRコードの下の文言（最後）',ids:[],def:'',tip:'空なら共通の文言'},{g:'note-'+g,key:'nt-cap-bridge@digest',label:'QRコードの下の文言（つなぎ）',ids:[],def:'',tip:'銘柄と銘柄の間の「つなぎ」の QR の下。空なら共通の文言'}]
@@ -21616,6 +21617,7 @@ async function eaBlogZip(btn){
 // ==================== 分析動画の画像投稿（2026-12-18 すみぽん。東証ツールの ④SNS の画像投稿と同じ作り）====================
 // ・1枚目は縦サムネ（2段の文。左上に「画像で決算解説」の丸いラベル、右上に日付、下は「スワイプで詳細をみる」）。
 //   そのあとに分析動画の各場面を、描き終わった状態で 4:5（1080×1350・初期値）か 3:4（1080×1440）の画像に（部品の scenePngs に大きさを渡す）
+// ・最後の1枚は「noteのご案内」（動画と同じ文言・QR。⚙ 設定の「画像投稿にも入れる」で切れる。すみぽん 2026-12-26）
 // ・表紙と株価の推移の場面は入れない（株価はあとから見られると古くなる。すみぽん 2026-12-18）
 // ・投稿文は台本を場面ごとに見出しを付けてつなぐ（AI は使わない）。スライドを紹介するだけの文（「貸借対照表です。」など）は入れない。
 //   読み方の置き換え（ev-viz-yomi）は戻す。ハッシュタグは5つまで（銘柄名を先に）
@@ -21624,7 +21626,7 @@ const EV_IMG_SIZES={'45':{w:1080,h:1350,label:'4:5'},'34':{w:1080,h:1440,label:'
 function evImgRatio(){try{return localStorage.getItem(EV_IMG_RATIO_KEY)==='34'?'34':'45';}catch(e){return '45';}}
 function evImgRatioSet(v){try{localStorage.setItem(EV_IMG_RATIO_KEY,v==='34'?'34':'45');}catch(e){}const el=document.getElementById('ev-img-ratio');if(el)el.value=evImgRatio();}
 document.addEventListener('DOMContentLoaded',()=>evImgRatioSet(evImgRatio()));
-const EV_IMG_SKIP=['thumbnail','cover','stock_price','note'];
+const EV_IMG_SKIP=['thumbnail','cover','stock_price'];
 const EV_IMG_HEAD={summary:'📊',quarter:'🗓',pl_waterfall:'🧾',income_trend:'📈',forecast:'🎯',balance_sheet:'🏦',cash_flow:'💴',segments:'🧩',highlights:'🔎',conclusion:'📝'};
 // スライドを紹介するだけの文（台本の定型文。kessan-visualizer src/narration/script.ts）。中身のある文（「〜は上方修正されました」など）は残す
 const EV_IMG_INTRO=[
@@ -21659,8 +21661,11 @@ async function evImgViz(){
   const KV=await evVizLoad();
   let viz=d.visualization;if(d.analysis){try{viz=KV.build(d.analysis,evVizExtras());}catch(e){console.warn('[evImg] viz',e);}}
   const st0=await evCoverLoad(evVizSettings())||evVizDefaultSettings(KV);
-  const settings={...st0,orientation:'portrait',width:1080,height:1920};
-  const scenes=KV.scenes(viz,settings).filter(s=>!EV_IMG_SKIP.includes(s.id));
+  const noteOn=String(kgGet('nt-img'))!=='0';
+  const st1=noteOn?await evVizNoteApply(st0):st0;
+  if(noteOn&&!(st1.note_promo&&st1.note_promo.qr))throw new Error('noteの案内のQRコードを作れませんでした（⚙ 設定のURLと通信を確かめて、もう一度押してください）');
+  const settings={...st1,orientation:'portrait',width:1080,height:1920};
+  const scenes=KV.scenes(viz,settings).filter(s=>!EV_IMG_SKIP.includes(s.id)&&(noteOn||s.id!=='note'));
   return {KV,viz,settings,scenes};
 }
 function evImgPeriod(viz){const p=String((viz&&viz.company&&viz.company.fiscal_period_label)||'').trim();return !p?'決算':/決算\s*$/.test(p)?p:p+' 決算';}
@@ -21691,6 +21696,7 @@ function evImgCaption(v){
   // 株価の推移は画像に入れないが、台本（決算を受けて株価は〜しました）は1行目に改行なしで続ける（すみぽん 2026-12-18）
   const first=txt('cover')+txt('stock_price');if(first)L.push(first);
   for(const sc of v.scenes){
+    if(sc.id==='note'){L.push('','📖 '+ntConf('earn').script);continue;}   // 最後の案内は、動画の台本と同じ文をそのまま
     const t=txt(sc.id);if(!t)continue;   // 文が残らない場面は見出しも出さない
     L.push('',`${EV_IMG_HEAD[sc.id]||'▶'} ${EV_IMG_HEAD_TEXT[sc.id]||sc.title}`,t);
   }
