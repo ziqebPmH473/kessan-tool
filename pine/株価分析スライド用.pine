@@ -13,17 +13,13 @@ string MCK = "確認（指標の元の値を見る）"
 string mode   = input.string(M01, "表示", options = [M01, M03, M06, MCK])
 string data   = input.string("", "データ（ツールでコピーした1行を貼る。01・03・06 とも同じ）")
 string perKind = input.string("実績PER", "01：PERの種類（予想は前の期末の予想なので使わない）", options = ["実績PER", "予想PER"])
-int    weeks  = input.int(53, "01・06：表示する週の数", minval = 20, maxval = 260)
-int    weeks3 = input.int(26, "03：表示する週の数", minval = 10, maxval = 260)
+int    weeks  = input.int(53, "表示する週の数", minval = 20, maxval = 260)
 bool   monTag = input.bool(true, "下に月の数字を出す（過去の分だけ）")
 bool   nowTag = input.bool(true, "右の目盛りに現在株価の黒いラベルを出す")
+string ver    = input.string("", "スクリプトの版 5（拡張が見分けに使う。何も入れない）")
 int    fsP    = input.int(36, "01：株価の文字の大きさ", minval = 12, maxval = 100)
 int    fs     = input.int(16, "文字の大きさ", minval = 8, maxval = 40)
 float  tableW = input.float(27.0, "01：指標の幅（％）", minval = 15, maxval = 50)
-int    x1In   = input.int(0, "03・06：1つ目の帯までの週数（0＝自動）", minval = 0, maxval = 200)
-int    x2In   = input.int(0, "06：2つ目の帯までの週数（0＝自動）", minval = 0, maxval = 400)
-int    bwIn   = input.int(0, "03・06：帯の幅（週数。0＝自動）", minval = 0, maxval = 100)
-int    endIn  = input.int(0, "03・06：点線の終わりまでの週数（0＝自動）", minval = 0, maxval = 480)
 int    volW   = input.int(0, "出来高の棒の太さ（0＝自動）", minval = 0, maxval = 30)
 
 color cUp   = #d63a3a
@@ -42,11 +38,10 @@ bool is01 = mode == M01
 bool is03 = mode == M03
 bool is06 = mode == M06
 bool isCk = mode == MCK
-int  nWk  = is03 ? weeks3 : weeks
 
 // ===== データの読み取り =====
-// 1行：コード;現在株価;アナリスト目標;短期の見出し;短期の弱気;ベース;強気;12か月後の弱気;ベース;強気;変化率;変化の基準;基準の日;基準の株価
-// 例 ：6723;2659.5;4665;短期的な下値;1955,2185;2327.5,2450;2500,2625;1530,1900;3000,3510;4350,4960;-49.7%;2026年6月23日 高値比;2026-06-23;5284
+// 1行：コード;現在株価;アナリスト目標;短期の見出し;短期の弱気;ベース;強気;12か月後の弱気;ベース;強気;変化率;変化の基準;基準の日;基準の株価;分析した日
+// 例 ：6723;2659.5;4665;短期的な下値;1955,2185;2327.5,2450;2500,2625;1530,1900;3000,3510;4350,4960;-49.7%;2026年6月23日 高値比;2026-06-23;5284;2026-12-22
 f_field(array<string> a, int i) =>
     i < array.size(a) ? str.trim(array.get(a, i)) : ""
 f_part(string s, int i) =>
@@ -71,9 +66,36 @@ var array<float> yHi = array.from(f_part(f_field(F, 7), 1), f_part(f_field(F, 8)
 bool codeOk = str.upper(dCode) == str.upper(syminfo.ticker)
 bool useRange = (is03 or is06) and codeOk
 
+// ===== 分析した日までの週足 =====
+// 分析した日（データの最後）より後は描かない。空なら今の週まで。描く処理は、分析した日の週の足（isEnd）で1回だけ動かす
+int WEEK = 7 * 24 * 60 * 60 * 1000
+var array<string> ad = str.split(f_field(F, 14), "-")
+var int aEnd = array.size(ad) == 3 ? timestamp(syminfo.timezone, int(nz(str.tonumber(array.get(ad, 0)), 1970)), int(nz(str.tonumber(array.get(ad, 1)), 1)), int(nz(str.tonumber(array.get(ad, 2)), 1)), 23, 59) : int(na)
+bool okT   = na(aEnd) or time <= aEnd
+bool isEnd = okT and (barstate.islast or (not na(aEnd) and time + WEEK > aEnd))
+int  tEnd  = na(aEnd) ? last_bar_time : math.min(aEnd, last_bar_time + WEEK - 1)
+// 分析した日を含む週は、日足から、その日までの分だけで作り直す
+[dT, dO, dH, dL, dC, dV] = request.security_lower_tf(syminfo.tickerid, timeframe.isweekly ? "1D" : timeframe.period, [time, open, high, low, close, volume])
+float qO = open
+float qH = high
+float qL = low
+float qC = close
+float qV = volume
+if isEnd and not na(aEnd) and array.size(dT) > 0
+    bool first = true
+    for i = 0 to array.size(dT) - 1
+        if array.get(dT, i) <= aEnd
+            qO := first ? array.get(dO, i) : qO
+            qH := first ? array.get(dH, i) : math.max(qH, array.get(dH, i))
+            qL := first ? array.get(dL, i) : math.min(qL, array.get(dL, i))
+            qV := first ? nz(array.get(dV, i)) : qV + nz(array.get(dV, i))
+            qC := array.get(dC, i)
+            first := false
+
 // ===== 直近だけのローソク足 =====
-bool inWin = last_bar_index - bar_index < nWk
-plotcandle(inWin ? open : na, inWin ? high : na, inWin ? low : na, inWin ? close : na, "ローソク足", color = close >= open ? cUp : cDown, wickcolor = close >= open ? cUp : cDown, bordercolor = close >= open ? cUp : cDown, display = display.pane)
+bool inWin = okT and time > tEnd - weeks * WEEK
+bool candle = inWin and not (is03 or is06)    // 03・06 は線で描く
+plotcandle(candle ? qO : na, candle ? qH : na, candle ? qL : na, candle ? qC : na, "ローソク足", color = qC >= qO ? cUp : cDown, wickcolor = qC >= qO ? cUp : cDown, bordercolor = qC >= qO ? cUp : cDown, display = display.pane)
 
 var float wHi = na
 var float wLo = na
@@ -81,17 +103,21 @@ var float vMax = 0.0
 var array<float> vols = array.new<float>()
 var array<bool>  ups  = array.new<bool>()
 var array<int>   xs   = array.new<int>()
+var array<float> cls  = array.new<float>()
 var array<int>   ms   = array.new<int>()   // 足の月
 var int bBar = na    // 基準の日が入っている週の足（表示する範囲より前なら na）
 if inWin
-    wHi := na(wHi) ? high : math.max(wHi, high)
-    wLo := na(wLo) ? low : math.min(wLo, low)
-    vMax := math.max(vMax, nz(volume))
-    array.push(vols, nz(volume))
-    array.push(ups, close >= open)
+    float h1 = is03 or is06 ? qC : qH
+    float l1 = is03 or is06 ? qC : qL
+    wHi := na(wHi) ? h1 : math.max(wHi, h1)
+    wLo := na(wLo) ? l1 : math.min(wLo, l1)
+    vMax := math.max(vMax, nz(qV))
+    array.push(vols, nz(qV))
+    array.push(ups, qC >= qO)
     array.push(xs, bar_index)
+    array.push(cls, qC)
     array.push(ms, month(time, syminfo.timezone))
-    if not na(bTime) and time <= bTime and bTime < time + 7 * 24 * 60 * 60 * 1000
+    if not na(bTime) and time <= bTime and bTime < time + WEEK
         bBar := bar_index
 
 // ===== 目盛りの範囲（帯と見出しが入るように広げる） =====
@@ -103,7 +129,7 @@ f_maxAll(float base, array<float> a) =>
     na(m) ? base : math.max(base, m)
 
 // 株価は、分析で使った株価（貼ったデータ）にそろえる。変化率や「現在値比」と合わせるため
-float now = not isCk and codeOk and not na(dPrice) ? dPrice : close
+float now = not isCk and codeOk and not na(dPrice) ? dPrice : qC
 float lo0 = wLo
 float hi0 = wHi
 bool showBase = is01 and codeOk and not na(bPrice) and not na(bBar)
@@ -123,27 +149,44 @@ if useRange
         lo0 := math.min(lo0, dTgt)
         hi0 := math.max(hi0, dTgt)
 float rng  = math.max(hi0 - lo0, syminfo.mintick)
-float yTop = hi0 + rng * (useRange or is01 ? 0.14 : 0.03)
-float yVol = lo0 - rng * 0.22   // 出来高の下の端
-float yBot = lo0 - rng * 0.32   // 月の数字の高さ
+float yTop = hi0 + rng * (is03 or is06 ? 0.04 : is01 ? 0.14 : 0.03)
+float yVol = lo0 - rng * (is03 or is06 ? 0.06 : 0.22)   // 出来高・塗りの下の端
+float yBot = is06 ? yVol : lo0 - rng * (is03 ? 0.14 : 0.32)   // 月の数字の高さ
+float pxu  = rng / (is06 ? 325 : 160)   // 03・06：1ピクセル分の株価（文字の位置決め用。撮る大きさから出した目安）
 // 最後の足に白い点を置いて、自動の目盛りに上下の端を含めさせる
-plot(barstate.islast ? yTop : na, "目盛りの上端", color = color.white, linewidth = 1, style = plot.style_circles, display = display.pane)
-plot(barstate.islast ? yBot : na, "目盛りの下端", color = color.white, linewidth = 1, style = plot.style_circles, display = display.pane)
+plot(isEnd ? yTop : na, "目盛りの上端", color = color.white, linewidth = 1, style = plot.style_circles, display = display.pane)
+plot(isEnd ? yBot : na, "目盛りの下端", color = color.white, linewidth = 1, style = plot.style_circles, display = display.pane)
 plot(nowTag ? now : na, "現在株価", color = cInk, display = display.price_scale)
+plot(showBase ? bPrice : na, "基準の株価", color = now < bPrice ? cBear : cGood, display = display.price_scale)
 
 // ===== 指標 =====
-// 株価は今の株価で計算する（期末の株価のままの比率を出さないため）
+// 株価は分析した日の株価で計算する（期末の株価のままの比率を出さないため）
+// request.financial の値は「次の期の始まり」の足から変わり、発表より早い。決算発表の足（request.earnings）より後に変わった値は
+// まだ発表されていないので、1つ前の値を使う
+float ern = request.earnings(syminfo.tickerid, earnings.actual, barmerge.gaps_on, ignore_invalid_symbol = true)
+var int tRep = na
+if not na(ern)
+    tRep := time
+f_pub(float v) =>
+    var float cur = na
+    var float prev = na
+    var int tChg = na
+    if not na(v) and (na(cur) or v != cur)
+        prev := cur
+        cur := v
+        tChg := time
+    not na(tRep) and tRep < tChg and not na(prev) ? prev : cur
 float eEst = request.financial(syminfo.tickerid, "EARNINGS_ESTIMATE", "FY", ignore_invalid_symbol = true)
 float peF  = request.financial(syminfo.tickerid, "PRICE_EARNINGS_FORWARD", "FY", ignore_invalid_symbol = true)
 float peQ  = request.financial(syminfo.tickerid, "PRICE_EARNINGS_FORWARD", "FQ", ignore_invalid_symbol = true)
 float eEsQ = request.financial(syminfo.tickerid, "EARNINGS_ESTIMATE", "FQ", ignore_invalid_symbol = true)
-float eTtm = request.financial(syminfo.tickerid, "EARNINGS_PER_SHARE_DILUTED", "TTM", ignore_invalid_symbol = true)
-float bps  = request.financial(syminfo.tickerid, "BOOK_VALUE_PER_SHARE", "FQ", ignore_invalid_symbol = true)
-float dps  = request.financial(syminfo.tickerid, "DPS_COMMON_STOCK_PRIM_ISSUE", "FY", ignore_invalid_symbol = true)
+float eTtm = f_pub(request.financial(syminfo.tickerid, "EARNINGS_PER_SHARE_DILUTED", "TTM", ignore_invalid_symbol = true))
+float bps  = f_pub(request.financial(syminfo.tickerid, "BOOK_VALUE_PER_SHARE", "FQ", ignore_invalid_symbol = true))
+float dps  = f_pub(request.financial(syminfo.tickerid, "DPS_COMMON_STOCK_PRIM_ISSUE", "FY", ignore_invalid_symbol = true))
 float dyl  = request.financial(syminfo.tickerid, "DIVIDENDS_YIELD", "FY", ignore_invalid_symbol = true)
-float tso  = request.financial(syminfo.tickerid, "TOTAL_SHARES_OUTSTANDING", "FQ", ignore_invalid_symbol = true)
-float w52Hi = ta.highest(high, 52)
-float w52Lo = ta.lowest(low, 52)
+float tso  = f_pub(request.financial(syminfo.tickerid, "TOTAL_SHARES_OUTSTANDING", "FQ", ignore_invalid_symbol = true))
+float w52Hi = ta.highest(qH, 52)
+float w52Lo = ta.lowest(qL, 52)
 bool  isUsd = syminfo.currency == "USD"
 
 f_num(float v, string fmt) =>
@@ -162,17 +205,17 @@ f_cap(float v) =>
 f_row(table t, int n, string k, string v, float w, float h, int size) =>
     // 縦の罫線を出さないため、罫線の代わりに細い行を入れる
     int r = n * 2 + 1
-    table.cell(t, 0, r - 1, "", width = w * 0.42, height = 0.4, text_size = 1, bgcolor = cLine)
-    table.cell(t, 1, r - 1, "", width = w * 0.58, height = 0.4, text_size = 1, bgcolor = cLine)
-    table.cell(t, 0, r, k, width = w * 0.42, height = h, text_color = cSub, text_halign = text.align_left, text_size = size, bgcolor = color.white)
-    table.cell(t, 1, r, v, width = w * 0.58, height = h, text_color = cInk, text_halign = text.align_right, text_size = size, text_formatting = text.format_bold, bgcolor = color.white)
+    table.cell(t, 0, r - 1, "", width = w * 0.5, height = 0.4, text_size = 1, bgcolor = cLine)
+    table.cell(t, 1, r - 1, "", width = w * 0.5, height = 0.4, text_size = 1, bgcolor = cLine)
+    table.cell(t, 0, r, k, width = w * 0.5, height = h, text_color = cSub, text_halign = text.align_left, text_size = size, bgcolor = color.white)
+    table.cell(t, 1, r, v, width = w * 0.5, height = h, text_color = cInk, text_halign = text.align_right, text_size = size, text_formatting = text.format_bold, bgcolor = color.white)
 
 // ===== 帯 =====
 var array<color>  cols  = array.from(cBear, cBase, cBull)
 var array<string> names = array.from("弱気", "ベース", "強気")
 
-f_group(array<float> lows, array<float> highs, string title, int x, int w, bool withName, float gap, float yTitle, int size, float tgt) =>
-    label.new(x, yTitle, title, style = label.style_label_left, color = color.new(color.white, 100), textcolor = cInk, size = size, text_formatting = text.format_bold)
+f_group(array<float> lows, array<float> highs, string title, int x, int w, int back, bool nameOnly, float gap, float yTitle, int size) =>
+    label.new(x - back, yTitle, title, style = label.style_label_left, color = color.new(color.white, 100), textcolor = cInk, size = int(fs * 1.12), text_formatting = text.format_bold)
     array<float>  ys = array.new<float>()
     array<string> ts = array.new<string>()
     array<color>  cs = array.new<color>()
@@ -183,15 +226,9 @@ f_group(array<float> lows, array<float> highs, string title, int x, int w, bool 
             color c = array.get(cols, i)
             box.new(x, math.max(a, b), x + w, math.min(a, b), border_color = c, bgcolor = c)
             array.push(ys, (a + b) / 2)
-            array.push(ts, (withName ? array.get(names, i) + " " : "") + f_price(a) + "〜" + f_price(b))
+            array.push(ts, nameOnly ? array.get(names, i) : f_price(a) + "〜" + f_price(b))
             array.push(cs, c)
-    // アナリスト目標は帯に重ねた線で示し、文字は右の一覧に並べる（ローソク足に重ねない）
-    if not na(tgt)
-        line.new(x - 1, tgt, x + w, tgt, color = cTgt, width = 3)
-        array.push(ys, tgt)
-        array.push(ts, "アナリスト目標 " + f_price(tgt))
-        array.push(cs, cTgt)
-    // 文字どうしが重ならないよう、値の位置だけ上下に離す（帯と線の位置は動かさない）
+    // 文字どうしが重ならないよう、文字の位置だけ上下に離す（帯の位置は動かさない）
     int cnt = array.size(ys)
     if cnt > 0
         array<int> ix = array.sort_indices(ys)
@@ -207,6 +244,17 @@ f_group(array<float> lows, array<float> highs, string title, int x, int w, bool 
         for i = 0 to cnt - 1
             label.new(x + w, array.get(ys, i), array.get(ts, i), style = label.style_label_left, color = color.new(color.white, 100), textcolor = array.get(cs, i), size = size, text_formatting = text.format_bold)
 
+// 最後の n 本の終値の、いちばん低い・高い値（文字を線に重ねないため）
+f_near(int n) =>
+    float a = now
+    float b = now
+    int m = array.size(cls)
+    if m > 1
+        for i = math.max(0, m - n) to m - 1
+            a := math.min(a, array.get(cls, i))
+            b := math.max(b, array.get(cls, i))
+    [a, b]
+
 // 補助線の間隔（1・2・2.5・5 のきりのよい値で、4〜6本くらい）
 f_step(float span) =>
     float raw = span / 5
@@ -217,102 +265,131 @@ f_step(float span) =>
 var table tb = table.new(position.top_left, 2, 30, bgcolor = color.white)
 var table wn = table.new(position.middle_center, 1, 1)
 
-if barstate.islast
+if isEnd
     // 補助線（TradingView のグリッド線の設定に頼らない。帯の上には引かない）
     if array.size(xs) > 1
         float st = f_step(hi0 - lo0)
         float g0 = math.ceil(lo0 / st) * st
         int xs0 = array.get(xs, 0)
-        int b1 = bar_index + (x1In > 0 ? x1In : is03 ? 2 : 4)
-        int b2 = bar_index + (x2In > 0 ? x2In : 40)
-        int bW = bwIn > 0 ? bwIn : is03 ? 3 : 7
-        int bE = bar_index + (endIn > 0 ? endIn : is03 ? 12 : 74)
         for i = 0 to 12
             float gy = g0 + st * i
             if gy <= hi0 + rng * 0.02
                 if useRange
-                    line.new(xs0, gy, b1, gy, color = cGrid, width = 1)
-                    line.new(b1 + bW, gy, is06 ? b2 : bE, gy, color = cGrid, width = 1)
-                    if is06
-                        line.new(b2 + bW, gy, bE, gy, color = cGrid, width = 1)
+                    line.new(xs0, gy, bar_index + (is03 ? 15 : 81), gy, color = cGrid, width = 1)
+                    // 右の目盛りの数字（TradingView の目盛りは一部しか出ないので、拡張が切り落とす）
+                    label.new(bar_index + (is03 ? 17 : 88), gy, f_price(gy), style = label.style_none, textcolor = cSub, size = int(fs * 1.06))
                 else
                     line.new(xs0, gy, bar_index, gy, color = cGrid, width = 1, extend = extend.right)
 
-    // 01：現在の株価の線、基準の日から右へ引く線、基準から現在までの矢印と変化率（文字の説明は付けない）
+    // 01：現在の線は現在の日から右へ、基準の線は基準の日から右へ。株価は右の目盛りのラベルで示す
     if is01 and codeOk and array.size(xs) > 1
-        line.new(array.get(xs, 0), now, bar_index, now, color = cInk, style = line.style_dashed, width = 1, extend = extend.right)
+        line.new(bar_index, now, bar_index + 1, now, color = cInk, style = line.style_dashed, width = 1, extend = extend.right)
         if showBase
             color bc = now < bPrice ? cBear : cGood
             int ax = bar_index + 2
-            line.new(bBar, bPrice, ax, bPrice, color = bc, style = line.style_dashed, width = 2)
+            line.new(bBar, bPrice, bBar + 1, bPrice, color = bc, style = line.style_dashed, width = 1, extend = extend.right)
             line.new(ax, bPrice, ax, now, color = bc, style = line.style_arrow_right, width = 3)
             label.new(ax, (bPrice + now) / 2, dPct, style = label.style_label_left, color = color.new(color.white, 100), textcolor = bc, size = fs, text_formatting = text.format_bold)
 
     // 出来高（下の16％）
-    if array.size(xs) > 1 and vMax > 0
+    if not (is03 or is06) and array.size(xs) > 1 and vMax > 0
         for i = 0 to array.size(xs) - 1
             color vc = color.new(array.get(ups, i) ? cUp : cDown, 65)
-            line.new(array.get(xs, i), yVol, array.get(xs, i), yVol + array.get(vols, i) / vMax * rng * 0.18, color = vc, width = volW > 0 ? volW : is06 ? 3 : is03 ? 14 : 8)
+            line.new(array.get(xs, i), yVol, array.get(xs, i), yVol + array.get(vols, i) / vMax * rng * 0.18, color = vc, width = volW > 0 ? volW : 8)
 
-    // 月の数字（TradingView の時間の目盛りは、拡張が切り落とす。未来には出さない）。06 は幅がせまいので1つおき
-    if monTag and not isCk and array.size(xs) > 1
+    // 月の数字（TradingView の時間の目盛りは、拡張が切り落とす。未来には出さない）。06 には出さない
+    if monTag and (is01 or is03) and array.size(xs) > 1
         for i = 1 to array.size(xs) - 1
             int mo = array.get(ms, i)
-            if mo != array.get(ms, i - 1) and (not is06 or mo % 2 == 1)
+            if mo != array.get(ms, i - 1)
                 label.new(array.get(xs, i), yBot, str.tostring(mo), style = label.style_label_center, color = color.new(color.white, 100), textcolor = cSub, size = int(fs * 0.9))
 
     if is01
-        // 上から、現在株価・変動率・期間・指標。どれも「左にラベル、右に値」。高さは合わせて約98％
+        // 上から、現在株価・いつから何％か・指標。高さは合わせて約97％
         float eps = perKind == "予想PER" ? eEst : eTtm
         color pc = str.startswith(dPct, "-") ? cBear : cGood
         string ptx = f_price(now) + (isUsd ? "ドル" : "円")
         // 桁が多いときは、枠に入るように少し小さくする
-        int psz = int(fsP * (str.length(ptx) > 8 ? 0.72 : 0.88))
+        int psz = int(fsP * (str.length(ptx) > 7 ? 0.72 : 0.88))
         int rs = int(fs * 0.94)
-        string kind = str.contains(dBase, "高値") ? "(高値比)" : str.contains(dBase, "安値") ? "(安値比)" : ""
         string from = na(bTime) ? dBase : str.tostring(year(bTime, syminfo.timezone)) + "年" + str.tostring(month(bTime, syminfo.timezone)) + "月" + str.tostring(dayofmonth(bTime, syminfo.timezone)) + "日から"
-        table.cell(tb, 0, 0, "現在株価", width = tableW * 0.42, height = 19.5, text_color = cSub, text_halign = text.align_left, text_size = rs, bgcolor = color.white)
-        table.cell(tb, 1, 0, ptx, width = tableW * 0.58, height = 19.5, text_color = cInk, text_halign = text.align_right, text_size = psz, text_formatting = text.format_bold, bgcolor = color.white)
+        table.cell(tb, 0, 0, "現在株価", width = tableW * 0.5, height = 19.5, text_color = cSub, text_halign = text.align_left, text_size = rs, bgcolor = color.white)
+        table.cell(tb, 1, 0, ptx, width = tableW * 0.5, height = 19.5, text_color = cInk, text_halign = text.align_right, text_size = psz, text_formatting = text.format_bold, bgcolor = color.white)
         if codeOk
-            f_row(tb, 1, "変動率" + kind, dPct, tableW, 13, rs)
+            f_row(tb, 1, from, dPct, tableW, 15, rs)
             table.cell_set_text_size(tb, 1, 3, int(fs * 1.4))
             table.cell_set_text_color(tb, 1, 3, pc)
-            f_row(tb, 2, "期間", from, tableW, 10.4, rs)
-        f_row(tb, 3, perKind, na(eps) or eps <= 0 ? "—" : f_num(now / eps, "#,##0.0") + "倍", tableW, 10.4, rs)
-        f_row(tb, 4, "実績PBR", na(bps) or bps <= 0 ? "—" : f_num(now / bps, "#,##0.00") + "倍", tableW, 10.4, rs)
-        f_row(tb, 5, "配当利回り", na(dps) ? "—" : f_num(dps / now * 100, "0.00") + "%", tableW, 10.4, rs)
-        f_row(tb, 6, "時価総額", f_cap(tso * now), tableW, 10.4, rs)
-        f_row(tb, 7, "52週レンジ", f_price(w52Lo) + "〜" + f_price(w52Hi), tableW, 10.4, rs)
+        f_row(tb, 2, perKind, na(eps) or eps <= 0 ? "—" : f_num(now / eps, "#,##0.0") + "倍", tableW, 12, rs)
+        f_row(tb, 3, "実績PBR", na(bps) or bps <= 0 ? "—" : f_num(now / bps, "#,##0.00") + "倍", tableW, 12, rs)
+        f_row(tb, 4, "配当利回り", na(dps) ? "—" : f_num(dps / now * 100, "0.00") + "%", tableW, 12, rs)
+        f_row(tb, 5, "時価総額", f_cap(tso * now), tableW, 12, rs)
+        f_row(tb, 6, "52週レンジ", f_price(w52Lo) + "〜" + f_price(w52Hi), tableW, 12, rs)
     if isCk
-        f_row(tb, 0, "株価", f_price(close), 50, 6, fs)
+        f_row(tb, 0, "株価", f_price(qC), 50, 6, fs)
         f_row(tb, 1, "予想EPS（FY）", f_num(eEst, "#,##0.##"), 50, 6, fs)
         f_row(tb, 2, "予想EPS（FQ）", f_num(eEsQ, "#,##0.##"), 50, 6, fs)
-        f_row(tb, 3, "予想PER（株価÷予想EPS FY）", f_num(close / eEst, "#,##0.0"), 50, 6, fs)
+        f_row(tb, 3, "予想PER（株価÷予想EPS FY）", f_num(qC / eEst, "#,##0.0"), 50, 6, fs)
         f_row(tb, 4, "予想PER（TradingViewの値 FY）", f_num(peF, "#,##0.0"), 50, 6, fs)
         f_row(tb, 5, "予想PER（TradingViewの値 FQ）", f_num(peQ, "#,##0.0"), 50, 6, fs)
         f_row(tb, 6, "実績EPS（直近12か月）", f_num(eTtm, "#,##0.##"), 50, 6, fs)
-        f_row(tb, 7, "実績PER", f_num(close / eTtm, "#,##0.0"), 50, 6, fs)
+        f_row(tb, 7, "実績PER", f_num(qC / eTtm, "#,##0.0"), 50, 6, fs)
         f_row(tb, 8, "1株純資産（四半期）", f_num(bps, "#,##0.##"), 50, 6, fs)
         f_row(tb, 9, "1株配当（年）", f_num(dps, "#,##0.##"), 50, 6, fs)
-        f_row(tb, 10, "配当利回り（株価で計算）", f_num(dps / close * 100, "0.00"), 50, 6, fs)
+        f_row(tb, 10, "配当利回り（株価で計算）", f_num(dps / qC * 100, "0.00"), 50, 6, fs)
         f_row(tb, 11, "配当利回り（TradingViewの値）", f_num(dyl, "0.00"), 50, 6, fs)
         f_row(tb, 12, "発行済株式数", f_num(tso, "#,##0"), 50, 6, fs)
         f_row(tb, 13, "貼ったデータのコード／株価", dCode == "" ? "（なし）" : dCode + "／" + f_price(dPrice), 50, 6, fs)
 
-    if useRange
-        int x1 = bar_index + (x1In > 0 ? x1In : is03 ? 2 : 4)
-        int x2 = bar_index + (x2In > 0 ? x2In : 40)
-        int bw = bwIn > 0 ? bwIn : is03 ? 3 : 7
-        int xe = bar_index + (endIn > 0 ? endIn : is03 ? 12 : 74)
-        line.new(bar_index, now, is03 ? x1 + bw : xe, now, color = cInk, style = line.style_dotted, width = 1)
-        float yt = hi0 + rng * 0.07
+    if useRange and array.size(xs) > 1
+        // 青い線と薄い塗り。最後の点は、分析で使った株価にそろえる
+        array<chart.point> ln = array.new<chart.point>()
+        array<chart.point> ar = array.new<chart.point>()
+        array.push(ar, chart.point.from_index(array.get(xs, 0), yVol))
+        for i = 0 to array.size(xs) - 1
+            chart.point pt = chart.point.from_index(array.get(xs, i), i == array.size(xs) - 1 ? now : array.get(cls, i))
+            array.push(ln, pt)
+            array.push(ar, pt)
+        array.push(ar, chart.point.from_index(bar_index, yVol))
+        polyline.new(ar, closed = true, line_color = color.new(cBull, 100), fill_color = color.new(cBull, 92))
+        polyline.new(ln, line_color = cBull, line_width = 3)
+        line.new(bar_index, now, bar_index + (is03 ? 15 : 81), now, color = cInk, style = line.style_dotted, width = 2)
+
+        // 帯（位置は週の数。拡張の RIGHT と組）
+        int x1 = bar_index + (is03 ? 2 : 4)
+        int bw = is03 ? 7 : 9
+        float yt = hi0 + rng * (is03 ? 0.10 : 0.06)
         if is03
-            f_group(yLo, yHi, "12か月後", x1, bw, true, rng * 0.125, yt, fs, dTgt)
+            f_group(yLo, yHi, "12か月後", x1, bw, 1, true, pxu * 24, yt, int(fs * 1.25))
         else
-            f_group(sLo, sHi, dHead, x1, bw, false, rng * 0.055, yt, fs, float(na))
-            f_group(yLo, yHi, "12か月後", x2, bw, false, rng * 0.055, yt, fs, float(na))
+            f_group(sLo, sHi, dHead, x1, bw, 4, false, pxu * 23, yt, fs)
+            f_group(yLo, yHi, "12か月後", bar_index + 44, bw, 4, false, pxu * 23, yt, fs)
+
+        // 現在の株価：上がってきたときは線の上、下がってきたときは線の下（下に場所が無ければ上）
+        float sum = 0.0
+        int cn = 0
+        for i = math.max(0, array.size(cls) - 10) to array.size(cls) - 1
+            sum += array.get(cls, i)
+            cn += 1
+        [n1, n2] = f_near(is03 ? 8 : 27)
+        float up = math.max(n2 + pxu * 13, now + pxu * 19)
+        float dn = math.min(n1 - pxu * 13, now - pxu * 19)
+        bool above = sum / cn < now or dn - pxu * 9 < yVol
+        float yc = above ? up : dn
+        label.new(bar_index, now, "●", style = label.style_none, textcolor = cInk, size = fs)
+        label.new(bar_index + (is03 ? 1 : 4), yc, "現在 " + f_price(now) + (isUsd ? "ドル" : "円"), style = label.style_label_right, color = color.new(color.white, 100), textcolor = cInk, size = int(fs * 1.18), text_formatting = text.format_bold)
+
+        // アナリスト目標：線は帯の手前（box は line より手前に出る）。文字は帯の左で、線グラフと「現在」に重ならない所
+        if is03 and not na(dTgt)
+            box.new(x1 - 1, dTgt + pxu, x1 + bw + 1, dTgt - pxu, border_color = cTgt, bgcolor = cTgt)
+            [m1, m2] = f_near(12)
+            float hiB = math.max(m2 + pxu * 12, yc + pxu * 22)
+            float loB = math.min(m1 - pxu * 12, yc - pxu * 22)
+            float ty = dTgt + pxu * 13
+            if ty < hiB and ty > loB
+                ty := hiB - ty <= ty - loB or loB - pxu * 9 < yVol ? hiB : loB
+            label.new(x1, ty, "アナリスト目標 " + f_price(dTgt) + (isUsd ? "ドル" : "円"), style = label.style_label_right, color = color.new(color.white, 100), textcolor = cTgt, size = int(fs * 1.06), text_formatting = text.format_bold)
 
     // 間違ったまま撮らないための注意
-    string msg = not timeframe.isweekly ? "週足にしてください" : not isCk and dCode == "" ? "データを貼ってください" : not isCk and not codeOk ? "データの銘柄が違います（データ " + dCode + "／チャート " + syminfo.ticker + "）" : ""
+    string msg = not timeframe.isweekly ? "週足にしてください" : not isCk and dCode == "" ? "データを貼ってください" : not isCk and not codeOk ? "データの銘柄が違います（データ " + dCode + "／チャート " + syminfo.ticker + "）" : not isCk and not na(dPrice) and math.abs(qC / dPrice - 1) > 0.1 ? "チャートの株価 " + f_price(qC) + " とデータの株価 " + f_price(dPrice) + " が違います（分析した日付か、あとの株式分割を確かめてください）" : ""
     if msg != ""
         table.cell(wn, 0, 0, msg, text_color = color.white, bgcolor = cBear, text_size = 20)

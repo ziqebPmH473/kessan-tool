@@ -10,7 +10,9 @@
   const chart = () => window.TradingViewApi.activeChart();
   // 下の時間の目盛りの高さ（画像からは切る。月の数字はスクリプトが過去の分だけ描く）
   const axisH = () => { const c = document.querySelector('.chart-container'), a = c && c.querySelector('.time-axis'); return a ? Math.max(0, c.getBoundingClientRect().bottom - a.getBoundingClientRect().top) : 0; };
-  const WEEKS = { '01': 53, '03': 26, '06': 53 }, RIGHT = { '01': 8, '03': 13, '06': 77 };   // 見せる週の数と、右の余白（週）。スクリプトの帯・矢印の位置と合わせてある
+  // 右の株価の目盛りの幅。03・06 は画像から切る（数字はスクリプトが横線ごとに描く）
+  const axisW = () => { const c = document.querySelector('.chart-container'), a = c && c.querySelector('.time-axis'); return job.k === '01' || !a ? 0 : Math.max(0, c.getBoundingClientRect().right - a.getBoundingClientRect().right + 2); };
+  const WEEKS = 53, RIGHT = { '01': 8, '03': 19, '06': 94 };   // 見せる週の数と、右の余白（週）。スクリプトの帯・矢印の位置と合わせてある
 
   async function setup() {
     await until(() => window.TradingViewApi && chart(), 30000, 'チャートを読み込めませんでした。開き直してください');
@@ -19,29 +21,36 @@
     try { await until(() => isSym() && isW(), 8000, ''); } catch (e) { if (!isSym()) chart().setSymbol(job.sym); if (!isW()) chart().setResolution('1W'); await until(() => isSym() && isW(), 12000, '銘柄か週足に切り替えられませんでした'); }
     const st = await until(() => { const s = chart().getAllStudies().find(s => /株価分析スライド用/.test(s.name)); return s && chart().getStudyById(s.id); }, 15000, 'このレイアウトに「株価分析スライド用」がありません');
     // チャートの大きさを、スライドの枠にそろえる
-    for (let i = 0; i < 4; i++) {
-      const b = document.querySelector('.chart-container').getBoundingClientRect(), dw = job.w - b.width, dh = job.h + axisH() - b.height;
-      if (Math.abs(dw) < 3 && Math.abs(dh) < 3) break;
-      await new Promise(r => { onFit = r; post({ t: 'fit', dw, dh }); setTimeout(r, 3000); });
-      await sleep(600);
-    }
+    const fit = async () => {
+      for (let i = 0; i < 4; i++) {
+        const b = document.querySelector('.chart-container').getBoundingClientRect(), dw = job.w + axisW() - b.width, dh = job.h + axisH() - b.height;
+        if (Math.abs(dw) < 3 && Math.abs(dh) < 3) break;
+        await new Promise(r => { onFit = r; post({ t: 'fit', dw, dh }); setTimeout(r, 3000); });
+        await sleep(600);
+      }
+    };
+    await fit();
     // スクリプトの設定（表示・データ）
     const info = st.getInputsInfo(), find = re => info.find(i => re.test(i.name));
-    const mode = find(/^表示$/), data = find(/^データ/);
-    if (!mode || !data || !find(/^下に月の数字/)) throw new Error('スクリプトが古いままです。新しいスクリプトに入れ替えてください');
+    const mode = find(/^表示$/), data = find(/^データ/), weeks = find(/^表示する週の数/);
+    if (!mode || !data || !weeks || !find(/^スクリプトの版 5/)) throw new Error('スクリプトが古いままです。新しいスクリプトに入れ替えてください');
     const opt = (mode.options || []).find(o => String(o).startsWith(job.k));
     if (!opt) throw new Error('スクリプトの「表示」に ' + job.k + ' がありません');
-    st.setInputValues([{ id: mode.id, value: opt }, { id: data.id, value: job.line }]);
+    st.setInputValues([{ id: mode.id, value: opt }, { id: data.id, value: job.line }, { id: weeks.id, value: WEEKS }]);
     // 拡大率と右の余白（週の数）。01 は左の指標の表（27％）を空ける
-    const ts = chart().getTimeScale(), W = ts.width();
-    const right = RIGHT[job.k], use = job.k === '01' ? W * 0.73 - 24 : W - 10;
-    const zoom = () => { ts.setBarSpacing(use / (WEEKS[job.k] + right)); ts.setRightOffset(right); };
+    const ts = chart().getTimeScale(), right = RIGHT[job.k];
+    // 分析した日が過去なら、その週がいまの週と同じ位置に来るまで戻す（右の余白を0にしたときの右端＝最後の足の週）
+    const D = (job.line.split(';')[14] || '').match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/), DAY = 86400000, monday = t => t - ((new Date(t).getUTCDay() + 6) % 7) * DAY;
+    let back = 0;
+    if (D) { ts.setRightOffset(0); await sleep(500); back = Math.max(0, Math.round((monday(chart().getVisibleRange().to * 1000) - monday(Date.UTC(+D[1], D[2] - 1, +D[3]))) / (7 * DAY))); }
+    const zoom = () => { const W = ts.width(); ts.setBarSpacing((job.k === '01' ? W * 0.73 - 24 : W - 10) / (WEEKS + right)); ts.setRightOffset(right - back); };
     try { const p = chart().getPanes()[0].getMainSourcePriceScale(); p.setMode(0); p.setAutoScale(true); } catch (e) {}
     // 目盛りの「2,000.0」の小数点を消す（安い株と米国株は小数も要るので、もとのまま）
     try { chart().applyOverrides({ 'mainSeriesProperties.minTick': /^TSE/.test(job.sym) && +job.line.split(';')[1] >= 300 ? '1,1,false' : 'default' }); } catch (e) {}
     zoom(); await sleep(800);
     await until(() => !st.isLoading(), 30000, 'スクリプトの計算が終わりません。開き直してください');
     if (st.hasError && st.hasError()) throw new Error('スクリプトでエラーが出ています');
+    await fit();   // 目盛りの幅は、計算が終わると変わることがある
     zoom(); await sleep(1200);
   }
   async function shot() {
@@ -51,7 +60,7 @@
     const z = Math.max(1, devicePixelRatio), b = document.querySelector('.chart-container').getBoundingClientRect(), w = Math.round(b.width * z), h = Math.round(b.height * z);
     const x = Math.round((c.width - w) / 2), y = Math.round(28 * z), cut = 2;
     if (x < 0 || y + h > c.height) return post({ t: 'image', url: c.toDataURL('image/png') });
-    const o = document.createElement('canvas'); o.width = w - cut * 2; o.height = h - cut * 2 - Math.ceil(axisH() * z);
+    const o = document.createElement('canvas'); o.width = w - cut * 2 - Math.ceil(axisW() * z); o.height = h - cut * 2 - Math.ceil(axisH() * z);
     o.getContext('2d').drawImage(c, x + cut, y + cut, o.width, o.height, 0, 0, o.width, o.height);
     post({ t: 'image', url: o.toDataURL('image/png') });
   }

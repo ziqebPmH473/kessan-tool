@@ -8468,7 +8468,7 @@ function tvcLine(){
   // 高値・安値の線に使う日。欄が空なら「2026年6月23日 高値比」から読む
   const bm=String(I.basis||'').match(/(\d{4})[年\/.-](\d{1,2})[月\/.-](\d{1,2})/),bd=(document.getElementById('inp-base-date')||{}).value||(bm?bm[1]+'-'+bm[2].padStart(2,'0')+'-'+bm[3].padStart(2,'0'):'');
   const down=!String(st.direction).includes('上昇'),p0=nums(st.p0)[0]||nums(I.price)[0]||'',tgt=cons[0]?nums(cons[0].val)[0]||'':'';
-  return [code,p0,tgt,down?'短期的な下値':'短期的な上値',...three.map(c=>range(st.scenarios,c)),...three.map(c=>range(r12,c)),cl(cleanPct(I.change)),cl(I.basis),bd,nums((document.getElementById('inp-base-price')||{}).value)[0]||''].join(';');
+  return [code,p0,tgt,down?'短期的な下値':'短期的な上値',...three.map(c=>range(st.scenarios,c)),...three.map(c=>range(r12,c)),cl(cleanPct(I.change)),cl(I.basis),bd,nums((document.getElementById('inp-base-price')||{}).value)[0]||'',(document.getElementById('inp-cur-date')||{}).value||''].join(';');
 }
 function tvcSay(m){_tvcMsg=m||'';tvcRender();}
 async function tvcCopy(what){
