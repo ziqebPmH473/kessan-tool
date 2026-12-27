@@ -12,17 +12,20 @@
   const axisH = () => { const c = document.querySelector('.chart-container'), a = c && c.querySelector('.time-axis'); return a ? Math.max(0, c.getBoundingClientRect().bottom - a.getBoundingClientRect().top) : 0; };
   // 右の株価の目盛りの幅。03・06 は画像から切る（数字はスクリプトが横線ごとに描く）
   const axisW = () => { const c = document.querySelector('.chart-container'), a = c && c.querySelector('.time-axis'); return job.k === '01' || !a ? 0 : Math.max(0, c.getBoundingClientRect().right - a.getBoundingClientRect().right + 2); };
-  const RIGHT = { '01': 8, '03': 19, '06': 94, v1: 1, v2: 1 };   // 見せる週の数と、右の余白（週）。スクリプトの帯・矢印の位置と合わせてある
+  const RIGHT = { '01': 8, '03': 19, '06': 94, v1: 1, v2: 1, e1: 1, e2: 1 };   // 見せる週の数と、右の余白（週）。スクリプトの帯・矢印の位置と合わせてある
 
-  const isV = () => /^v/.test(job.k);   // 動画用（縦（自動））。見せる週の数はツールが決める（job.weeks）
+  const isE = () => /^e/.test(job.k);   // 決算分析：日足（job.weeks は日の数）
+  const isV = () => /^[ve]/.test(job.k);   // 動画用（縦（自動））。見せる週の数はツールが決める（job.weeks）
   const DAY = 86400000, monday = t => t - ((new Date(t).getUTCDay() + 6) % 7) * DAY;
+  // 右の余白を right 本にしたときの、右端の足から r 本前の足の日付（YYYY-MM-DD。足が無ければ ''）
+  const dayAt = (ts, right, r) => { const t = ts.coordinateToTime(ts.width() - (right + r + 0.5) * ts.barSpacing()); return Number.isFinite(t) ? new Date(t * 1000).toISOString().slice(0, 10) : ''; };
   let endWeek = 0;   // 右端の足の週（月曜 0時 UTC）
 
   async function setup() {
     await until(() => window.TradingViewApi && chart(), 30000, 'チャートを読み込めませんでした。開き直してください');
     // 銘柄と週足（URL で渡している。効かないレイアウトのときのために見て、違えば替える）
-    const isSym = () => String(chart().symbol()).toUpperCase().endsWith(job.sym.split(':').pop()), isW = () => /^1?W$/.test(chart().resolution());
-    try { await until(() => isSym() && isW(), 8000, ''); } catch (e) { if (!isSym()) chart().setSymbol(job.sym); if (!isW()) chart().setResolution('1W'); await until(() => isSym() && isW(), 12000, '銘柄か週足に切り替えられませんでした'); }
+    const isSym = () => String(chart().symbol()).toUpperCase().endsWith(job.sym.split(':').pop()), isW = () => (isE() ? /^1?D$/ : /^1?W$/).test(chart().resolution());
+    try { await until(() => isSym() && isW(), 8000, ''); } catch (e) { if (!isSym()) chart().setSymbol(job.sym); if (!isW()) chart().setResolution(isE() ? '1D' : '1W'); await until(() => isSym() && isW(), 12000, '銘柄か足の種類に切り替えられませんでした'); }
     const st = await until(() => { const s = chart().getAllStudies().find(s => /株価分析スライド用/.test(s.name)); return s && chart().getStudyById(s.id); }, 15000, 'このレイアウトに「株価分析スライド用」がありません');
     // チャートの大きさを、スライドの枠にそろえる
     const fit = async () => {
@@ -40,13 +43,23 @@
     if (!mode || !data || !weeks || !find(/^スクリプトの版 5/)) throw new Error('スクリプトが古いままです。新しいスクリプトに入れ替えてください');
     const opt = (mode.options || []).find(o => String(o).startsWith(job.k));
     if (!opt) throw new Error('スクリプトが古いままです。新しいスクリプトに入れ替えてください');
-    st.setInputValues([{ id: mode.id, value: opt }, { id: data.id, value: job.line }, { id: weeks.id, value: WEEKS }, ...(volW ? [{ id: volW.id, value: isV() ? Math.max(2, Math.min(30, Math.round(job.w / (WEEKS + 2) * 0.62))) : 0 }] : [])]);
+    const ts = chart().getTimeScale(), right = RIGHT[job.k], D = (job.line.split(';')[14] || '').match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+    let back = 0, line = job.line;
+    if (isE()) {
+      // 決算：分析した日（無ければその前の営業日）が、最後の足から何本前か
+      if (!D) throw new Error('株価の日付がありません。ツールで自動取得を押してください');
+      const want = D[0], span = Math.ceil((Date.now() - Date.parse(want)) / DAY * 0.72) + 15;
+      ts.setBarSpacing(Math.max(0.6, Math.min(8, ts.width() / span))); ts.setRightOffset(0); await sleep(1200);
+      const max = Math.floor(ts.width() / ts.barSpacing()) - 1;
+      while (back < max && !(dayAt(ts, 0, back) && dayAt(ts, 0, back) <= want)) back++;
+      const day = dayAt(ts, 0, back);
+      if (!day || day > want) throw new Error('株価の日付（' + want + '）まで戻せませんでした');
+      line = job.line.split(';').map((x, i) => (i === 14 ? day : x)).join(';');
+    }
+    st.setInputValues([{ id: mode.id, value: opt }, { id: data.id, value: line }, { id: weeks.id, value: WEEKS + (isE() ? back : 0) }, ...(volW ? [{ id: volW.id, value: isV() ? Math.max(2, Math.min(30, Math.round(job.w / (WEEKS + 2) * 0.62))) : 0 }] : [])]);
     // 拡大率と右の余白（週の数）。01 は左の指標の表（27％）を空ける
-    const ts = chart().getTimeScale(), right = RIGHT[job.k];
     // 分析した日が過去なら、その週がいまの週と同じ位置に来るまで戻す（右の余白を0にしたときの右端＝最後の足の週）
-    const D = (job.line.split(';')[14] || '').match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
-    let back = 0;
-    if (D || isV()) {
+    if (!isE() && (D || isV())) {
       ts.setRightOffset(0); await sleep(500);
       endWeek = monday(chart().getVisibleRange().to * 1000);
       if (D) back = Math.max(0, Math.round((endWeek - monday(Date.UTC(+D[1], D[2] - 1, +D[3]))) / (7 * DAY)));
@@ -78,6 +91,8 @@
       const s = chart().getPanes()[0].getMainSourcePriceScale(), ts = chart().getTimeScale(), bs = ts.barSpacing(), W = ts.width();
       meta = { hi: s.coordinateToPrice(cut / z), lo: s.coordinateToPrice((cut + o.height) / z), left: (W - cut / z) / bs - RIGHT[job.k], right: (W - (cut + o.width) / z) / bs - RIGHT[job.k], end: new Date(endWeek).toISOString().slice(0, 10), weeks: job.weeks };
       if (![meta.hi, meta.lo, meta.left, meta.right].every(Number.isFinite)) throw new Error('scale');
+      // 決算：見えている足の日付（古い順）。休みの日があるので、本数からは日付が決まらない
+      if (isE()) { meta.dates = Array.from({ length: job.weeks }, (_, i) => dayAt(ts, RIGHT[job.k], job.weeks - 1 - i)).filter(Boolean); meta.end = meta.dates[meta.dates.length - 1] || ''; if (meta.dates.length < 2) throw new Error('dates'); }
     }
     post({ t: 'image', url: o.toDataURL('image/png'), meta });
   }

@@ -205,6 +205,19 @@ async function findDay({ month, price, side, from, isUs, load }) {
   }
   return { found: null, best, read };
 }
+// 日足1ページ目（rows）より前の日付の株価。逆算したページ → 隣の順に、見つかったら止める（決算分析で、前の決算を取り直すときだけ動く）
+async function olderDays(dates, rows, { isUs, load }) {
+  const out = [], from = rows[0].date, oldest = rows[rows.length - 1].date, max = maxDayPage(isUs), seen = {};
+  for (const ymd of dates) {
+    if (ymd >= oldest || out.some(r => r.date === ymd)) continue;
+    const c = dayPageOf(ymd, from, isUs);
+    for (const p of [c, c + 1, c - 1].filter(p => p >= 2 && p <= max)) {
+      const got = seen[p] || (seen[p] = await load(p)), hit = got.find(r => r.date === ymd);
+      if (hit) { out.push(hit); break; }
+    }
+  }
+  return out;
+}
 
 export async function onRequest(context) {
   const url = new URL(context.request.url);
@@ -242,6 +255,24 @@ export async function onRequest(context) {
       if (!/^\d{4}-\d{2}$/.test(month) || !/^\d{4}-\d{2}-\d{2}$/.test(from)) return json({ ok: false, reason: "日付の指定が正しくありません" }, 400);
       const f = await findDay({ month, from, price: q.get("price"), side: q.get("side"), isUs, load: async p => parseDaily(await fetchHtml(kabukaUrl(p))).rows });
       return json({ ok: true, ...f });
+    }
+    // 決算分析：トップと日足1ページ目だけ。決算前後の日（dates）が1ページ目より前のときだけ、その日のページを足す
+    if (url.searchParams.get("lite") === "2") {
+      const [topHtml, dayHtml] = await Promise.all([fetchHtml(topUrl), fetchHtml(kabukaUrl(1))]);
+      const top = parseTop(topHtml), rows = parseDaily(dayHtml).rows.sort((a, b) => (a.date < b.date ? 1 : -1)), w52 = parse52w(dayHtml);
+      if (!rows.length) return json({ ok: false, reason: "株探ページからデータを取得できませんでした（コードをご確認ください）" });
+      const dates = (url.searchParams.get("dates") || "").split(",").filter(x => /^\d{4}-\d{2}-\d{2}$/.test(x)).slice(0, 2);
+      const older = await olderDays(dates, rows, { isUs, load: async p => parseDaily(await fetchHtml(kabukaUrl(p))).rows });
+      const row = r => (r ? { date: r.date, close: r.close, volume: r.volume } : null), nc = s => String(s || "").replace(/,/g, "");
+      return json({
+        ok: true, lite: true, code,
+        name: top.name || "", per: top.per || "", psr: top.psr || "", pbr: top.pbr || "", yield: top.yield || "",
+        marketCap: top.marketCap || "", business: top.business || "", pts: top.pts || null,
+        current: row(rows[0]), prev: row(rows[1]), high: w52.high, low: w52.low, w52,
+        days: [...rows, ...older].map(row),
+        recent: rows.filter(r => r.close).map(r => [r.date, nc(r.open), nc(r.high), nc(r.low), nc(r.close), nc(r.volume)].join(",")).join(";"),
+        source: { top: topUrl, kabuka: kabukaUrl(1) },
+      });
     }
     if (url.searchParams.get("lite") === "1") {
       const monthUrl = isUs

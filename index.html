@@ -1464,6 +1464,7 @@ body:not(.kt-yt) #yt-root>.sa-subtabs{position:static;}
                 <input type="number" id="gem-earn-months" min="1" value="6" placeholder="全期間" oninput="if((document.getElementById('input-data').value||'').trim())renderImage()" style="width:60px; flex:none; font-size:11px; padding:4px;">
                 <span style="font-size:11px; color:var(--text-sub);">ヶ月（空欄=全期間）</span>
             </div>
+            <div id="ev-tvc-img" style="margin-top:6px;"></div>
             <div class="input-row" style="margin-top: 6px; gap:4px; align-items:center;">
                 <label style="font-size:11px; color:var(--text-sub); flex:none;">モデル</label>
                 <select id="gem-earn-model" style="flex:1; min-width:0; font-size:11px; padding:4px;">
@@ -1595,6 +1596,7 @@ body:not(.kt-yt) #yt-root>.sa-subtabs{position:static;}
               <button class="btn-sub" onclick="evVizClear()" style="flex:none;font-size:11px;background:#fee2e2;">🗑 消す</button>
             </div>
             <!-- 抽出データ（文・数字）を画面で直す。部品の KessanViz.mountEdit。直すと動画データを作り直してプレビューに反映 -->
+            <div id="ev-tvc-viz" style="margin-top:6px;"></div>
             <!-- 動画の種類：決算か、業績修正だけの開示か。自動は今回の実績の有無で判断。業績修正は 表紙・株価・業績予想・注目ポイント・総括 の短い動画 -->
             <div id="ev-viz-kindrow" style="display:none;margin-top:6px;font-size:11px;color:var(--text-sub);align-items:center;gap:6px;" title="決算の数字が資料に無いときは、業績修正の短い動画にします。違うときはここで選び直せます（台本も作り直します）">
               <span style="flex:none;width:78px;font-size:12px;color:#64748b;">動画の種類</span>
@@ -3680,7 +3682,6 @@ FCF|マイナス|黒字化|営業CFが投資CFを上回る状態
         // 作るときの指示（API の「📤 出力データ作成」と同じプロンプト＋ChatGPT 用の変更＋分析動画の json）
         function earnManualBody(KV) {
             return buildEarnNBPrompt() + GROUNDING_RULE +
-                `\n\n## ChatGPT で作るときの変更\nルール9に代わり、[CHART_DATA] の data= は空欄のままにしてください（ツールが株探の値で埋めます）。` +
                 evVizJoinPrompt(KV);
         }
         function earnManualPrompt(KV) {
@@ -3987,8 +3988,7 @@ ${stockPriceInfo}
    - 時間外（PTS）：「決算後（${postDateStr} PTS HH:MM）」
    - 取引時間中：「決算後（${postDateStr} HH:MM）」
    なお、post_price_labelを決定する際の終値判定基準（株探の表示時刻がこの時刻なら終値扱い）は以下のとおりです。日本株の場合は15:30、米国株の場合は夏時間期間（3月第2日曜〜11月第1日曜）は5:00（日本時間）、冬時間は6:00（日本時間）。なお米国株の時刻は日本時間で記載してください。それ以外の時刻なら取引時間中の株価と判断してください。[MARKET_REACTION]の price_change には株価の変動率（例：-6.31%）のみを記載し、値幅（円）は含めないでください。reaction_summary には、決算の内容のうち株価の動きと関係しそうな事実を書いてください。株価が動いた理由が資料から読み取れないときは、理由に触れずに事実だけ書き、「理由を特定する記載はない」「断定できない」のような、理由が分からないことを述べる文は書かないでください。株価変動率が概ね0%（変動なし）の場合は、reaction_summary に株価変動の分析は不要です。代わりに今回の決算の特徴的なポイントや主要な内容を2〜3文で簡潔に記載してください。
-9. [CHART_DATA]の data は「YYYY-MM-DD,始値,高値,安値,終値,出来高;」の形式で繋げた文字列にしてください。出来高は株数（例：1234567）で記載し、単位変換不要です。期間は取得できる限りの期間を出力してください。
-10. コードブロック（\`\`\`）は不要です。テキストのみ出力してください。
+9. コードブロック（\`\`\`）は不要です。テキストのみ出力してください。
 
 ---
 ## 【出力フォーマット】
@@ -4006,9 +4006,6 @@ per_label=
 per=
 pbr=
 yield=
-
-[CHART_DATA]
-data=
 
 [KPI_HEADER]
 consensus_label=
@@ -4327,7 +4324,7 @@ point_2=`;
             const fetchedRows = saChartRowsFromFetched(efd, (document.getElementById('gem-earn-months') || {}).value || '', false);
             const chartDataStr = (fetchedRows && fetchedRows.length > 1) ? fetchedRows.join(';') : ((data.CHART_DATA && data.CHART_DATA.data) ? data.CHART_DATA.data : '');
             window._lastChartDataEarnings = chartDataStr;
-            { const t = document.getElementById('earn-chart-title'); const rows = chartDataStr.split(';').filter(Boolean); if (t && rows.length > 1) t.textContent = `📈 ${chartGranularityLabel(rows)}チャート（${chartPeriodLabel(rows)}）`; }
+            { const t = document.getElementById('earn-chart-title'); const tvG = evTvPic('e1'); const rows = tvG ? evTvDates(tvG, (document.getElementById('gem-earn-months') || {}).value).map(d => d + ',') : chartDataStr.split(';').filter(Boolean); if (t && rows.length > 1) t.textContent = `📈 ${chartGranularityLabel(rows)}チャート（${chartPeriodLabel(rows)}）`; }
             drawAdvancedChart(chartDataStr);
         }
 
@@ -4354,11 +4351,17 @@ point_2=`;
             ctx.scale(2, 2);
             ctx.clearRect(0, 0, cWidth, cHeight);
 
+            // 決算分析：TradingView の画像があれば、それを使う
+            if (canvasId === 'myChart' && evTvPic('e1')) {
+                evTvPaint(ctx, cWidth, cHeight, (document.getElementById('gem-earn-months') || {}).value, { pL: 10, pR: 45, pT: 8, pB: 30, credit: true });
+                return;
+            }
+
             if (!dataStr || dataStr.trim() === '') {
                 ctx.fillStyle = '#94a3b8';
                 ctx.font = 'bold 14px sans-serif';
                 ctx.textAlign = 'center';
-                ctx.fillText('時系列データが入力されていません', cWidth/2, cHeight/2);
+                ctx.fillText(canvasId === 'myChart' ? 'チャート未設定（「TradingView を開く」から入れます）' : '時系列データが入力されていません', cWidth/2, cHeight/2);
                 return;
             }
 
@@ -5118,7 +5121,8 @@ reason_4=`;
             return kept.join(';');
         }
 
-        function buildKabutanSourceText(f, code, market, move, months) {
+        // noDaily：日足を渡さない（決算分析。チャートは TradingView の画像。2026-12-28）
+        function buildKabutanSourceText(f, code, market, move, months, noDaily) {
             if (!f) return '';
             const L = [];
             L.push(`【株探 取得データ${f.name ? '：' + f.name : ''}${code ? '（' + code + '）' : ''}】`);
@@ -5139,7 +5143,8 @@ reason_4=`;
                 L.push(line(move.postLabel || '変動後', move.postDate, move.postPrice, move.postVol));
                 if (move.change) L.push(`変動率：${move.change}`);
             }
-            if (f.high && f.high.price) L.push(`（参考）取得範囲内の高値：${f.high.price}（${f.high.date}）`);
+            if (f.high && f.high.price) L.push(`（参考）${f.lite ? '52週高値' : '取得範囲内の高値'}：${f.high.price}（${f.high.date}）`);
+            if (noDaily) return L.join('\n');
             L.push('');
             const periodNote = (parseInt(months, 10) > 0) ? `（直近${parseInt(months, 10)}ヶ月）` : '';
             L.push(`■ 日足（時系列）${periodNote}  列：日付,始値,高値,安値,終値,出来高`);
@@ -5192,7 +5197,7 @@ reason_4=`;
                 postPrice: ef.postPrice, postVol: (ef.postVol != null ? ef.postVol : _volOf(f, ef.postDate)),
                 change: ef.price_change
             };
-            return buildKabutanSourceText(f, code, getMarket(), move, '');   // 期間は描画時に絞る（AIには全期間）
+            return buildKabutanSourceText(f, code, getMarket(), move, '', true);
         }
 
         function copyEarnSourceData(btn) {
@@ -5224,10 +5229,21 @@ reason_4=`;
             const label = btnEl ? btnEl.innerText : '';
             if (btnEl) { btnEl.disabled = true; btnEl.innerText = '取得中…'; }
             try {
-                const res = await fetch(`/api/fetch-stock?code=${encodeURIComponent(code)}&market=${getMarket()}`);
+                // トップと日足1ページ目だけを読む（株価の履歴は取らない。2026-12-28）。決算前後の日が古いときだけ、その日のページを足す
+                const asked = ['p-pre-date', 'p-post-date'].map(i => document.getElementById(i).value).filter(Boolean).join(',');
+                const res = await fetch(`/api/fetch-stock?code=${encodeURIComponent(code)}&market=${getMarket()}&lite=2&dates=${asked}`);
                 if (!res.ok) throw new Error(`HTTP ${res.status}`);
                 const d = await res.json();
                 if (!d || !d.ok) throw new Error((d && d.reason) || '取得に失敗しました');
+                // 前に取った株価の履歴（前のPJのチャート）は消さず、今回の1ページ分を足す
+                const old = evTvFetched(), oldRows = old && old.chartData && String(old.code) === String(d.code) ? old.chartData.split(';').filter(Boolean) : [];
+                if (oldRows.length) {
+                    const rows = String(d.recent || '').split(';').filter(Boolean), key = r => r.split(',')[0], newest = oldRows.map(key).sort().pop(), first = rows.map(key).sort()[0];
+                    const m = new Map(oldRows.map(r => [key(r), r]));
+                    if (first && first <= newest) rows.forEach(r => m.set(key(r), r));   // 間が空くときは足さない
+                    d.chartData = [...m.values()].sort((a, b) => (key(a) < key(b) ? 1 : -1)).join(';');
+                }
+                delete d.recent;
                 window._earnFetched = d;
 
                 const nameEl = document.getElementById('p-name');
@@ -5264,6 +5280,7 @@ reason_4=`;
                     if (typeof evVizRebuild === 'function') await evVizRebuild();
                 }
 
+                evTvRender();
                 saveState();
                 if (btnEl) btnEl.innerText = '✔ 取得完了';
                 setTimeout(() => { if (btnEl) { btnEl.disabled = false; btnEl.innerText = label; } }, 1500);
@@ -6000,6 +6017,7 @@ risk_3=`;
                 try { renderPriceFetchInfo(); } catch (e) {}
             }
             tvcLoad();
+            evTvLoad();
             idbGet('thumbBg').then(bg => {
                 if (!bg || !bg.dataUrl) return;
                 tabIoSetThBg(bg);
@@ -8471,7 +8489,8 @@ function tvcHtml(k,W,H){
   const s=Math.min(W/g.w,H/g.h);
   return `<div class="tvc"><img src="${g.url}" alt="" style="width:${Math.round(g.w*s)}px;height:${Math.round(g.h*s)}px"></div>`;
 }
-function tvcSymbol(){const c=(getTicker()||'').trim().toUpperCase();return /^[0-9][0-9A-Z]{3}$/.test(c)?'TSE:'+c:c;}
+const tvcSymbolOf=c=>/^[0-9][0-9A-Z]{3}$/.test(c)?'TSE:'+c:c;
+function tvcSymbol(){return tvcSymbolOf((getTicker()||'').trim().toUpperCase());}
 // スクリプトに貼る1行。並びは pine/株価分析スライド用.pine と同じ
 function tvcLine(){
   const text=((document.getElementById('ta-data')||{}).value||'').trim();if(!text)return '';
@@ -8531,10 +8550,15 @@ async function tvcOpen(k,set){
 window.addEventListener('message',async e=>{
   const m=e.data;if(e.source!==window||!m||m.ktTvc!=='ext')return;
   if(m.t==='hello'){_tvcExt=true;tvcRender();}
-  if(m.t==='error')tvcSay(m.msg);
+  if(m.t==='error'){if(window._ktKind==='earnings')evTvSay(m.msg);else tvcSay(m.msg);}
   if(m.t==='shot'){
     const done=(ok,msg)=>window.postMessage({ktTvc:'tool',t:'done',id:m.id,ok,msg},location.origin);
     // 開いたときと同じ PJ・銘柄のときだけ入れる（別の PJ に入れない）
+    if(TVE[m.k]){
+      if(m.code!==evTvCode()||(m.pj?m.pj!==KTStore.cur.earnings:m.tok!==_etvTok)||window._ktSwitching){done(false,'ツールで別のPJを開いています。元のPJを開いてください');return;}
+      try{await evTvPut(m.k,await (await fetch(m.url)).blob(),m.meta);done(true);}catch(err){done(false,(err&&err.message)||String(err));}
+      return;
+    }
     if(!TVC[m.k]||m.code!==getTicker()||(m.pj?m.pj!==KTStore.cur.price:m.tok!==_tvcTok)||window._ktSwitching){done(false,'ツールで別のPJを開いています。元のPJを開いてください');return;}
     try{const b=await (await fetch(m.url)).blob();if(TVV.includes(m.k))await tvcPutV(m.k,b,m.meta);else await tvcPut(m.k,b,true);done(!!_tvc[m.k]);}catch(err){done(false,(err&&err.message)||String(err));}
   }
@@ -8553,17 +8577,21 @@ async function tvcTrim(blob,ext){
   const w=x1-x0+1,h=y1-y0+1,o=document.createElement('canvas');o.width=w;o.height=h;o.getContext('2d').drawImage(cv,x0,y0,w,h,0,0,w,h);
   return{url:o.toDataURL('image/png'),w,h};
 }
+// 白と灰色を透明にし、残りは白の上に重ねると元の色になる濃さに直す
+function tvcInk(p,min=16){
+  for(let i=0;i<p.length;i+=4){
+    const lo=Math.min(p[i],p[i+1],p[i+2]),hi=Math.max(p[i],p[i+1],p[i+2]);
+    if(hi-lo<min){p[i+3]=0;continue;}   // 白・灰色（TradingView のグリッド線など）は消す
+    const a=(255-lo)/255;for(let c=0;c<3;c++)p[i+c]=Math.round((p[i+c]-255*(1-a))/a);p[i+3]=Math.round(a*255);
+  }
+}
 // 動画用の画像：白を透明にし（動画の目盛り線の上に重ねるため）、ローソク足ごとの上下の位置を読む（文字を重ねないため）
 async function tvcPutV(k,blob,meta){
   if(!meta)throw new Error('拡張が古いままです。chrome://extensions で更新してください');
   const seq=_tvcSeq,code=getTicker(),wk=tvcWeeks(),bm=await createImageBitmap(blob),W=bm.width,H=bm.height,cv=document.createElement('canvas');cv.width=W;cv.height=H;
   const g=cv.getContext('2d',{willReadFrequently:true});g.drawImage(bm,0,0);
   const im=g.getImageData(0,0,W,H),p=im.data;
-  for(let i=0;i<p.length;i+=4){
-    const lo=Math.min(p[i],p[i+1],p[i+2]),hi=Math.max(p[i],p[i+1],p[i+2]);
-    if(hi-lo<16){p[i+3]=0;continue;}   // 白・灰色（TradingView のグリッド線など）は消す
-    const a=(255-lo)/255;for(let c=0;c<3;c++)p[i+c]=Math.round((p[i+c]-255*(1-a))/a);p[i+3]=Math.round(a*255);
-  }
+  tvcInk(p);
   g.putImageData(im,0,0);
   const on=(x,y)=>p[(y*W+x)*4+3]>40,per=W/(meta.left-meta.right),price=y=>meta.hi+(meta.lo-meta.hi)*y/H;
   let y0=-1,y1=-1;for(let y=0;y<H;y++){let c=0;for(let x=0;x<W;x++)if(on(x,y))c++;if(c){if(y0<0)y0=y;y1=y;}}
@@ -8653,6 +8681,142 @@ function tvcRender(){
 }
 setTimeout(tvcRender,0);
 document.addEventListener('change',e=>{if(e.target&&(e.target.id==='inp-ticker'||e.target.id==='sa-look'))tvcRender();});
+
+// ============================================================
+// 決算分析：TradingView の画像。e1＝日足のローソク足（1枚画像と縦動画の1枚目）、e2＝終値の線（分析動画の「株価の推移」）
+// 目盛り・月・決算発表日・PTS は、ツールと動画が画像の上に描く。仕様は docs/design/2026-12-27_株価分析_TradingViewキャプチャ.md
+// ============================================================
+const TVE={e1:{n:'決算のチャート',w:1100,h:440},e2:{n:'分析動画の株価',w:1000,h:640}};
+let _etv={},_etvIm={},_etvUrl={},_etvSeq=0,_etvTok=String(Math.random()),_etvMsg='';
+const evTvFetched=()=>{const f=window._earnFetched;return f&&(f.d||f)||null;};
+const evTvCode=()=>((document.getElementById('p-code')||{}).value||'').trim();
+const evTvEnd=()=>((evTvFetched()||{}).current||{}).date||'';
+// 撮る日数：e1 は1枚画像と縦動画の期間の長いほう（空欄は9か月）、e2 は9か月（前の図と同じ）
+function evTvBars(k){
+  if(k==='e2')return 180;
+  const ms=[(document.getElementById('gem-earn-months')||{}).value,vdVal('ev','months')].map(v=>parseInt(v,10)||0);
+  return ms.some(m=>m<=0)?180:Math.max(10,Math.min(500,Math.round(Math.max(...ms)*245/12)+2));
+}
+function evTvPic(k){const g=_etv[k];return g&&g.url&&g.meta&&_etvIm[k]&&g.code===evTvCode()&&g.end===evTvEnd()?g:null;}
+function evTvState(k){
+  const g=_etv[k];if(!g)return '<span style="color:var(--text-sub);">未設定</span>';
+  if(g.code!==evTvCode())return `<span style="color:#ef4444;">別の銘柄（${esc(g.code)}）</span>`;
+  if(g.end!==evTvEnd())return '<span style="color:#ef4444;" title="株価を取り直したので、撮ったときと日付が違います">日付が変わりました（撮り直し）</span>';
+  if(g.bars<evTvBars(k))return '<span style="color:#ef4444;" title="チャートの期間を、撮ったときより長くしています">期間が長くなりました（撮り直し）</span>';
+  const d=new Date(g.t);return `<span style="color:#16a34a;">✓ ${d.getMonth()+1}/${d.getDate()}</span>`;
+}
+function evTvRender(){
+  [['ev-tvc-img','e1','1枚画像と縦動画の1枚目のチャート'],['ev-tvc-sns','e1','1枚画像と縦動画の1枚目のチャート'],['ev-tvc-viz','e2','分析動画の「株価の推移」のチャート']].forEach(([id,k,t])=>{
+    const b=document.getElementById(id);if(!b)return;
+    b.innerHTML=`<div style="display:flex;gap:8px;align-items:center;font-size:11px;"><button type="button" class="btn-sub" style="flex:1;background:#4f46e5;color:#fff;" title="${t}に使う TradingView を開きます。緑のボタンを押すと入ります" onclick="evTvOpen('${k}')">TradingView を開く</button><span style="flex:none;">${evTvState(k)}</span></div>`+(_etvMsg?`<div style="font-size:11px;margin-top:4px;">${esc(_etvMsg)}</div>`:'');
+  });
+}
+function evTvSay(m){_etvMsg=m||'';evTvRender();}
+function evTvOpen(k){
+  if(!_tvcExt){alert('Chrome の拡張「決算ツール：TradingView の画像」が必要です。入れたあと、この画面を再読み込みしてください。');return;}
+  const code=evTvCode(),f=evTvFetched();if(!code){alert('証券コードを入力してください');return;}
+  if(!f||!f.current||!f.current.date){alert('先に「📥 自動取得」を押してください（株価の日付に合わせて撮ります）');return;}
+  const url=tvcUrl();if(!url){alert('⚙ 設定の「TradingView」の URL を確かめてください');return;}
+  const up=code.toUpperCase(),line=Array(15).fill('');line[0]=up;line[1]=String(f.current.close||'').replace(/,/g,'');line[14]=f.current.date;
+  window.postMessage({ktTvc:'tool',t:'open',items:[{k,w:TVE[k].w,h:TVE[k].h,name:TVE[k].n,weeks:evTvBars(k)}],url,sym:tvcSymbolOf(up),line:line.join(';'),code,pj:KTStore.cur.earnings||'',tok:_etvTok},location.origin);
+  evTvSay('開いたウィンドウの緑のボタンを押すと入ります');
+}
+async function evTvDecode(g){return await createImageBitmap(await (await fetch(g.url)).blob());}
+async function evTvPut(k,blob,meta){
+  if(!meta||!Array.isArray(meta.dates))throw new Error('拡張が古いままです。chrome://extensions で更新してください');
+  const seq=_etvSeq,code=evTvCode(),end=evTvEnd(),bm=await createImageBitmap(blob),W=bm.width,H=bm.height,cv=document.createElement('canvas');cv.width=W;cv.height=H;
+  const c=cv.getContext('2d',{willReadFrequently:true});c.drawImage(bm,0,0);
+  const im=c.getImageData(0,0,W,H),p=im.data;tvcInk(p,k==='e2'?9:16);c.putImageData(im,0,0);
+  const a=(x,y)=>p[(y*W+x)*4+3],price=y=>meta.hi+(meta.lo-meta.hi)*y/H,per=W/(meta.left-meta.right),n=meta.dates.length;
+  let top,low,base,ys=null;
+  if(k==='e1'){
+    let y0=-1,y1=-1;for(let y=0;y<H;y++){let q=0;for(let x=0;x<W;x++)if(a(x,y)>40)q++;if(q){if(y0<0)y0=y;y1=y;}}
+    if(y0<0||y1-y0<H*.3)throw new Error('ローソク足が写っていません。撮り直してください');
+    top=price(y0);base=price(y1+1);low=base+(top-base)*.22/1.22;   // 下端＝出来高の下（スクリプトの yVol と組）
+  }else{
+    // 線の高さ（動画で、線の先の丸を動かすためだけに使う。株価としては出さない）
+    let last=null;
+    ys=Array.from({length:n},(_,i)=>{const x=Math.max(0,Math.min(W-1,Math.round((meta.left-(n-1-i)-.5)*per)));let t=-1,b=-1;for(let y=0;y<H;y++)if(a(x,y)>128){if(t<0)t=y;b=y;}if(t>=0)last=price((t+b+1)/2);return last;});
+    const v=ys.filter(x=>x!=null);if(v.length<n*.5)throw new Error('線が写っていません。撮り直してください');
+    ys=ys.map(x=>x==null?v[0]:x);top=Math.max(...ys);low=Math.min(...ys);base=low-(top-low)*.12;   // 塗りの下の端（スクリプトの yVol と組）
+  }
+  const g={url:cv.toDataURL('image/png'),w:W,h:H,code,end,bars:meta.weeks,t:Date.now(),meta:{hi:meta.hi,lo:meta.lo,left:meta.left,right:meta.right,dates:meta.dates,top,low,base,ys}},dec=await evTvDecode(g);
+  if(seq!==_etvSeq)throw new Error('ツールで別のPJを開いています。元のPJを開いてください');
+  _etv[k]=g;_etvIm[k]=dec;evTvDropUrls();
+  evTvSay('✓ '+TVE[k].n+' に入れました');
+  try{await KT_FILES.put('ev:tv:'+k,g);}catch(e){console.warn('[evTv] 保存',e);evTvSay('画像を保存できませんでした');}
+  if(seq===_etvSeq)evTvRedraw(k,true);
+}
+function evTvDropUrls(){Object.values(_etvUrl).forEach(u=>URL.revokeObjectURL(u));_etvUrl={};}
+// save＝動画のデータにも入れて保存する（撮ったとき）。PJ を開いたときは描き直すだけ
+function evTvRedraw(k,save){
+  if(k==='e1'){if((document.getElementById('input-data').value||'').trim())try{renderImage();}catch(e){}debouncedVideoPrev('ev');return;}
+  const d=evVizData();if(!d)return;
+  if(save&&d.analysis&&window.KessanViz){try{evVizStore({...d,visualization:KessanViz.build(d.analysis,evVizExtras())});return;}catch(e){console.warn('[evTv] viz',e);}}
+  evVizMount(true);
+}
+function evTvReset(){_etvSeq++;_etvTok=String(Math.random());_etv={};_etvIm={};evTvDropUrls();_etvMsg='';evTvRender();}
+async function evTvLoad(){
+  const seq=++_etvSeq,o={},im={};
+  for(const k of Object.keys(TVE)){try{const g=await KT_FILES.get('ev:tv:'+k);if(g&&g.url&&g.meta){im[k]=await evTvDecode(g);o[k]=g;}}catch(e){console.warn('[evTv]',e);}}
+  if(seq!==_etvSeq)return;
+  _etv=o;_etvIm=im;evTvDropUrls();evTvRender();Object.keys(o).forEach(k=>evTvRedraw(k,false));
+}
+async function evTvRestore(o){
+  evTvReset();const seq=_etvSeq,src=o&&typeof o==='object'?o:{};
+  for(const k of Object.keys(TVE)){const g=src[k];if(g&&g.url&&g.meta){try{const dec=await evTvDecode(g);if(seq!==_etvSeq)return;_etv[k]=g;_etvIm[k]=dec;KT_FILES.put('ev:tv:'+k,g).catch(()=>{});continue;}catch(e){}}KT_FILES.del('ev:tv:'+k).catch(()=>{});}
+  evTvRender();Object.keys(_etv).forEach(k=>evTvRedraw(k,false));
+}
+// 線の画像を、動画の線の色に塗り替えた画像の URL（色 → blob:）。PJ には保存しない（evVizStore で外す）
+function evTvTint(im,color){
+  const cv=document.createElement('canvas');cv.width=im.width;cv.height=im.height;const x=cv.getContext('2d');
+  x.drawImage(im,0,0);x.globalCompositeOperation='source-in';x.fillStyle=color;x.fillRect(0,0,cv.width,cv.height);
+  const b=atob(cv.toDataURL('image/png').split(',')[1]),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);
+  return URL.createObjectURL(new Blob([u],{type:'image/png'}));
+}
+function evTvVizImage(){
+  const g=evTvPic('e2');if(!g||!window.KessanViz)return null;
+  (KessanViz.stockLineColors||[]).forEach(c=>{if(!_etvUrl[c])_etvUrl[c]=evTvTint(_etvIm.e2,c);});
+  return {urls:{..._etvUrl},...g.meta};
+}
+// 決算まとめ：ほかの決算 PJ の動画に、その PJ の画像を付ける（保存した動画データには画像の場所だけ入っていないため）
+const _dgTvUrls={};
+async function evTvAttach(id,viz){
+  const sp=viz.stock_price;if(!sp||!sp.image)return viz;
+  try{
+    const g=await KT_FILES.getFor(id,'ev:tv:e2');if(!g||!g.url||!window.KessanViz)return viz;
+    const key=id+':'+g.t;if(!_dgTvUrls[key]){const im=await evTvDecode(g),o={};(KessanViz.stockLineColors||[]).forEach(c=>{o[c]=evTvTint(im,c);});_dgTvUrls[key]=o;}
+    return {...viz,stock_price:{...sp,image:{...g.meta,urls:_dgTvUrls[key]}}};
+  }catch(e){console.warn('[evTv] まとめ',e);return viz;}
+}
+// 期間（か月）で絞った日付。画像の右端から何本を出すか
+function evTvDates(g,months){
+  const ds=g.meta.dates,m=parseInt(months,10);if(!m||m<=0)return ds;
+  const c=new Date(ds[ds.length-1]);c.setMonth(c.getMonth()-m);const s=c.toISOString().slice(0,10);return ds.filter(d=>d>=s);
+}
+// ローソク足の画像を、目盛りの上に同じ物差しで置く（x は論理ピクセルの描画先。同期で描く）
+function evTvPaint(x,cW,cH,months,o){
+  const g=evTvPic('e1');if(!g)return;
+  const m=g.meta,ds=evTvDates(g,months),n=ds.length,{pL,pR,pT,pB}=o,cw=cW-pL-pR,ch=cH-pT-pB,sX=cw/n;
+  const hi=m.top+(m.top-m.base)*.04,lo=m.base,Y=p=>pT+(hi-p)/(hi-lo)*ch;
+  const raw=(hi-m.low)/(ch<200?3:5),e=10**Math.floor(Math.log10(raw)),f=raw/e,st=(f<=1?1:f<=2?2:f<=2.5?2.5:f<=5?5:10)*e;
+  x.font='10px Arial';x.textBaseline='middle';x.textAlign='left';x.lineWidth=.5;
+  for(let t=Math.ceil(m.low/st)*st;t<=hi;t+=st){const y=Y(t);x.strokeStyle='rgba(226,232,240,0.9)';x.beginPath();x.moveTo(pL,y);x.lineTo(pL+cw,y);x.stroke();x.fillStyle='#64748b';x.fillText((Math.round(t*100)/100).toLocaleString(),pL+cw+4,y);}
+  x.save();x.beginPath();x.rect(pL,0,cw+1,cH);x.clip();x.imageSmoothingQuality='high';
+  x.drawImage(_etvIm.e1,pL+(n-m.left)*sX,Y(m.hi),(m.left-m.right)*sX,Y(m.lo)-Y(m.hi));x.restore();
+  const ms=[];ds.forEach((d,i)=>{if(i&&d.slice(0,7)!==ds[i-1].slice(0,7))ms.push([i,+d.slice(5,7)]);});
+  x.textAlign='center';x.textBaseline='top';x.fillStyle='#64748b';
+  const ev=Math.max(1,Math.ceil(ms.length*18/cw));ms.forEach(([i,t],j)=>{if(j%ev===0)x.fillText(t,pL+(i+.5)*sX,pT+ch+4);});
+  if(o.credit){x.textAlign='left';x.font='9px sans-serif';x.fillText('チャート：TradingView',pL,pT+ch+17);}
+}
+function evTvDrawV(canvas,k){
+  const par=canvas.parentElement,W=canvas.offsetWidth||par.clientWidth||936,H=canvas.offsetHeight||par.clientHeight||560;
+  canvas.width=W*2;canvas.height=H*2;canvas.style.width=W+'px';canvas.style.height=H+'px';
+  const x=canvas.getContext('2d');x.scale(2*k,2*k);x.fillStyle='#f8fafc';x.fillRect(0,0,W/k,H/k);
+  evTvPaint(x,W/k,H/k,vdVal('ev','months'),{pL:14,pR:54,pT:30,pB:40});
+}
+setTimeout(evTvRender,0);
+document.addEventListener('change',e=>{if(e.target&&['p-code','gem-earn-months','ev-months'].includes(e.target.id))evTvRender();});
 
 // ============================================================
 // PREVIEW
@@ -8941,7 +9105,7 @@ function vdBuildTabHtml(P){
   <div class="sa-card">
     <h2>動画の設定</h2>
     ${P==='ev'?`<textarea id="ev-th-input" oninput="debouncedVideoPrev('ev')" rows="2" placeholder="サムネ：上段：中段：下段（整形データから自動）" title="サムネの文（上段：中段：下段）" style="height:46px;min-height:46px;"></textarea>`:`<div style="font-size:11px;color:var(--text-sub);">サムネは「サムネイル」タブのテキストを使います</div>`}
-    ${noteRows}${countRow}${monthsRow}${P==='vd'?'<div id="vd-tvc" style="margin-top:6px;"></div>':''}
+    ${noteRows}${countRow}${monthsRow}${P==='vd'?'<div id="vd-tvc" style="margin-top:6px;"></div>':'<div id="ev-tvc-sns" style="margin-top:6px;"></div>'}
     <label style="display:flex;align-items:center;gap:6px;margin-top:6px;font-size:11px;color:var(--text-sub);cursor:pointer;" title="オンにすると、書き出す動画の頭（音声①の最初の5秒）にサムネを出します。オフのときは、サムネの画像を別のファイルで保存します（投稿のときにカバー画像として使う）。リール動画はいつもサムネから始まります"><input type="checkbox" id="${P}-thumb-on" onchange="if(typeof saveState==='function')saveState()">サムネを動画の頭に入れる</label>
   </div>
   <div class="sa-card">
@@ -10640,7 +10804,7 @@ function evRangeText(a,b){
 function evProgressLabel(g){return /実績/.test(String((g||{}).col1_header||''))?'前年比':'進捗';}
 function buildE1(v,d,ctx){
   const s=v.E1||{multi:{}};const h=d.HEADER||{},b=d.BASIC_INFO||{},mr=d.MARKET_REACTION||{};
-  const lines=vdChartLines('ev');
+  const tv=evTvPic('e1'),lines=tv?evTvDates(tv,vdVal('ev','months')).map(d=>d+','):vdChartLines('ev');
   const lbl=lines.length?`${chartGranularityLabel(lines)}チャート（${chartPeriodLabel(lines)}）`:'';
   // ①は全体像だけ（売上・利益の数字は②に任せるので強調カードは置かない）
   const price=evNum(mr.post_price)||evNum(mr.pre_price);
@@ -10649,7 +10813,7 @@ function buildE1(v,d,ctx){
   <div class="v1-head"><span class="v1-name">${esc(ctx.name)}</span><span class="v1-code">（${esc(ctx.code)}）</span>${h.business_description?`<div class="v1-desc">${esc(h.business_description)}</div>`:''}</div>
   <div class="e1-badge-row"><span class="e1-q">${esc(h.quarter||'')}</span>${h.result_label?`<span class="e1-badge ${evSignCls(h.result_label)}">${esc(h.result_label)}</span>`:''}</div>
   <div class="e1-concl">${esc(s['結論']||h.result_label||'')}</div>
-  <div class="v1-chart-card" style="min-height:560px;">${lbl?`<div class="v1-chart-lbl">${esc(lbl)}</div>`:''}<canvas class="v1-chart-canvas" data-chart="${esc(lines.join(';'))}" data-k="2.2"></canvas></div>
+  <div class="v1-chart-card" style="min-height:560px;">${lbl?`<div class="v1-chart-lbl">${esc(lbl)}</div>`:''}${tv?'<div class="v1-chart-lbl" style="top:auto;bottom:12px;">チャート：TradingView</div>':''}${lines.length?'':'<div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;font-size:32px;line-height:1.7;font-weight:700;color:#94a3b8;">チャート未設定<br>「TradingView を開く」から入れます</div>'}${lines.length?`<canvas class="v1-chart-canvas" data-chart="${esc(lines.join(';'))}"${tv?' data-tv="ev"':''} data-k="2.2"></canvas>`:''}</div>
   ${price?`<div class="e1-price">株価 <b>${esc(fmtPrice(price,ctx.code))}</b>${mr.price_change?`<span class="${evSignCls(mr.price_change)}">${esc(mr.price_change)}</span>`:''}<small>${esc((mr.post_price_label||'').replace(/^決算後/,'決算後'))}</small></div>`:''}
 </div>${vSig()}</div>`;
 }
@@ -10772,7 +10936,7 @@ function buildVideoSlides(P,text){
 // 挿入済みHTMLの中のチャート・QRを描き、画像の読み込みを待つ（プレビュー／レンダリング共通）
 function vFillDynamic(root){
   const cv=root.querySelector('canvas[data-chart]');
-  const tvJob=cv&&cv.dataset.tv?vdDrawTv(cv,parseFloat(cv.dataset.k)||1).catch(e=>console.warn('[tvc] 縦（SNS）',e)):null;
+  const tvJob=cv&&cv.dataset.tv==='ev'?Promise.resolve(evTvDrawV(cv,parseFloat(cv.dataset.k)||1)):cv&&cv.dataset.tv?vdDrawTv(cv,parseFloat(cv.dataset.k)||1).catch(e=>console.warn('[tvc] 縦（SNS）',e)):null;
   if(cv&&!tvJob){
     let tries=0;
     (function draw(){
@@ -17053,6 +17217,7 @@ function ktKindAfterOpen(kind,json){
   if(kind==='compare'){try{cpAfterOpen(json);}catch(e){console.warn('[compare]',e);}return;}
   if(kind==='earnings'){
     window._earnFetched=j.earnFetched||null;
+    evTvReset();
     {const p=document.getElementById('p-date');if(p&&(!json||!p.value)){p.value=earnDefaultDate();p.dispatchEvent(new Event('change'));}}   // 新規、または開いた PJ に決算日が無いときは初期値
     if(!json){const ah=document.getElementById('p-post-after-hours');if(ah)ah.checked=true;}
     if(!json)kgInitModels('earnings');   // 新規：モデルは共通設定の初期値
@@ -17095,6 +17260,7 @@ async function ktKindReload(kind){
   if(kind==='compare'){await ktReloadCompare();return;}
   if(kind==='earnings'){
     window._earnFiles=[];await restoreEarnFiles();
+    await evTvLoad();
   }
   if(kind==='earnings'||kind==='price'||kind==='yt'){
     window._vdTts={vd:{},ev:{}};
@@ -17237,6 +17403,7 @@ function tabIoHidden(tab){
     fetched:window._earnFetched||null,
     files:window._earnFiles||[],
     tts:(window._vdTts&&window._vdTts.ev)||{},
+    tv:_etv,
     earnTab:window._earnTab||'main',
   };
   if(tab==='stock')return{fetched:window._saFetched||null};
@@ -17379,6 +17546,7 @@ async function importTabData(tab,data){
   // 2) 裏データを戻す
   if(tab==='earnings'){
     window._earnFetched=hidden.fetched||null;
+    await evTvRestore(hidden.tv);
     window._earnFiles=Array.isArray(hidden.files)?hidden.files:[];
     if(typeof renderEarnFiles==='function')renderEarnFiles();
     if(typeof persistEarnFiles==='function')persistEarnFiles();
@@ -18325,6 +18493,9 @@ function evVizData(){try{const j=JSON.parse((document.getElementById('ev-viz-jso
 function evVizSettings(){try{return JSON.parse((document.getElementById('ev-viz-settings')||{}).value||'null')||null;}catch(e){return null;}}
 function evVizStore(obj){
   const ta=document.getElementById('ev-viz-json');if(!ta)return;
+  // 株価の画像の URL は、この画面の中だけのもの。保存しない（開くたびに作り直す）
+  const img=obj&&obj.visualization&&obj.visualization.stock_price&&obj.visualization.stock_price.image;
+  if(img&&img.urls)obj={...obj,visualization:{...obj.visualization,stock_price:{...obj.visualization.stock_price,image:{...img,urls:{}}}}};
   ta.value=obj?JSON.stringify(obj):'';
   if(typeof saveState==='function')saveState();
   evVizMount(true);
@@ -18568,9 +18739,11 @@ function evVizExtras(){
   const ef=window._earnFetched,efd=ef&&(ef.d||ef);
   const chartOk=s=>String(s||'').trim().split(';').filter(r=>/^\d{4}-\d{2}-\d{2},/.test(r.trim())).length>=2;
   const raw=String(chartOk(efd&&efd.chartData)?efd.chartData:((d.CHART_DATA||{}).data||'')).trim();
-  if(raw){
-    const prices=[];
-    for(const row of raw.split(';')){const c=row.split(',').map(x=>x.trim());if(c.length<5||!/^\d{4}-\d{2}-\d{2}$/.test(c[0]))continue;const close=parseFloat(c[4]);if(!isFinite(close))continue;prices.push({date:c[0],open:parseFloat(c[1])||null,high:parseFloat(c[2])||null,low:parseFloat(c[3])||null,close,volume:parseFloat(c[5])||null});}
+  {
+    // 株価の線は TradingView の画像。日足（1ページ分）は、ストップ高・安の判定と、最後の終値の位置だけに使う
+    const prices=[],full=chartOk(raw),image=evTvVizImage(),num=s=>parseFloat(String(s||'').replace(/,/g,''));
+    if(!full)for(const r of (efd&&efd.days)||[]){const close=num(r.close);if(/^\d{4}-\d{2}-\d{2}$/.test(r.date||'')&&isFinite(close))prices.push({date:r.date,close});}
+    else for(const row of raw.split(';')){const c=row.split(',').map(x=>x.trim());if(c.length<5||!/^\d{4}-\d{2}-\d{2}$/.test(c[0]))continue;const close=parseFloat(c[4]);if(!isFinite(close))continue;prices.push({date:c[0],open:parseFloat(c[1])||null,high:parseFloat(c[2])||null,low:parseFloat(c[3])||null,close,volume:parseFloat(c[5])||null});}
     if(prices.length>=2){
       // 決算前後の株価・変化率：自動取得の値が先。無い項目だけ「2.」の市場の反応で補う
       const ff=(typeof earnFetchedFields==='function'&&earnFetchedFields())||{};const mr={};
@@ -18582,6 +18755,9 @@ function evVizExtras(){
       let ann=null;const ad=String(((document.getElementById('p-date')||{}).value||'')||((h.announcement_date&&h.announcement_date!=='-'&&h.announcement_date!=='---')?h.announcement_date:''));const m1=ad.match(/(\d{4})[\/年.-](\d{1,2})[\/月.-](\d{1,2})/);if(m1)ann=m1[1]+'-'+m1[2].padStart(2,'0')+'-'+m1[3].padStart(2,'0');
       const pre=evVizPrice(mr.pre_price),post=evVizPrice(mr.post_price);
       out.market={prices,announcement_date:ann,pre_price:pre!=null?{label:mr.pre_price_label||'決算前',value:pre}:null,post_price:post!=null?{label:mr.post_price_label||'決算後',value:post}:null,price_change_pct:evVizPct(mr.price_change),price_unit:market==='us'?'ドル':'円'};
+      const w=efd&&efd.w52,hi=num(w&&w.high&&w.high.price),lo=num(w&&w.low&&w.low.price);
+      if(isFinite(hi)&&isFinite(lo))out.market.range52={high:hi,low:lo};
+      if(image)out.market.image=image;else if(!full)out.market.chart_missing='チャート未設定（「TradingView を開く」から入れます）';
     }
   }
   // 業績予想：GUIDANCE
@@ -18606,7 +18782,7 @@ function evVizJoinPrompt(KV){
   const hint=((document.getElementById('p-name')||{}).value||'')+' '+((document.getElementById('p-code')||{}).value||'');
   return '\n\n===== 追加出力（動画用 JSON）=====\n'+
     '上の【出力フォーマット】のテキストをすべて出し終えたら、空行を1つ置いてから、続けて次の指示に従い JSON を1つ出力してください。\n'+
-    '・この JSON だけは ```json と ``` で囲むこと（上のルール10「コードブロック不要」はテキスト部分にだけ適用）。\n'+
+    '・この JSON だけは ```json と ``` で囲むこと（上のルール9「コードブロック不要」はテキスト部分にだけ適用）。\n'+
     '・テキスト部分の中に JSON や ``` を混ぜないこと。\n\n'+
     KV.prompt({companyHint:hint.trim()});
 }
@@ -21124,6 +21300,7 @@ async function dgLoadItems(force){
           const v1=KV.build(d.analysis,fr?{forecast_revision:fr}:undefined);
           viz={...v1,stock_price:v0.stock_price||v1.stock_price,forecast_compare:v1.forecast_compare||fc0||null};
         }catch(e){console.warn('[digest] rebuild',e);}}
+        viz=await evTvAttach(id,viz);
         let st=null;try{st=JSON.parse(f['ev-viz-settings']||'null');}catch(e){}
         if(!st||!Array.isArray(st.scenes))st=evVizDefaultSettings(KV);
         const narration={};

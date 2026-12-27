@@ -12,10 +12,12 @@ string M06 = "06 まとめ（短期と12か月後）"
 string MCK = "確認（指標の元の値を見る）"
 string MV1 = "v1 動画 縦（自動）の全体"
 string MV2 = "v2 動画 縦（自動）の寄り"
-string mode   = input.string(M01, "表示", options = [M01, M03, M06, MCK, MV1, MV2])
+string ME1 = "e1 決算 日足（ローソク足）"
+string ME2 = "e2 決算 日足（線）"
+string mode   = input.string(M01, "表示", options = [M01, M03, M06, MCK, MV1, MV2, ME1, ME2])
 string data   = input.string("", "データ（ツールでコピーした1行を貼る。01・03・06 とも同じ）")
 string perKind = input.string("実績PER", "01：PERの種類（予想は前の期末の予想なので使わない）", options = ["実績PER", "予想PER"])
-int    weeks  = input.int(53, "表示する週の数", minval = 4, maxval = 260)
+int    weeks  = input.int(53, "表示する週の数（決算の e1・e2 は日の数）", minval = 4, maxval = 3000)
 bool   monTag = input.bool(true, "下に月の数字を出す（過去の分だけ）")
 bool   nowTag = input.bool(true, "右の目盛りに現在株価の黒いラベルを出す")
 string ver    = input.string("", "スクリプトの版 5（拡張が見分けに使う。何も入れない）")
@@ -40,7 +42,9 @@ bool is01 = mode == M01
 bool is03 = mode == M03
 bool is06 = mode == M06
 bool isCk = mode == MCK
-bool isV  = mode == MV1 or mode == MV2    // 動画用：ローソク足と出来高だけ（目盛り・線・文字は動画が描く）
+bool isE2 = mode == ME2
+bool isE  = mode == ME1 or isE2    // 決算分析：日足。最後の weeks 本（拡張が、分析した日より後の本数も足して渡す）
+bool isV  = mode == MV1 or mode == MV2 or isE    // 動画用：ローソク足と出来高だけ（目盛り・線・文字は動画が描く）
 
 // ===== データの読み取り =====
 // 1行：コード;現在株価;アナリスト目標;短期の見出し;短期の弱気;ベース;強気;12か月後の弱気;ベース;強気;変化率;変化の基準;基準の日;基準の株価;分析した日
@@ -75,7 +79,7 @@ int WEEK = 7 * 24 * 60 * 60 * 1000
 var array<string> ad = str.split(f_field(F, 14), "-")
 var int aEnd = array.size(ad) == 3 ? timestamp(syminfo.timezone, int(nz(str.tonumber(array.get(ad, 0)), 1970)), int(nz(str.tonumber(array.get(ad, 1)), 1)), int(nz(str.tonumber(array.get(ad, 2)), 1)), 23, 59) : int(na)
 bool okT   = na(aEnd) or time <= aEnd
-bool isEnd = okT and (barstate.islast or (not na(aEnd) and time + WEEK > aEnd))
+bool isEnd = okT and (barstate.islast or (not na(aEnd) and time + (isE ? WEEK / 7 : WEEK) > aEnd))
 int  tEnd  = na(aEnd) ? last_bar_time : math.min(aEnd, last_bar_time + WEEK - 1)
 // 分析した日を含む週は、日足から、その日までの分だけで作り直す
 [dT, dO, dH, dL, dC, dV] = request.security_lower_tf(syminfo.tickerid, timeframe.isweekly ? "1D" : timeframe.period, [time, open, high, low, close, volume])
@@ -96,8 +100,8 @@ if isEnd and not na(aEnd) and array.size(dT) > 0
             first := false
 
 // ===== 直近だけのローソク足 =====
-bool inWin = okT and time > tEnd - weeks * WEEK
-bool candle = inWin and not (is03 or is06)    // 03・06 は線で描く
+bool inWin = okT and (isE ? bar_index > last_bar_index - weeks : time > tEnd - weeks * WEEK)
+bool candle = inWin and not (is03 or is06 or isE2)    // 03・06 は線で描く
 plotcandle(candle ? qO : na, candle ? qH : na, candle ? qL : na, candle ? qC : na, "ローソク足", color = qC >= qO ? cUp : cDown, wickcolor = qC >= qO ? cUp : cDown, bordercolor = qC >= qO ? cUp : cDown, display = display.pane)
 
 var float wHi = na
@@ -110,8 +114,8 @@ var array<float> cls  = array.new<float>()
 var array<int>   ms   = array.new<int>()   // 足の月
 var int bBar = na    // 基準の日が入っている週の足（表示する範囲より前なら na）
 if inWin
-    float h1 = is03 or is06 ? qC : qH
-    float l1 = is03 or is06 ? qC : qL
+    float h1 = is03 or is06 or isE2 ? qC : qH
+    float l1 = is03 or is06 or isE2 ? qC : qL
     wHi := na(wHi) ? h1 : math.max(wHi, h1)
     wLo := na(wLo) ? l1 : math.min(wLo, l1)
     vMax := math.max(vMax, nz(qV))
@@ -136,7 +140,7 @@ float now = not isCk and codeOk and not na(dPrice) ? dPrice : qC
 float lo0 = wLo
 float hi0 = wHi
 bool showBase = is01 and codeOk and not na(bPrice) and not na(bBar)
-if is01 and codeOk
+if (is01 or isE2) and codeOk
     lo0 := math.min(lo0, now)
     hi0 := math.max(hi0, now)
 if showBase
@@ -152,8 +156,8 @@ if useRange
         lo0 := math.min(lo0, dTgt)
         hi0 := math.max(hi0, dTgt)
 float rng  = math.max(hi0 - lo0, syminfo.mintick)
-float yTop = hi0 + rng * (is03 or is06 ? 0.04 : is01 ? 0.14 : 0.03)
-float yVol = lo0 - rng * (is03 or is06 ? 0.06 : 0.22)   // 出来高・塗りの下の端
+float yTop = hi0 + rng * (is03 or is06 or isE2 ? 0.04 : is01 ? 0.14 : 0.03)
+float yVol = lo0 - rng * (is03 or is06 ? 0.06 : isE2 ? 0.12 : 0.22)   // 出来高・塗りの下の端
 float yBot = is06 or isV ? yVol : lo0 - rng * (is03 ? 0.14 : 0.32)   // 月の数字の高さ
 float pxu  = rng / (is06 ? 325 : 160)   // 03・06：1ピクセル分の株価（文字の位置決め用。撮る大きさから出した目安）
 // 最後の足に白い点を置いて、自動の目盛りに上下の端を含めさせる
@@ -301,7 +305,7 @@ if isEnd
             label.new(ax, (bPrice + now) / 2, dPct, style = label.style_label_left, color = color.new(color.white, 100), textcolor = bc, size = fs, text_formatting = text.format_bold)
 
     // 出来高（下の16％）
-    if not (is03 or is06) and array.size(xs) > 1 and vMax > 0
+    if not (is03 or is06 or isE2) and array.size(xs) > 1 and vMax > 0
         for i = 0 to array.size(xs) - 1
             color vc = color.new(array.get(ups, i) ? cUp : cDown, 65)
             line.new(array.get(xs, i), yVol, array.get(xs, i), yVol + array.get(vols, i) / vMax * rng * 0.18, color = vc, width = volW > 0 ? volW : 8)
@@ -350,7 +354,7 @@ if isEnd
         f_row(tb, 25, "発行済株式数", f_num(tso, "#,##0"), 50, 6, fs)
         f_row(tb, 27, "貼ったデータのコード／株価", dCode == "" ? "（なし）" : dCode + "／" + f_price(dPrice), 50, 6, fs)
 
-    if useRange and array.size(xs) > 1
+    if (useRange or isE2) and array.size(xs) > 1
         // 青い線と薄い塗り。最後の点は、分析で使った株価にそろえる
         array<chart.point> ln = array.new<chart.point>()
         array<chart.point> ar = array.new<chart.point>()
@@ -362,6 +366,7 @@ if isEnd
         array.push(ar, chart.point.from_index(bar_index, yVol))
         polyline.new(ar, closed = true, line_color = color.new(cBull, 100), fill_color = color.new(cBull, 92))
         polyline.new(ln, line_color = cBull, line_width = 3)
+    if useRange and array.size(xs) > 1
         line.new(bar_index, now, bar_index + (is03 ? 15 : 81), now, color = cInk, style = line.style_dotted, width = 2)
 
         // 帯（位置は週の数。拡張の RIGHT と組）
@@ -400,6 +405,6 @@ if isEnd
             label.new(x1, ty, "アナリスト目標 " + f_price(dTgt) + (isUsd ? "ドル" : "円"), style = label.style_label_right, color = color.new(color.white, 100), textcolor = cTgt, size = int(fs * 1.06), text_formatting = text.format_bold)
 
     // 間違ったまま撮らないための注意
-    string msg = not timeframe.isweekly ? "週足にしてください" : not isCk and dCode == "" ? "データを貼ってください" : not isCk and not codeOk ? "データの銘柄が違います（データ " + dCode + "／チャート " + syminfo.ticker + "）" : not isCk and not na(dPrice) and math.abs(qC / dPrice - 1) > 0.1 ? "チャートの株価 " + f_price(qC) + " とデータの株価 " + f_price(dPrice) + " が違います（分析した日付か、あとの株式分割を確かめてください）" : ""
+    string msg = isE and not timeframe.isdaily ? "日足にしてください" : not isE and not timeframe.isweekly ? "週足にしてください" : not isCk and dCode == "" ? "データを貼ってください" : not isCk and not codeOk ? "データの銘柄が違います（データ " + dCode + "／チャート " + syminfo.ticker + "）" : not isCk and not na(dPrice) and math.abs(qC / dPrice - 1) > 0.1 ? "チャートの株価 " + f_price(qC) + " とデータの株価 " + f_price(dPrice) + " が違います（分析した日付か、あとの株式分割を確かめてください）" : ""
     if msg != ""
         table.cell(wn, 0, 0, msg, text_color = color.white, bgcolor = cBear, text_size = 20)

@@ -20,7 +20,7 @@ async function open(m, toolTab) {
     let left = m.sx + (n > 1 && i === 2 ? Math.max(0, m.sw - width) : i * 40), top = m.sy + (n > 1 && i === 1 ? Math.max(0, m.sh - height) : i * 60);
     // 動画用の2つは縦長なので、横に並べる
     if (/^v/.test(it.k)) { left = m.sx + Math.min(i * (width + 10), Math.max(0, m.sw - width)); top = m.sy; }
-    const w = await chrome.windows.create({ url: `${m.url}?symbol=${encodeURIComponent(m.sym)}&interval=W`, type: 'popup', width, height, left, top });
+    const w = await chrome.windows.create({ url: `${m.url}?symbol=${encodeURIComponent(m.sym)}&interval=${/^e/.test(it.k) ? 'D' : 'W'}`, type: 'popup', width, height, left, top });
     jobs[w.tabs[0].id] = { ...it, zoom, win: w.id, toolTab, code: m.code, sym: m.sym, line: m.line, pj: m.pj, tok: m.tok };
     await save(jobs);
   }
