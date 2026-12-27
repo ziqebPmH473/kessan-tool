@@ -8499,7 +8499,8 @@ async function histRows(code,market,bars,end){
   return rows;
 }
 const histAsk=()=>confirm('株探から株価の履歴を取って、チャートを描きます。よろしいですか？\n（ふだんの自動取得より、読むページが増えます。TradingView の画像があるときは、画像が先に使われます）');
-const histHtml=(fn,st)=>`<div style="display:flex;gap:8px;align-items:center;font-size:11px;margin-top:4px;"><button type="button" class="btn-sub" style="flex:1;" title="スマホなど、TradingView を撮れないとき用。押したときだけ、株探から株価の履歴を取ってツールが描きます。あとで TradingView の画像を入れると、そちらに替わります" onclick="${fn}(this)">履歴を取って描く</button><span style="flex:none;">${st}</span></div>`;
+let _histOpen=false;   // 描き直しても、開いたままにする
+const histHtml=(fn,st)=>`<details style="font-size:11px;margin-top:4px;"${_histOpen?' open':''} ontoggle="_histOpen=this.open"><summary style="cursor:pointer;color:var(--text-sub);">スマホで作成する場合 ${st}</summary><button type="button" class="btn-sub" style="width:100%;margin-top:4px;background:#0891b2;color:#fff;" title="スマホなど、TradingView を撮れないとき用。押したときだけ、株探から株価の履歴を取ってツールが描きます。あとで TradingView の画像を入れると、そちらに替わります" onclick="${fn}(this)">株価履歴取得</button></details>`;
 const histMd=d=>{const m=String(d||'').match(/^\d{4}-(\d{2})-(\d{2})/);return m?`${+m[1]}/${+m[2]}`:'';};
 function tvcHistState(){
   const f=window._fetched;if(!f||!f.chartData||!f.hist||String(f.code).toUpperCase()!==String(getTicker()||'').toUpperCase())return '';
