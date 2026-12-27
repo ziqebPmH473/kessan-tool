@@ -8714,7 +8714,7 @@ function tvcRenderV(){
   const hist=histHtml('tvcHistGet',tvcHistState());
   if(!tvcOn()){boxes.forEach(b=>{b.innerHTML=hist;});return;}
   const code=getTicker(),wk=tvcWeeks(),st=k=>{const g=_tvc[k];if(!g)return '<span style="color:var(--text-sub);">未設定</span>';if(g.code!==code)return `<span style="color:#ef4444;">別の銘柄（${esc(g.code)}）</span>`;if(!wk||g.key!==wk.key)return '<span style="color:#ef4444;" title="基準日・現在日・期間が、撮ったときと変わっています">日付が変わりました（撮り直し）</span>';const d=new Date(g.t);return `<span style="color:#16a34a;">✓ ${d.getMonth()+1}/${d.getDate()}</span>`;};
-  const html='<button type="button" class="btn btn-full" onclick="tvcOpenV()" title="動画のチャートに使う TradingView を2つ（全体・寄り）開きます。それぞれの緑のボタンを押すと入ります。縦（SNS）は全体だけ、縦（自動）は両方を使います">TradingView を2つ開く</button>'
+  const html='<button type="button" class="btn btn-full" style="background:#0891b2;color:#fff;" onclick="tvcOpenV()" title="動画のチャートに使う TradingView を2つ（全体・寄り）開きます。それぞれの緑のボタンを押すと入ります。縦（SNS）は全体だけ、縦（自動）は両方を使います">TradingView を2つ開く</button>'
     +'<div style="display:flex;gap:12px;font-size:11px;margin-top:4px;">'+TVV.map(k=>`<span>${TVC[k].n}：${st(k)}</span>`).join('')+'</div>'+(_tvcMsg?`<div style="font-size:11px;margin-top:4px;">${esc(_tvcMsg)}</div>`:'');
   boxes.forEach(b=>{b.innerHTML=html+hist;});
 }
@@ -8723,7 +8723,7 @@ function tvcRender(){
   const box=document.getElementById('tvc-box');if(!box)return;
   if(!tvcOn()){box.innerHTML=histHtml('tvcHistGet',tvcHistState());return;}
   const code=getTicker(),st=k=>{const g=_tvc[k];if(!g)return '<span style="color:var(--text-sub);">未設定</span>';if(g.code&&g.code!==code)return `<span style="color:#ef4444;">別の銘柄（${esc(g.code)}）</span>`;const d=new Date(g.t);return `<span style="color:#16a34a;">✓ ${d.getMonth()+1}/${d.getDate()}</span>`;};
-  box.innerHTML='<button type="button" class="btn btn-full" onclick="tvcOpen()" title="01・03・06 の TradingView を同時に開きます。それぞれの緑のボタンを押すと、この画面に入ります">TradingView を3つ開く</button>'
+  box.innerHTML='<button type="button" class="btn btn-full" style="background:#0891b2;color:#fff;" onclick="tvcOpen()" title="01・03・06 の TradingView を同時に開きます。それぞれの緑のボタンを押すと、この画面に入ります">TradingView を3つ開く</button>'
     +(_tvcExt?'':'<div style="font-size:10px;color:var(--text-sub);" title="Chrome の拡張が入っていないときの使い方。開くと、銘柄・週足・枠に合う大きさで TradingView が開き、スクリプトに貼るデータもコピーされます。TradingView で「画像をコピー」して、この画面に戻ると入ります（最初の1回だけ、クリップボードの許可がいります）">拡張なし：「開く」→ データを貼って撮る → この画面に戻ると入ります</div>')
     +TVS.map(k=>`<div class="row" style="flex-wrap:nowrap;gap:4px;align-items:center;margin-top:4px;"><span style="font-size:11px;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${TVC[k].n}</span><span style="font-size:11px;flex:none;">${st(k)}</span><button type="button" class="btn-sm" style="flex:none;" onclick="tvcOpen('${k}')">開く</button><button type="button" class="btn-sm" style="flex:none;" onclick="tvcPaste('${k}')">貼り付け</button><button type="button" class="btn-sm" style="flex:none;${_tvc[k]?'':'visibility:hidden;'}" title="画像を消す" onclick="tvcDel('${k}')">✕</button></div>`).join('')
     +'<div class="row" style="flex-wrap:nowrap;gap:4px;margin-top:4px;"><button type="button" class="btn-sm" style="flex:1;" title="自分で TradingView を開くとき用（TSE:6723 の形）" onclick="tvcCopy(\'code\')">コードをコピー</button><button type="button" class="btn-sm" style="flex:1;" title="スクリプトの設定に貼る1行（01・03・06 とも同じ）" onclick="tvcCopy(\'data\')">データをコピー</button></div>'
@@ -8759,7 +8759,7 @@ function evTvState(k){
 function evTvRender(){
   [['ev-tvc-img','e1','1枚画像と縦動画の1枚目のチャート'],['ev-tvc-sns','e1','1枚画像と縦動画の1枚目のチャート'],['ev-tvc-viz','e2','分析動画の「株価の推移」のチャート']].forEach(([id,k,t])=>{
     const b=document.getElementById(id);if(!b)return;
-    b.innerHTML=`<div style="display:flex;gap:8px;align-items:center;font-size:11px;"><button type="button" class="btn-sub" style="flex:1;background:#4f46e5;color:#fff;" title="${t}に使う TradingView を開きます。緑のボタンを押すと入ります" onclick="evTvOpen('${k}')">TradingView を開く</button><span style="flex:none;">${evTvState(k)}</span></div>`+histHtml('evTvHistGet',evTvHistState())+(_etvMsg?`<div style="font-size:11px;margin-top:4px;">${esc(_etvMsg)}</div>`:'');
+    b.innerHTML=`<div style="display:flex;gap:8px;align-items:center;font-size:11px;"><button type="button" class="btn-sub" style="flex:1;background:#0891b2;color:#fff;" title="${t}に使う TradingView を開きます。緑のボタンを押すと入ります" onclick="evTvOpen('${k}')">TradingView を開く</button><span style="flex:none;">${evTvState(k)}</span></div>`+histHtml('evTvHistGet',evTvHistState())+(_etvMsg?`<div style="font-size:11px;margin-top:4px;">${esc(_etvMsg)}</div>`:'');
   });
 }
 function evTvHistState(){
