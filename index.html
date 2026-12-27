@@ -8483,6 +8483,14 @@ const TVC={'01':{n:'01 現状整理',w:1184,h:250},'03':{n:'03 12か月後',w:11
 const TVS=['01','03','06'],TVV=['v1','v2'];
 let _tvc={},_tvcWait=null,_tvcSeq=0,_tvcMsg='';
 function tvcOn(){const c=document.getElementById('sa-chart'),l=document.getElementById('sa-look');return !!c&&c.value!=='draw'&&(!l||l.value!=='old');}
+// スライドを書き出す前の確認：チャートの画像が無い・別の銘柄のものなら聞く（まとめてダウンロード・ブログ用 ZIP・note の下書き）。続けてよければ true
+function tvcConfirm(ask){
+  if(!tvcOn())return true;
+  const no=TVS.filter(k=>!_tvc[k]||(_tvc[k].code&&_tvc[k].code!==getTicker()));
+  return !no.length||confirm('チャートの画像が無いか、別の銘柄のものです：'+no.map(k=>TVC[k].n).join('、')+'\n'+ask);
+}
+// 記事にスライドが入るときだけ聞く
+function tvcConfirmArticle(body,ask){return !((document.getElementById('ta-data')||{}).value||'').trim()||!String(body).split('\n').some(l=>SA_FRAME_RE.test(l))||tvcConfirm(ask);}
 // 枠（W×H）に、縦横の比を変えずに収める（html2canvas は object-fit を描けないので、大きさを直接書く）
 function tvcHtml(k,W,H){
   const g=_tvc[k];if(!g||!g.url)return `<div class="tvc-no">チャート未設定（「2.」の ${TVC[k].n} の「開く」から入れます）</div>`;
@@ -8914,7 +8922,7 @@ async function dlSingle(slide){
 async function downloadAll(){
   const text=document.getElementById('ta-data').value.trim();
   if(!text){alert('スライドデータを入力してください');return;}
-  if(tvcOn()){const no=TVS.filter(k=>!_tvc[k]||(_tvc[k].code&&_tvc[k].code!==getTicker()));if(no.length&&!confirm('チャートの画像が無いか、別の銘柄のものです：'+no.map(k=>TVC[k].n).join('、')+'\nこのままダウンロードしますか？'))return;}
+  if(!tvcConfirm('このままダウンロードしますか？'))return;
   const btn=document.getElementById('dl-btn');btn.disabled=true;
   try{
     const d=parseData(text);
@@ -12912,6 +12920,7 @@ async function saBlogZip(btn){
   const title=v('art-title'),body0=v('art-body'),tags=v('art-tags');
   if(!title||!body0){alert('先に記事を作ってください');return;}
   if(typeof JSZip==='undefined'){alert('ZIP の部品を読めていません。ページを再読み込みしてください');return;}
+  if(!tvcConfirmArticle(body0,'このままブログ用 ZIP を作りますか？'))return;
   const st=(m,c)=>setGemStatus('gem-article-status',m,c);
   const o=btn?btn.textContent:'';if(btn){btn.disabled=true;btn.textContent='作成中…';}
   try{
@@ -12951,6 +12960,7 @@ async function saNoteDraft(btn){
   const title=v('art-title'),body0=v('art-body');
   if(!title||!body0){alert('先に記事を作ってください');return;}
   if(!window.AiBridge||!AiBridge.connected){alert('AI ブリッジの拡張とつながっていません。このページを F5 で読み直してから、もう一度押してください');return;}
+  if(!tvcConfirmArticle(body0,'このまま note の下書きに入れますか？'))return;
   const o=btn.textContent;btn.disabled=true;btn.textContent='準備中…';
   try{
     st('サムネを作っています…','info');
