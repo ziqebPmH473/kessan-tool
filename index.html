@@ -969,6 +969,10 @@ body:not(.kt-yt) #yt-root>.sa-subtabs{position:static;}
 .ns .rw h2{width:200px;flex:none;font-size:21px;line-height:1.35;margin:0}
 .ns .rw .k h2{color:#0047ab}
 .ns .rw ul{flex:1}
+.ns .tvc{width:100%;height:100%;display:flex;align-items:center;justify-content:center}
+.ns .tvc img{display:block;flex:none}
+.ns .tvc-no{width:100%;height:100%;display:flex;align-items:center;justify-content:center;border:3px dashed #c9cdd4;color:#777d86;font-size:20px;font-weight:700}
+.ns .mid.tv{margin:10px 0 12px;min-height:250px}
 .ns li{position:relative;padding-left:1.05em;font-size:var(--fs)}
 .ns li::before{content:'';position:absolute;left:.15em;top:.56em;width:.38em;height:.38em;background:#17202e}
 .ns .rw li{line-height:1.42;margin-bottom:2px}
@@ -2567,6 +2571,14 @@ FCF|マイナス|黒字化|営業CFが投資CFを上回る状態
         <option value="old">前のもの</option>
       </select>
     </div>
+    <div class="row" style="flex-wrap:nowrap;gap:4px;align-items:center;">
+      <label for="sa-chart" style="font-size:11px;color:var(--text-sub);flex:none;">チャート</label>
+      <select id="sa-chart" style="flex:1;min-width:0;font-size:11px;padding:4px;" onchange="tvcRender();renderPrev()" title="01・03・06 のチャート。プロジェクトごとに覚えます。見た目が「前のもの」のときは、いつもツールで描きます">
+        <option value="" selected>TradingView の画像</option>
+        <option value="draw">ツールで描く（今まで）</option>
+      </select>
+    </div>
+    <div id="tvc-box"></div>
     <details>
       <summary style="font-size:11px;color:var(--text-sub);cursor:pointer;">まとめスライドの目盛り（空欄=自動）</summary>
       <div class="row" style="flex-wrap:nowrap;gap:4px;align-items:center;margin-top:4px;">
@@ -3462,7 +3474,7 @@ FCF|マイナス|黒字化|営業CFが投資CFを上回る状態
         const ktYtKind = () => (typeof ytGen === 'function' && ytGen()) ? 'yt' : 'price';
         const ktLegacyYt = k => (k.startsWith('gen:') ? { kind: 'yt', key: k.slice(4) } : { kind: 'price', key: k });
         const KT_FILES = KTStore.mediaNs('files', ktIdbNs('kessanToolFiles', 'files'), {        // 決算資料PDF・サムネ背景・分析動画の表紙画像（ev:cover:h／v）
-            kindOf: k => ((k === 'earn' || k.startsWith('ev:')) ? 'earnings' : k.startsWith('rk:') ? 'ranking' : k.startsWith('cp:') ? 'compare' : ktYtKind()),
+            kindOf: k => ((k === 'earn' || k.startsWith('ev:')) ? 'earnings' : k.startsWith('rk:') ? 'ranking' : k.startsWith('cp:') ? 'compare' : k.startsWith('tvc:') ? 'price' : ktYtKind()),   // tvc:＝株価分析の TradingView の画像
             legacy: k => ({ kind: k === 'earn' ? 'earnings' : 'price', key: k }) });
         const KT_TTS   = KTStore.mediaNs('tts',   ktIdbNs('kessanTool-vdTts', 'parts'), {       // スライドごとの音声（ev:＝決算の動画、vd:＝横動画）
             kindOf: k => (k.startsWith('ev:') ? 'earnings' : k.startsWith('dg:') ? 'digest' : k.startsWith('rk:') ? 'ranking' : k.startsWith('cp:') ? 'compare' : ktYtKind()),
@@ -5326,6 +5338,7 @@ reason_4=`;
             let state = (window.KTStore && typeof KTStore.takeState === 'function') ? KTStore.takeState() : null;
             if (!state) try { state = JSON.parse(localStorage.getItem(SA_STORAGE_KEY) || 'null'); } catch (e) { state = null; }
             if (!state) return false;
+            if (state.fields && state.fields['ta-data'] && !('sa-chart' in state.fields)) state.fields['sa-chart'] = 'draw';   // tabIoApplyFields と同じ
             if (state.fields) {
                 Object.keys(state.fields).forEach(id => {
                     const el = document.getElementById(id);
@@ -5988,6 +6001,7 @@ risk_3=`;
                 try { thumbSyncFromControls(); } catch (e) {}
                 try { renderPriceFetchInfo(); } catch (e) {}
             }
+            tvcLoad();
             idbGet('thumbBg').then(bg => {
                 if (!bg || !bg.dataUrl) return;
                 tabIoSetThBg(bg);
@@ -8128,20 +8142,21 @@ return function build(D) {
   }
   const axIn = id => { const e = document.getElementById(id); return e ? parseFloat(e.value) : NaN; }, AX = { min: axIn('s6-axis-min'), max: axIn('s6-axis-max'), step: axIn('s6-axis-step') };
   const fit = (a, b) => ` data-fit="${Array.from({ length: a - b + 1 }, (_, i) => a - i).join()}"`;   // 入るまで小さくする文字の大きさの候補
+  const TV = tvcOn();   // チャートは TradingView の画像
   const METR = [['予想PER', I['PER']], ['実績PBR', I['PBR']], ['配当利回り', I['配当']], ['時価総額', I['時価総額']], ['52週レンジ', I['52週']]].map(([l, v]) => [l, addComma(v || '—')]);
-  const wrap = (c, h) => `<div class="slide ns ${c}">${h}<footer>${SIG}</footer></div>`, H1 = t => `<header><h1>${t}</h1></header>`;
+  const wrap = (c, h, tv) => `<div class="slide ns ${c}">${h}<footer>${tv && TV && _tvc[tv] ? 'チャート：TradingView　' : ''}${SIG}</footer></div>`, H1 = t => `<header><h1>${t}</h1></header>`;
   const scen = (rows, fs) => `<div class="sc" data-fit="${fs}">${rows.map(r => `<section class="${lc(r.label)}"><h2>${esc(r.label)}</h2><b>${esc(px(r.range))}</b><em>現在値比 ${esc(pc(r.pct))}</em><p>${esc(trimDot(r.cond))}</p></section>`).join('')}</div>`;
   const chartLbl = `${chartGranularityLabel(CL)}チャート（${chartPeriodLabel(CL)}）`;
 
-  const top1 = `<header><div><h1>${esc(I.name)}<i>${esc(code)}</i></h1><p>${esc(I.desc)}</p></div><div class="pr"><b>${esc(px(I.price))}</b><span><em class="${down ? '' : 'up'}">${esc(pc(I.change))}</em>${esc(I.basis)}</span></div></header>
-<div class="mid"><div class="cw"><h3>${chartLbl}</h3><div class="ch" data-ch="candle"></div></div><dl>${METR.map(m => `<div><dt>${m[0]}</dt><dd>${esc(m[1])}</dd></div>`).join('')}</dl></div>`;
+  const top1 = `<header><div><h1>${esc(I.name)}<i>${esc(code)}</i></h1><p>${esc(I.desc)}</p></div>${TV ? '' : `<div class="pr"><b>${esc(px(I.price))}</b><span><em class="${down ? '' : 'up'}">${esc(pc(I.change))}</em>${esc(I.basis)}</span></div>`}</header>
+${TV ? '<div class="mid tv"><div class="cw"><div class="ch" data-ch="candle"></div></div></div>' : `<div class="mid"><div class="cw"><h3>${chartLbl}</h3><div class="ch" data-ch="candle"></div></div><dl>${METR.map(m => `<div><dt>${m[0]}</dt><dd>${esc(m[1])}</dd></div>`).join('')}</dl></div>`}`;
 
   const third = ST.indicator ? [ST.indicator.label, addComma(ST.indicator.val), ST.indicator.sub] : ['実績PBR', I['PBR'] || '—', 'バリュエーションの参照基準'];
   const rw = down ? '52週安値' : '52週高値';
   const top = [['現在の基準株価', px(ST.p0), `${pc(I.change)}（${I.basis}）`], [rw, ST.ref52 ? px(ST.ref52) : '—', '過去52週の参照水準'], third];
   const s2 = wrap('a2', H1(down ? '短期〜中期の下値シナリオ' : '短期〜中期の上値シナリオ') + `<div class="kp">${top.map(t => `<div><span>${esc(t[0])}</span><b>${esc(t[1])}</b><small>${esc(t[2])}</small></div>`).join('')}</div>` +
     axis(1184, ST.scenarios.slice(0, 3), [{ v: P0, t: '現在', c: '#111' }, ...(ST.ref52 ? [{ v: N(ST.ref52)[0], t: rw, c: COL.tgt }] : [])]) + scen(ST.scenarios.slice(0, 3), '18,17,16,15,14,13,12,11'));
-  const s3 = wrap('a3', H1('12か月後の想定株価レンジ') + '<div class="ch" data-ch="year" style="height:276px"></div>' + scen(R12, '18,17,17/250,16/250,16/220,15/220,14/220,14/190,13/190,12/190,11/190'));
+  const s3 = wrap('a3', H1('12か月後の想定株価レンジ') + '<div class="ch" data-ch="year" style="height:276px"></div>' + scen(R12, '18,17,17/250,16/250,16/220,15/220,14/220,14/190,13/190,12/190,11/190'), '03');
 
   const n = TP.length, grid = n === 4 || n >= 6, nz = n >= 6 ? 36 : n === 5 ? 34 : 46;
   const z = Math.min(nz, ...TP.map(t => Math.floor(((grid ? 536 : 500) - 128) / (numW(t.current) + (t.isDual ? 0 : numW(goalTxt(t)))))));   // 数字の大きさは全カードでそろえる
@@ -8155,14 +8170,14 @@ return function build(D) {
   }).join('')}</div><div class="lg"><i></i>現在<u></u>目安の範囲</div>`);
 
   const rt = { '下振れ': ['さらなる下落リスク', '短期レンジの下振れ'], '崩壊': ['上昇トレンド崩壊リスク', ''], '修正': ['シナリオ下方修正リスク', '12か月予測の前提崩壊'] };
-  const s6 = wrap('a6', H1('まとめ ― シナリオと監視ポイント') + `<div class="two"><div><h2>株価シナリオ</h2>${chart(740, 480, { groups: [{ title: down ? '短期的な下値' : '短期的な上値', rows: ST.scenarios.slice(0, 3) }, { title: '12か月後', rows: R12 }], gw: 206, bw: 46, vals: 1, noMonth: 1, ax: AX })}<div class="lg6">${['強気', 'ベース', '弱気'].map(l => `<i style="background:${COL[lc(l)]}"></i>${l}`).join('')}</div></div>
-<div><h2>株価以外のモノサシ</h2><div class="ml${n >= 5 ? ' tight' : ''}">${TP.map(t => { const g = t.isDual ? '' : goalTxt(t), z = Math.min(n >= 5 ? 21 : 26, Math.floor(330 / (tw(t.current) + tw(g)))); return `<div><h3>${esc(t.name)}</h3><p style="font-size:${z}px">${esc(addComma(t.current))}${g ? `<i>→</i><b>${esc(addComma(g))}</b>` : ''}</p>${t.isDual ? '' : msBar(t.current, t.target, 400, t.note, 1)}</div>`; }).join('')}</div></div></div>`);
+  const s6 = wrap('a6', H1('まとめ ― シナリオと監視ポイント') + `<div class="two"><div><h2>株価シナリオ</h2>${TV ? `<div style="width:740px;height:480px">${tvcHtml('06', 740, 480)}</div>` : chart(740, 480, { groups: [{ title: down ? '短期的な下値' : '短期的な上値', rows: ST.scenarios.slice(0, 3) }, { title: '12か月後', rows: R12 }], gw: 206, bw: 46, vals: 1, noMonth: 1, ax: AX })}<div class="lg6">${['強気', 'ベース', '弱気'].map(l => `<i style="background:${COL[lc(l)]}"></i>${l}`).join('')}</div></div>
+<div><h2>株価以外のモノサシ</h2><div class="ml${n >= 5 ? ' tight' : ''}">${TP.map(t => { const g = t.isDual ? '' : goalTxt(t), z = Math.min(n >= 5 ? 21 : 26, Math.floor(330 / (tw(t.current) + tw(g)))); return `<div><h3>${esc(t.name)}</h3><p style="font-size:${z}px">${esc(addComma(t.current))}${g ? `<i>→</i><b>${esc(addComma(g))}</b>` : ''}</p>${t.isDual ? '' : msBar(t.current, t.target, 400, t.note, 1)}</div>`; }).join('')}</div></div></div>`, '06');
 
   // 01：上は基本情報とチャート、下は見出しを左に置いた箇条書き
   const G1 = [[down ? '下落の要因' : '上昇の要因', getSec(D, '変動要因').slice(0, 3), 'k'], ['企業の強み', getSec(D, '強み').slice(0, 4), ''], ['企業の弱み', getSec(D, '弱み').slice(0, 4), '']];
   const h1 = f => G1.reduce((a, g) => a + 17 + g[1].reduce((q, s) => q + Math.ceil(tw(trimDot(s)) * f / 940) * f * 1.42 + 2, 0), 0);
   const f1 = [20, 19, 18, 17].find(f => h1(f) <= 312) || 16;
-  const s1 = wrap('a1', top1 + `<div class="rw"${fit(f1, 13)}>${G1.map(g => `<section class="${g[2]}"><h2>${g[0]}</h2><ul>${li(g[1])}</ul></section>`).join('')}</div>`);
+  const s1 = wrap('a1', top1 + `<div class="rw"${fit(f1, 13)}>${G1.map(g => `<section class="${g[2]}"><h2>${g[0]}</h2><ul>${li(g[1])}</ul></section>`).join('')}</div>`, '01');
 
   // 05
   const RT = r => rt[r.type] || [r.type, ''], H5 = H1('投資家が注意すべきリスク');
@@ -8171,7 +8186,7 @@ return function build(D) {
 
 
   // 画面に置いたあとに、図を描いて、文が入るまで文字を小さくする（data-fit＝「文字の大きさ/図の高さ」の候補）
-  const draw = el => el.querySelectorAll('[data-ch]').forEach(e => { e.innerHTML = e.dataset.ch === 'candle' ? chart(e.clientWidth, e.clientHeight, { candle: 1 }) : chart(1184, parseInt(e.style.height), { groups: [{ title: '12か月後', rows: R12 }], gw: 250, bw: 110, tgt: 1 }); });
+  const draw = el => el.querySelectorAll('[data-ch]').forEach(e => { e.innerHTML = TV ? tvcHtml(e.dataset.ch === 'candle' ? '01' : '03', e.clientWidth, e.clientHeight) : e.dataset.ch === 'candle' ? chart(e.clientWidth, e.clientHeight, { candle: 1 }) : chart(1184, parseInt(e.style.height), { groups: [{ title: '12か月後', rows: R12 }], gw: 250, bw: 110, tgt: 1 }); });
   const ok = el => {
     const top = el.getBoundingClientRect(), k = top.width / SLIDE_W || 1, lim = (el.querySelector('footer').getBoundingClientRect().top - top.top) / k + 1;
     const c = el.querySelector('[data-ch=candle]'); if (c && c.clientHeight < 165) return false;
@@ -8429,6 +8444,114 @@ function saDrawChart(canvas,lines,k){
 }
 
 // ============================================================
+// 株価分析：TradingView の画像（01・03・06）。仕様は docs/design/2026-12-27_株価分析_TradingViewキャプチャ.md
+// 「開く」→ TradingView で撮る → ツールに戻ると、開いた枠に画像が入る。撮るのは手（自動での収集は規約で禁止）
+// ============================================================
+const TVC={'01':{n:'01 現状整理',w:1184,h:250},'03':{n:'03 12か月後',w:1184,h:276},'06':{n:'06 まとめ',w:740,h:480}};
+let _tvc={},_tvcWait=null,_tvcSeq=0,_tvcMsg='';
+function tvcOn(){const c=document.getElementById('sa-chart'),l=document.getElementById('sa-look');return !!c&&c.value!=='draw'&&(!l||l.value!=='old');}
+// 枠（W×H）に、縦横の比を変えずに収める（html2canvas は object-fit を描けないので、大きさを直接書く）
+function tvcHtml(k,W,H){
+  const g=_tvc[k];if(!g||!g.url)return `<div class="tvc-no">チャート未設定（「2.」の ${TVC[k].n} の「開く」から入れます）</div>`;
+  const s=Math.min(W/g.w,H/g.h);
+  return `<div class="tvc"><img src="${g.url}" alt="" style="width:${Math.round(g.w*s)}px;height:${Math.round(g.h*s)}px"></div>`;
+}
+function tvcSymbol(){const c=(getTicker()||'').trim().toUpperCase();return /^[0-9][0-9A-Z]{3}$/.test(c)?'TSE:'+c:c;}
+// スクリプトに貼る1行。並びは pine/株価分析スライド用.pine と同じ
+function tvcLine(){
+  const text=((document.getElementById('ta-data')||{}).value||'').trim();if(!text)return '';
+  const d=parseData(text),I=parseBankyo(d),st=parseShortTerm(d),r12=parse12m(d),cons=parseConsensus(d);
+  const nums=s=>(String(s||'').replace(/,/g,'').match(/\d+(?:\.\d+)?/g)||[]).map(Number);
+  const range=(rows,c)=>{const r=rows.find(x=>lc(x.label)===c),n=r?nums(r.range):[];return n.length?Math.min(...n)+','+Math.max(...n):'';};
+  const cl=s=>String(s||'').replace(/[;\n]/g,' ').trim(),code=(getTicker()||I.code||'').trim().toUpperCase(),three=['bear','base','bull'];
+  // 高値・安値の線に使う日。欄が空なら「2026年6月23日 高値比」から読む
+  const bm=String(I.basis||'').match(/(\d{4})[年\/.-](\d{1,2})[月\/.-](\d{1,2})/),bd=(document.getElementById('inp-base-date')||{}).value||(bm?bm[1]+'-'+bm[2].padStart(2,'0')+'-'+bm[3].padStart(2,'0'):'');
+  const down=!String(st.direction).includes('上昇'),p0=nums(st.p0)[0]||nums(I.price)[0]||'',tgt=cons[0]?nums(cons[0].val)[0]||'':'';
+  return [code,p0,tgt,down?'短期的な下値':'短期的な上値',...three.map(c=>range(st.scenarios,c)),...three.map(c=>range(r12,c)),cl(cleanPct(I.change)),cl(I.basis),bd,nums((document.getElementById('inp-base-price')||{}).value)[0]||''].join(';');
+}
+function tvcSay(m){_tvcMsg=m||'';tvcRender();}
+async function tvcCopy(what){
+  const t=what==='code'?tvcSymbol():tvcLine();
+  if(!t){alert(what==='code'?'コードを入力してください':'「2.」に出力データを入れてください');return;}
+  try{await navigator.clipboard.writeText(t);tvcSay((what==='code'?'コード（'+t+'）':'データ')+'をコピーしました');}catch(e){alert('コピーできませんでした');}
+}
+// 開くウィンドウの大きさ（この端末だけで覚える）。はじめは、枠＋TradingView のメニューの分
+function tvcWin(k){let s={};try{s=JSON.parse(localStorage.getItem('kt-tvc-win')||'{}')||{};}catch(e){}return s[k]||{w:TVC[k].w+110,h:TVC[k].h+100};}
+function tvcWinSet(k,v){let s={};try{s=JSON.parse(localStorage.getItem('kt-tvc-win')||'{}')||{};}catch(e){}s[k]=v;try{localStorage.setItem('kt-tvc-win',JSON.stringify(s));}catch(e){}}
+async function tvcOpen(k){
+  const sym=tvcSymbol();if(!sym){alert('コードを入力してください');return;}
+  const line=tvcLine();if(!line){alert('先に「2.」に出力データを入れてください');return;}
+  // データをコピーすると、クリップボードに残っていた前の画像も消える（戻ったときに別の画像を入れないため）
+  try{await navigator.clipboard.writeText(line);}catch(e){alert('データをコピーできませんでした。もう一度押してください');return;}
+  const base=(String(kgGet('tv-url-'+k)||'').trim()||'https://jp.tradingview.com/chart/').split(/[?#]/)[0],z=tvcWin(k);
+  if(!/^https:\/\/([a-z]+\.)?tradingview\.com\//.test(base)){alert('⚙ 共通設定の TradingView の URL を確かめてください');return;}
+  _tvcWait={k,code:getTicker()};
+  const win=window.open(`${base}?symbol=${encodeURIComponent(sym)}&interval=W`,'kt-tvc-'+k,`popup,width=${Math.round(z.w)},height=${Math.round(z.h)}`);
+  if(!win){_tvcWait=null;alert('ウィンドウを開けませんでした。ブラウザのポップアップの許可を確かめてください');return;}
+  tvcSay(TVC[k].n+'：データを貼って撮り、この画面に戻ると入ります');
+}
+// 撮った画像の外側の枠（作成者名・ロゴの帯）を切る。白い行・列が半分を超える範囲を、チャートとみなす
+async function tvcTrim(blob){
+  const bm=await createImageBitmap(blob),cv=document.createElement('canvas');cv.width=bm.width;cv.height=bm.height;
+  const g=cv.getContext('2d',{willReadFrequently:true});g.drawImage(bm,0,0);
+  const W=cv.width,H=cv.height,px=g.getImageData(0,0,W,H).data,white=(x,y)=>{const i=(y*W+x)*4;return px[i]>238&&px[i+1]>238&&px[i+2]>238;};
+  const span=(n,m,f)=>{let a=-1,b=-1;for(let i=0;i<n;i++){let c=0,t=0;for(let j=0;j<m;j+=3){t++;if(f(i,j))c++;}if(c>t/2){if(a<0)a=i;b=i;}}return[a,b];};
+  const [y0,y1]=span(H,W,(y,x)=>white(x,y));if(y0<0||y1-y0<40)throw new Error('白い背景のチャートが見つかりませんでした。チャートの背景を白にして撮り直してください');
+  const [x0,x1]=span(W,y1-y0+1,(x,y)=>white(x,y0+y));if(x0<0||x1-x0<40)throw new Error('チャートの範囲が分かりませんでした。撮り直してください');
+  const w=x1-x0+1,h=y1-y0+1,o=document.createElement('canvas');o.width=w;o.height=h;o.getContext('2d').drawImage(cv,x0,y0,w,h,0,0,w,h);
+  return{url:o.toDataURL('image/png'),w,h};
+}
+async function tvcReadClip(){
+  for(const it of await navigator.clipboard.read())for(const t of it.types)if(t.startsWith('image/'))return await it.getType(t);
+  return null;
+}
+async function tvcPut(k,blob){
+  const seq=_tvcSeq,code=getTicker(),g=await tvcTrim(blob);if(seq!==_tvcSeq)return;   // 途中で PJ を替えた
+  g.code=code;g.t=Date.now();_tvc[k]=g;
+  const T=TVC[k],off=(g.w/g.h)/(T.w/T.h)-1;let m='✓ '+T.n+' に入れました';
+  if(Math.abs(off)>.04){
+    // 開いた大きさと、撮れた大きさの差から、次に開く大きさを直す。差が大きすぎるときは別のウィンドウで撮ったとみて直さない
+    const r=window.devicePixelRatio||1,dw=T.w-g.w/r,dh=T.h-g.h/r,z=tvcWin(k);
+    if(Math.abs(dw)<250&&Math.abs(dh)<250){tvcWinSet(k,{w:Math.max(400,z.w+dw),h:Math.max(250,z.h+dh)});m+='。縦横の比が合わないので、次に開く大きさを直しました。もう一度「開く」から撮ってください';}
+    else m+=`。縦横の比が枠と違います（枠は ${T.w}×${T.h}）。「開く」で開いたウィンドウで撮ってください`;
+  }
+  tvcSay(m);renderPrev();
+  try{await KT_FILES.put('tvc:'+k,g);}catch(e){console.warn('[tvc] 保存',e);tvcSay('画像を保存できませんでした');}
+}
+async function tvcPaste(k){
+  try{const b=await tvcReadClip();if(!b){alert('クリップボードに画像がありません');return;}_tvcWait=null;await tvcPut(k,b);}
+  catch(e){alert('画像を入れられませんでした：'+((e&&e.message)||e));}
+}
+// ツールの画面に戻ったとき：「開く」を押した枠を待っていて、画像がコピーされていれば入れる
+window.addEventListener('focus',async()=>{
+  const w=_tvcWait;if(!w||w.busy)return;
+  if(w.code!==getTicker()){_tvcWait=null;return;}
+  w.busy=1;
+  try{const b=await tvcReadClip();if(b&&_tvcWait===w){_tvcWait=null;await tvcPut(w.k,b);}}
+  catch(e){tvcSay('自動で入れられませんでした（'+((e&&e.message)||e)+'）。「貼り付け」を押してください');}
+  w.busy=0;
+});
+async function tvcDel(k){if(!confirm(TVC[k].n+' の画像を消しますか？'))return;delete _tvc[k];tvcSay('');renderPrev();try{await KT_FILES.del('tvc:'+k);}catch(e){}}
+function tvcReset(){_tvcSeq++;_tvc={};_tvcWait=null;_tvcMsg='';tvcRender();}
+async function tvcLoad(){
+  const seq=++_tvcSeq,o={};
+  for(const k of Object.keys(TVC)){try{const g=await KT_FILES.get('tvc:'+k);if(g&&g.url)o[k]=g;}catch(e){}}
+  if(seq!==_tvcSeq)return;_tvc=o;tvcRender();if(tvcOn())renderPrev();
+}
+function tvcRestore(o){tvcReset();_tvc=o&&typeof o==='object'?{...o}:{};Object.keys(TVC).forEach(k=>{(_tvc[k]?KT_FILES.put('tvc:'+k,_tvc[k]):KT_FILES.del('tvc:'+k)).catch(()=>{});});tvcRender();}
+function tvcRender(){
+  const box=document.getElementById('tvc-box');if(!box)return;
+  if(!tvcOn()){box.innerHTML='';return;}
+  const code=getTicker(),st=k=>{const g=_tvc[k];if(!g)return '<span style="color:var(--text-sub);">未設定</span>';if(g.code&&g.code!==code)return `<span style="color:#ef4444;">別の銘柄（${esc(g.code)}）</span>`;const d=new Date(g.t);return `<span style="color:#16a34a;">✓ ${d.getMonth()+1}/${d.getDate()}</span>`;};
+  box.innerHTML='<div style="font-size:10px;color:var(--text-sub);" title="開くと、銘柄・週足・枠に合う大きさで TradingView が開き、スクリプトに貼るデータもコピーされます。TradingView で「画像をコピー」して、この画面に戻ると入ります（最初の1回だけ、クリップボードの許可がいります）">「開く」→ データを貼って撮る → この画面に戻ると入ります</div>'
+    +Object.keys(TVC).map(k=>`<div class="row" style="flex-wrap:nowrap;gap:4px;align-items:center;margin-top:4px;"><span style="font-size:11px;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${TVC[k].n}</span><span style="font-size:11px;flex:none;">${st(k)}</span><button type="button" class="btn-sm" style="flex:none;" onclick="tvcOpen('${k}')">開く</button><button type="button" class="btn-sm" style="flex:none;" onclick="tvcPaste('${k}')">貼り付け</button><button type="button" class="btn-sm" style="flex:none;${_tvc[k]?'':'visibility:hidden;'}" title="画像を消す" onclick="tvcDel('${k}')">✕</button></div>`).join('')
+    +'<div class="row" style="flex-wrap:nowrap;gap:4px;margin-top:4px;"><button type="button" class="btn-sm" style="flex:1;" title="自分で TradingView を開くとき用（TSE:6723 の形）" onclick="tvcCopy(\'code\')">コードをコピー</button><button type="button" class="btn-sm" style="flex:1;" title="スクリプトの設定に貼る1行（01・03・06 とも同じ）" onclick="tvcCopy(\'data\')">データをコピー</button></div>'
+    +(_tvcMsg?`<div style="font-size:11px;margin-top:4px;">${esc(_tvcMsg)}</div>`:'');
+}
+setTimeout(tvcRender,0);
+document.addEventListener('change',e=>{if(e.target&&(e.target.id==='inp-ticker'||e.target.id==='sa-look'))tvcRender();});
+
+// ============================================================
 // PREVIEW
 // ============================================================
 let prevTimer=null;
@@ -8524,6 +8647,7 @@ async function dlSingle(slide){
 async function downloadAll(){
   const text=document.getElementById('ta-data').value.trim();
   if(!text){alert('スライドデータを入力してください');return;}
+  if(tvcOn()){const no=Object.keys(TVC).filter(k=>!_tvc[k]||(_tvc[k].code&&_tvc[k].code!==getTicker()));if(no.length&&!confirm('チャートの画像が無いか、別の銘柄のものです：'+no.map(k=>TVC[k].n).join('、')+'\nこのままダウンロードしますか？'))return;}
   const btn=document.getElementById('dl-btn');btn.disabled=true;
   try{
     const d=parseData(text);
@@ -16803,6 +16927,7 @@ function ktKindAfterOpen(kind,json){
     try{renderImageStock();}catch(e){}
   }else if(kind==='price'){
     window._fetched=j.priceFetched||null;
+    tvcReset();
     try{pvClose();if(document.getElementById('sa-tab-video')?.style.display!=='none'&&ytOrient()==='a')requestAnimationFrame(()=>pvOpen(true));}catch(e){}   // PJ を替えたら自動動画も作り直す
     if(!json){const ta=document.getElementById('th-input');if(ta){const p=ta.value.split('：');ta.value=[p[0]||'',p[1]||'',kgGet('th3')].join('：');}}   // 新規：3段目は共通設定の初期値
     if(!json)kgInitModels('price');   // 新規：モデルは共通設定の初期値
@@ -16838,6 +16963,7 @@ async function ktKindReload(kind){
   }
   if(kind==='price'||kind==='yt'){
     try{const bg=await idbGet('thumbBg');tabIoSetThBg(bg&&bg.dataUrl?bg:null);}catch(e){}
+    if(kind==='price')await tvcLoad();
     await ytReloadAll(null);
     requestAnimationFrame(()=>{try{renderThumbPreview();}catch(e){}});
   }
@@ -16952,6 +17078,8 @@ function tabIoCollectFields(tab){
 function tabIoApplyFields(tab,fields,radios){
   // スライドの見た目は、欄ができる前のPJには入っていない。前に開いていたPJの選択を引き継がず「新しい」に戻す
   if(tab==='price'&&fields&&'ta-data' in fields&&!('sa-look' in fields))fields={...fields,'sa-look':''};
+  // TradingView の画像の欄ができる前のPJ（2026-12-27 より前）は、今までの図のままにする
+  if(tab==='price'&&fields&&'ta-data' in fields&&!('sa-chart' in fields))fields={...fields,'sa-chart':'draw'};
   tabIoElements(tab).forEach(el=>{
     const t=(el.type||'').toLowerCase();
     if(t==='radio'){if(el.name&&radios&&radios[el.name]!=null)el.checked=(el.value===String(radios[el.name]));return;}
@@ -16975,6 +17103,7 @@ function tabIoHidden(tab){
   return{
     fetched:window._fetched||null,
     tts:(window._vdTts&&window._vdTts.vd)||{},
+    tvc:_tvc,
     thumbBg:thBgUrl?{dataUrl:thBgUrl,name:(document.getElementById('th-bg-meta')||{}).textContent||''}:null,
     thumb:{bgOpacity:THUMB.bgOpacity,bgScale:THUMB.bgScale,offsetTop:THUMB.offsetTop,offsetMid:THUMB.offsetMid,offsetBot:THUMB.offsetBot},
   };
@@ -17150,6 +17279,7 @@ async function importTabData(tab,data){
     else if(typeof th.bgScale==='number')THUMB.bgScale=th.bgScale;
     tabIoSetThBg(hidden.thumbBg);
     persistThBg(hidden.thumbBg);
+    tvcRestore(hidden.tvc);
     renderPriceFetchInfo();
     if(hidden.yt)await tabIoYtRestore(hidden.yt);
     if(typeof ytRestoreFields==='function'){ytSetOrient(ytOrient());if(typeof ytUpdateFreeInfo==='function')ytUpdateFreeInfo();}
@@ -17826,6 +17956,7 @@ const KG_ITEMS=[
     tip:'縦のサムネの'+n+'の欄の型。{上段}{中段}{下段}＝横のサムネの各段、{期間}＝横の上段の「で」まで（例：１ヶ月で）、{変動}＝その後ろ（例：*40％下落*）、｜＝改行。決まった文も書けます（色指定: *オレンジ* #水色# %黄色%）。変えたあとは、サムネの画面の「📥 上の文から作り直す」で欄に入ります（直していない欄は自動で追従）'})),
   {g:'thumb',key:'ev-th3',label:'決算の分析動画：3段目',ids:[],def:'図解で%決算解説%',tip:'決算の分析動画のサムネの3段目（決まった文）。上段＝今回の評価と株価の動き、中段＝社名は自動。色指定: *オレンジ* #水色# %黄色%'},
   {g:'thumb',key:'ea-th3',label:'決算のブログ：アイキャッチの3段目',ids:[],def:'かんたん%決算解説%',tip:'決算分析の「ブログ用 ZIP」のアイキャッチの3段目。上段・中段は分析動画の横サムネと同じ。色指定: *オレンジ* #水色# %黄色%'},
+  ...[['01','01 現状整理'],['03','03 12か月後'],['06','06 まとめ']].map(([k,n])=>({g:'tv',key:'tv-url-'+k,label:n,ids:[],def:'',tip:'TradingView でレイアウトを開いたときの URL（https://jp.tradingview.com/chart/〇〇/）'})),
   {g:'voice',key:'tts-voice',label:'台本の声',ids:['vd-tts-voice','ev-tts-voice']},
   {g:'voice',key:'tts-model',label:'台本の声のモデル',ids:['vd-tts-model','ev-tts-model']},
   {g:'voice',key:'tts-speed',label:'台本の読み上げの速さ',ids:['vd-tts-speed','ev-tts-speed'],def:'faster',opts:[['normal','ふつう'],['fast','少し速め'],['faster','速め']],tip:'縦動画（株価分析・決算分析）の読み上げの頭に付ける指示（分析動画と同じ文）。変えたあとは「🔄 全部作り直す」で音声を作り直してください'},
@@ -22444,6 +22575,12 @@ async function dgCopy(id,btn){
       <h3>サムネイル</h3>
       <div class="kg-note">サムネの3段目（自動で入らないところ）。株価分析は新しいPJがこの文で始まり、決算の分析動画は組み立てるたびにこの文が入ります。</div>
       <div id="kg-g-thumb"></div>
+    </div>
+
+    <div class="kg-sec">
+      <h3>TradingView（株価分析のチャート）</h3>
+      <div class="kg-note">「開く」で開くレイアウトの URL。空なら、最後に使ったレイアウトが開きます。</div>
+      <div id="kg-g-tv"></div>
     </div>
 
     <div class="kg-sec">
