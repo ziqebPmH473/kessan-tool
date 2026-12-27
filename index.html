@@ -10521,7 +10521,7 @@ async function vdDrawTv(canvas,k){
   const im=new Image();im.src=g.url;await im.decode();
   const par=canvas.parentElement,W=canvas.offsetWidth||par.clientWidth||936,H=canvas.offsetHeight||par.clientHeight||760;
   canvas.width=W*2;canvas.height=H*2;canvas.style.width=W+'px';canvas.style.height=H+'px';
-  const x=canvas.getContext('2d'),cW=W/k,cH=H/k,m=g.meta,n=m.weeks,pL=14,pR=54,pT=30,pB=24,cw=cW-pL-pR,ch=cH-pT-pB;
+  const x=canvas.getContext('2d'),cW=W/k,cH=H/k,m=g.meta,n=m.weeks,pL=14,pR=54,pT=30,pB=40,cw=cW-pL-pR,ch=cH-pT-pB;
   x.scale(2*k,2*k);x.fillStyle='#f8fafc';x.fillRect(0,0,cW,cH);
   const hi=m.top+(m.top-m.base)*.04,lo=m.base,Y=p=>pT+(hi-p)/(hi-lo)*ch,sX=cw/n;
   const raw=(hi-m.low)/5,e=10**Math.floor(Math.log10(raw)),f=raw/e,st=(f<=1?1:f<=2?2:f<=2.5?2.5:f<=5?5:10)*e;
@@ -10554,7 +10554,7 @@ function buildV1(v,ctx){
     <div><div class="v1-pl">株価</div><div class="v1-price" style="font-size:${pf};">${esc(ps)}</div></div>
     <div>${basis?`<div class="v1-basis">${esc(basis)}</div>`:''}<div class="v1-change" style="color:${color};font-size:${cf};">${esc(ch.pct)}</div></div>
   </div>
-  <div class="v1-chart-card">${lbl?`<div class="v1-chart-lbl">${esc(lbl)}</div>`:''}${tv?'<div class="v1-chart-lbl" style="left:auto;right:26px;">チャート：TradingView</div>':''}${tvOn&&!tv?'<div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;font-size:32px;line-height:1.7;font-weight:700;color:#94a3b8;">チャート未設定<br>「TradingView を2つ開く」から入れます</div>':`<canvas class="v1-chart-canvas" data-chart="${tv?'':esc(lines.join(';'))}"${tv?' data-tv="1"':''} data-k="2.2"></canvas>`}</div>
+  <div class="v1-chart-card">${lbl?`<div class="v1-chart-lbl">${esc(lbl)}</div>`:''}${tv?'<div class="v1-chart-lbl" style="top:auto;bottom:12px;">チャート：TradingView</div>':''}${tvOn&&!tv?'<div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;font-size:32px;line-height:1.7;font-weight:700;color:#94a3b8;">チャート未設定<br>「TradingView を2つ開く」から入れます</div>':`<canvas class="v1-chart-canvas" data-chart="${tv?'':esc(lines.join(';'))}"${tv?' data-tv="1"':''} data-k="2.2"></canvas>`}</div>
   ${s['一言']?`<div class="v-lead" style="margin-top:0;">${esc(s['一言'])}</div>`:''}
 </div>${vSig()}</div>`;
 }
