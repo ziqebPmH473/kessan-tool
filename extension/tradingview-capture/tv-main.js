@@ -8,7 +8,7 @@
   const sleep = ms => new Promise(r => setTimeout(r, ms));
   const until = async (f, ms, msg) => { const end = Date.now() + ms; for (;;) { let v = null; try { v = f(); } catch (e) {} if (v) return v; if (Date.now() > end) throw new Error(msg); await sleep(250); } };
   const chart = () => window.TradingViewApi.activeChart();
-  const WEEKS = 53;
+  const WEEKS = { '01': 53, '03': 26, '06': 53 }, RIGHT = { '01': 8, '03': 13, '06': 77 };   // 見せる週の数と、右の余白（週）。スクリプトの帯・矢印の位置と合わせてある
 
   async function setup() {
     await until(() => window.TradingViewApi && chart(), 30000, 'チャートを読み込めませんでした。開き直してください');
@@ -26,15 +26,17 @@
     // スクリプトの設定（表示・データ）
     const info = st.getInputsInfo(), find = re => info.find(i => re.test(i.name));
     const mode = find(/^表示$/), data = find(/^データ/);
-    if (!mode || !data) throw new Error('スクリプトが古いままです。新しいスクリプトに入れ替えてください');
+    if (!mode || !data || !find(/^03：表示する週の数/)) throw new Error('スクリプトが古いままです。新しいスクリプトに入れ替えてください');
     const opt = (mode.options || []).find(o => String(o).startsWith(job.k));
     if (!opt) throw new Error('スクリプトの「表示」に ' + job.k + ' がありません');
     st.setInputValues([{ id: mode.id, value: opt }, { id: data.id, value: job.line }]);
     // 拡大率と右の余白（週の数）。01 は左の指標の表（27％）を空ける
     const ts = chart().getTimeScale(), W = ts.width();
-    const right = { '01': 2, '03': 25, '06': 77 }[job.k], use = job.k === '01' ? W * 0.73 - 24 : W - 10;
-    const zoom = () => { ts.setBarSpacing(use / (WEEKS + right)); ts.setRightOffset(right); };
+    const right = RIGHT[job.k], use = job.k === '01' ? W * 0.73 - 24 : W - 10;
+    const zoom = () => { ts.setBarSpacing(use / (WEEKS[job.k] + right)); ts.setRightOffset(right); };
     try { const p = chart().getPanes()[0].getMainSourcePriceScale(); p.setMode(0); p.setAutoScale(true); } catch (e) {}
+    // 目盛りの「2,000.0」の小数点を消す（安い株と米国株は小数も要るので、もとのまま）
+    try { chart().applyOverrides({ 'mainSeriesProperties.minTick': /^TSE/.test(job.sym) && +job.line.split(';')[1] >= 300 ? '1,1,false' : 'default' }); } catch (e) {}
     zoom(); await sleep(800);
     await until(() => !st.isLoading(), 30000, 'スクリプトの計算が終わりません。開き直してください');
     if (st.hasError && st.hasError()) throw new Error('スクリプトでエラーが出ています');
