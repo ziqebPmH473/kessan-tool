@@ -942,7 +942,8 @@ body:not(.kt-yt) #yt-root>.sa-subtabs{position:static;}
 .ns>*{flex-shrink:0}
 .ns{background:#fff;color:#111;padding:36px 48px 44px;display:flex;flex-direction:column;line-height:1.45;font-size:20px;text-align:left}
 .ns small{font-size:.58em;font-weight:700;margin-left:2px}
-.ns footer{position:absolute;right:48px;bottom:14px;font-size:15px;line-height:22px;font-weight:500;color:#777d86}
+.ns footer{position:absolute;left:48px;bottom:14px;height:22px;font-size:15px;line-height:22px;font-weight:500;color:#777d86}   /* 中身が空でも、文字の大きさ合わせ（ok）の下の限界に使う */
+.ns .wm{position:absolute;left:50%;top:50%;width:400px;margin:-181px 0 0 -200px;opacity:.06;pointer-events:none}   /* 透かしのロゴ（文字なし） */
 .ns header{display:flex;justify-content:space-between;align-items:flex-end}
 .ns h1{font-size:44px;font-weight:900;line-height:1.15;color:#111}
 .ns h1 i{font-size:22px;font-weight:500;color:#5b6068;margin-left:14px}
@@ -8034,7 +8035,6 @@ function buildAll(d){
 // ============================================================
 const snBuild=(()=>{
 const N = s => (String(s).replace(/,/g, '').match(/\d+(?:\.\d+)?/g) || []).map(Number);
-const SIG = 'すみっこマネー大学/@sumikko_money';
 const COL = { bear: '#c22f3d', base: '#6a717c', bull: '#0047ab', ink: '#111', sub: '#5b6068', grid: '#e4e6ea', tgt: '#a35a00' };
 const svg = (w, h, s) => `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" font-family="'Noto Sans JP','Hiragino Sans','Yu Gothic','Meiryo',Arial,sans-serif" style="display:block">${s}</svg>`;
 const li = a => a.map(s => `<li>${esc(trimDot(s))}</li>`).join('');
@@ -8145,7 +8145,7 @@ return function build(D) {
   const fit = (a, b) => ` data-fit="${Array.from({ length: a - b + 1 }, (_, i) => a - i).join()}"`;   // 入るまで小さくする文字の大きさの候補
   const TV = tvcOn();   // チャートは TradingView の画像
   const METR = [['予想PER', I['PER']], ['実績PBR', I['PBR']], ['配当利回り', I['配当']], ['時価総額', I['時価総額']], ['52週レンジ', I['52週']]].map(([l, v]) => [l, addComma(v || '—')]);
-  const wrap = (c, h, tv) => `<div class="slide ns ${c}">${h}<footer>${tv && TV && _tvc[tv] ? 'チャート：TradingView　' : ''}${SIG}</footer></div>`, H1 = t => `<header><h1>${t}</h1></header>`;
+  const wrap = (c, h, tv) => `<div class="slide ns ${c}">${h}<footer>${tv && TV && _tvc[tv] ? 'チャート：TradingView' : ''}</footer><img class="wm" src="assets/logo_mark.png" alt=""></div>`, H1 = t => `<header><h1>${t}</h1></header>`;
   const scen = (rows, fs) => `<div class="sc" data-fit="${fs}">${rows.map(r => `<section class="${lc(r.label)}"><h2>${esc(r.label)}</h2><b>${esc(px(r.range))}</b><em>現在値比 ${esc(pc(r.pct))}</em><p>${esc(trimDot(r.cond))}</p></section>`).join('')}</div>`;
   const chartLbl = `${chartGranularityLabel(CL)}チャート（${chartPeriodLabel(CL)}）`;
 
