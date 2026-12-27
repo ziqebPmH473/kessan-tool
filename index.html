@@ -2525,10 +2525,6 @@ HEV向け83%のモーターコア、純BEV依存ではない
 ROE2.8%・ROIC4.4%と資本効率が低水準
 中計を1年後に大幅下方修正し予測精度に傷
 
-[チャート]
-2025-04-04,1850,1920,1830,1880,520000
-...（週足×約52本）
-
 [コンセンサス]
 アナリスト目標株価|820円
 
@@ -2575,9 +2571,9 @@ FCF|マイナス|黒字化|営業CFが投資CFを上回る状態
     </div>
     <div class="row" style="flex-wrap:nowrap;gap:4px;align-items:center;">
       <label for="sa-chart" style="font-size:11px;color:var(--text-sub);flex:none;">チャート</label>
-      <select id="sa-chart" style="flex:1;min-width:0;font-size:11px;padding:4px;" onchange="tvcRender();renderPrev()" title="01・03・06 のチャート。プロジェクトごとに覚えます。見た目が「前のもの」のときは、いつもツールで描きます">
+      <select id="sa-chart" style="flex:1;min-width:0;font-size:11px;padding:4px;" onchange="tvcRender();renderPrev()" title="01・03・06 と動画のチャート。プロジェクトごとに覚えます。「ツールで描く」と、見た目「前のもの」は、株価の履歴が保存されている前のPJでだけチャートが出ます">
         <option value="" selected>TradingView の画像</option>
-        <option value="draw">ツールで描く（今まで）</option>
+        <option value="draw">ツールで描く（前のPJ用）</option>
       </select>
     </div>
     <div id="tvc-box"></div>
@@ -6291,23 +6287,22 @@ const NB_PROMPT=`あなたはプロの証券アナリストであり、データ
 ## 重要なルール
 1. 金額は「兆・億・万円」に変換してください。
 2. 変化率は「▲+XX.X%」または「▼-XX.X%」の形式で記載（±0%に近い場合は「±0%」）。
-3. [チャート]は週足データで出力。直近約1年分（52本程度）の「YYYY-MM-DD,始値,高値,安値,終値,売買高（株数）」を1行1本。区切り文字としての半角カンマは使いますが、始値・高値・安値・終値・売買高の数値内には3桁区切りのカンマを絶対に入れないでください（例：1,234ではなく1234、1,234,500ではなく1234500）。このツールでチャートを描画するため、[チャート]内の数値はすべてカンマなしの生の数値にしてください。
-4. コードブロック（\`\`\`）は不要。テキストのみ出力。
-5. [転換点]の指標数は、特に重要なものを最大4個に厳選し、必ず4フィールド形式（指標名|現在値|目安値|補足説明）で出力してください。進捗バーの描画に使用するため、以下のルールを絶対厳守してください。
+3. コードブロック（\`\`\`）は不要。テキストのみ出力。
+4. [転換点]の指標数は、特に重要なものを最大4個に厳選し、必ず4フィールド形式（指標名|現在値|目安値|補足説明）で出力してください。進捗バーの描画に使用するため、以下のルールを絶対厳守してください。
 ・指標名：監視対象が端的にわかる短い文言（目標数値等の条件は含めない）。
 ・現在値：直近実績を表す【単一の数値のみ】（単位・3桁カンマ区切りは残す）。文章、複数の数値、注釈は一切含めない。複数の指標を組み合わせる場合でも、最も重要な1つの代表数値のみを記述すること。
 ・目安値：現在値で選んだ指標について、転換と判断する範囲を、現在値と同じ単位で「〇以上」「〇以下」「〇〜〇」のいずれかの形で記述すること。
 ・補足説明：「その指標をどの水準で見張れば転換を判断できるか」を1文で記述する。代表指標以外の付随する数値条件（例：他の指標の目標値など）がある場合は、すべてこの補足説明内に文章としてまとめること。
-6. [短期予測]の「方向」は、下落分析なら「下落」、上昇分析なら「上昇」。
-7. 下落分析では「52週安値」、上昇分析では「52週高値」を記載。
-8. [リスク]の1行目は下落分析なら「下振れ」、上昇分析なら「崩壊」で始める。2行目は必ず「修正」で始める。本文は1行の中に項目を並べ、各項目の終わりに必ず「；」を付けること（例：「高金利継続で設備投資減退；海外競合の低価格攻勢で受注単価下落；関税コスト増加によるマージン圧縮；」）。
-9. [強み][弱み]はレポート2章の「企業の永続的な強さ・弱さ」から抽出し、各2〜4行で記載。
-10. [コンセンサス]にはアナリスト目標株価のみ1行で記載（例：「アナリスト目標株価|820円」）。目標株価データがない場合はセクション自体を省略。業績コンセンサス（売上・営業利益等）は不要。
-11. [短期予測]・[12か月後]の各シナリオの前提条件（最終フィールド）は、1〜2文の詳細な説明を記載してください。投資家がそのシナリオが成立する理由・根拠を理解できる内容にしてください（例：「海外モーターコア事業の採算が一向に改善せず、27/1期に追加下方修正が発生するケース。PBR0.7〜0.8倍への割引が継続する。」）。
-12. 数値は1,000以上の場合は3桁カンマ区切りで記載（例：1,178億円、10,386,000）。ただし株価・価格レンジは通貨記号なしの数値のみ（例：597、430〜500）。また、[チャート]セクションの始値・高値・安値・終値・売買高は例外として3桁カンマ区切りを使わず、必ずカンマなしの数値にしてください。証券コードが「すべて英字」の場合のみ米国株なので、スライドツールが自動でドル表記に変換します（例：285Aや130Aのように数字を含むコードは日本株なので円表記）。
-13. 各セクションのヘッダー（[銘柄情報]、[変動要因]等）は必ずすべて出力すること。
-14. [短期予測]・[12か月後]のベースシナリオは「最も実現確率が高いシナリオ（概ね40〜60%）」として設定すること。現在株価を起点に「自然に回復するはずだ」という根拠のない楽観バイアスを排除し、ファンダメンタルズ・マクロ・需給を中立的に評価した結果として導くこと。ベースシナリオが上昇・横ばい・下落のいずれになるかは材料の重みによって決まるため、方向性を事前に決めないこと。
-15. 【最重要・厳守】各セクションには、下記【出力フォーマット】で定義された行だけを出力すること。フォーマットに定義のない行を絶対に追加してはならない。特に[短期予測]・[12か月後]では、シナリオ確率（例：「ベースシナリオ確率:50%」「弱気30%・強気20%」等）や評価テーブル、見出し、注釈、補足コメントを一切出力しないこと。確率はスライドに表示しないため出力不要。[短期予測]は「方向:」「P0:」「52週安値/高値:」「指標:」（指標は省略可）と「弱気/ベース/強気」の3シナリオ行のみ、[12か月後]は「弱気/ベース/強気」の3シナリオ行のみとすること。シナリオ行の先頭は必ず「弱気」「ベース」「強気」のいずれかで始めること。
+5. [短期予測]の「方向」は、下落分析なら「下落」、上昇分析なら「上昇」。
+6. 下落分析では「52週安値」、上昇分析では「52週高値」を記載。
+7. [リスク]の1行目は下落分析なら「下振れ」、上昇分析なら「崩壊」で始める。2行目は必ず「修正」で始める。本文は1行の中に項目を並べ、各項目の終わりに必ず「；」を付けること（例：「高金利継続で設備投資減退；海外競合の低価格攻勢で受注単価下落；関税コスト増加によるマージン圧縮；」）。
+8. [強み][弱み]はレポート2章の「企業の永続的な強さ・弱さ」から抽出し、各2〜4行で記載。
+9. [コンセンサス]にはアナリスト目標株価のみ1行で記載（例：「アナリスト目標株価|820円」）。目標株価データがない場合はセクション自体を省略。業績コンセンサス（売上・営業利益等）は不要。
+10. [短期予測]・[12か月後]の各シナリオの前提条件（最終フィールド）は、1〜2文の詳細な説明を記載してください。投資家がそのシナリオが成立する理由・根拠を理解できる内容にしてください（例：「海外モーターコア事業の採算が一向に改善せず、27/1期に追加下方修正が発生するケース。PBR0.7〜0.8倍への割引が継続する。」）。
+11. 数値は1,000以上の場合は3桁カンマ区切りで記載（例：1,178億円、10,386,000）。ただし株価・価格レンジは通貨記号なしの数値のみ（例：597、430〜500）。証券コードが「すべて英字」の場合のみ米国株なので、スライドツールが自動でドル表記に変換します（例：285Aや130Aのように数字を含むコードは日本株なので円表記）。
+12. 各セクションのヘッダー（[銘柄情報]、[変動要因]等）は必ずすべて出力すること。
+13. [短期予測]・[12か月後]のベースシナリオは「最も実現確率が高いシナリオ（概ね40〜60%）」として設定すること。現在株価を起点に「自然に回復するはずだ」という根拠のない楽観バイアスを排除し、ファンダメンタルズ・マクロ・需給を中立的に評価した結果として導くこと。ベースシナリオが上昇・横ばい・下落のいずれになるかは材料の重みによって決まるため、方向性を事前に決めないこと。
+14. 【最重要・厳守】各セクションには、下記【出力フォーマット】で定義された行だけを出力すること。フォーマットに定義のない行を絶対に追加してはならない。特に[短期予測]・[12か月後]では、シナリオ確率（例：「ベースシナリオ確率:50%」「弱気30%・強気20%」等）や評価テーブル、見出し、注釈、補足コメントを一切出力しないこと。確率はスライドに表示しないため出力不要。[短期予測]は「方向:」「P0:」「52週安値/高値:」「指標:」（指標は省略可）と「弱気/ベース/強気」の3シナリオ行のみ、[12か月後]は「弱気/ベース/強気」の3シナリオ行のみとすること。シナリオ行の先頭は必ず「弱気」「ベース」「強気」のいずれかで始めること。
 
 ---
 ## 【出力フォーマット】
@@ -6334,11 +6329,6 @@ PER:15.6倍|PBR:0.96倍|配当:3.18%|時価総額:1,178億円|52週:513〜958円
 弱みの説明1
 弱みの説明2
 弱みの説明3
-
-[チャート]
-YYYY-MM-DD,始値,高値,安値,終値,売買高
-（約52行）
-※ [チャート]の数値内にカンマを入れないこと（例：2025-04-04,1234,1250,1200,1245,1234500）。
 
 [コンセンサス]
 アナリスト目標株価|820円
@@ -6595,19 +6585,10 @@ async function geminiFormatStock(btnEl){
   const sel=(document.getElementById('gem-model')||{}).value||'';
   const autoHigh=sel==='auto-high';
   const ov=autoHigh?'':sel;
-  // チャート期間を指定している場合、ルール3の「約1年分52本」を上書きし、
-  // 渡した期間ぶんの週足を欠かさず出力させる（データと画像の期間を一致させる）
-  const months=0;   // チャート期間は描画時に適用する（AIの出力は全期間ベースのまま）
-  let chartOverride='';
-  if(months>0){
-    // 期間はツール側で既に絞って渡しているので、Geminiには本数・月数を指示せず
-    // 「渡された全期間を日足のまま省略せず出力せよ」とだけ指示する（変換や間引きを防ぐ）
-    chartOverride=`\n\n## チャート出力の指示（ルール3より優先・厳守）\n[チャート]は、渡された株探データの日足を「そのまま（日足のまま）」出力すること。週足への変換はしない。最も古い日付から最も新しい日付まで、途中を間引いたり古い期間を省略したりせず、渡されたデータの全期間をすべて含めること。「週足で出力」「約1年分・52本」等の指示・本数上限は、この期間指定時には適用しないこと。`;
-  }
   const o=btnEl?btnEl.textContent:'';
   if(btnEl){btnEl.disabled=true;btnEl.textContent='整形中…';}
   saSetGemStatus(aiName(ov)+'で整形中…','info');
-  const r=await saCallGeminiAnalyze(NB_PROMPT+chartOverride+SA_GROUNDING_RULE,resources,{cls:autoHigh?'high':'low',temperature:0.2,modelOverride:ov});
+  const r=await saCallGeminiAnalyze(NB_PROMPT+SA_GROUNDING_RULE,resources,{cls:autoHigh?'high':'low',temperature:0.2,modelOverride:ov});
   if(btnEl){btnEl.disabled=false;btnEl.textContent=o;}
   if(!r.ok){saSetGemStatus('エラー: '+r.error,'error');return;}
   document.getElementById('ta-data').value=r.text;
@@ -7304,12 +7285,16 @@ async function fetchStock(btn){
   const label=btn.textContent;btn.disabled=true;btn.textContent='取得中…';
   const nc=s=>String(s||'').replace(/,/g,'');
   try{
-    // pages=24 ≒ 約2.5年分の日足（基準日＝過去の最高値/最安値を拾うため長めに取得）
-    const res=await fetch(`/api/fetch-stock?code=${encodeURIComponent(code)}&market=${m}&pages=24`);
+    // lite＝トップ・日足1ページ目・月足だけを読む（株価の履歴は取らない。2026-12-28）。52週より前の基準日は saResolveBase で探す
+    const res=await fetch(`/api/fetch-stock?code=${encodeURIComponent(code)}&market=${m}&lite=1`);
     if(!res.ok)throw new Error(`HTTP ${res.status}`);
     const d=await res.json();
     if(!d||!d.ok)throw new Error((d&&d.reason)||'取得に失敗しました');
+    // 前に取った株価の履歴は消さない（「ツールで描く」チャートの前のPJ用）
+    const old=window._fetched;if(old&&old.chartData&&String(old.code)===String(d.code))d.chartData=old.chartData;
     window._fetched=d;
+    await saResolveBase(getDir());
+    if(window._fetched!==d)return;   // 途中で PJ を替えた
     // 銘柄名（空欄のみ補完）
     const nameEl=document.getElementById('inp-name');
     if(d.name&&!nameEl.value.trim())nameEl.value=d.name;
@@ -7335,6 +7320,31 @@ async function fetchStock(btn){
     alert('株探からの取得に失敗しました。手入力をご利用ください。\n\n'+(e&&e.message?e.message:e));
   }
 }
+// 52週より前に、もっと高い（安い）月があるとき、その日付を探して基準の候補を差し替える。
+// 読むのは、月足から逆算した日足のページだけ。選んでいる方向の分だけ探す
+async function saResolveBase(dir){
+  const f=window._fetched,key=dir==='down'?'high':'low',list=f&&f.older&&f.older[key];
+  if(!list||!list.length||!f.current)return;
+  const num=s=>parseFloat(String(s).replace(/,/g,'')),beats=(a,b)=>key==='high'?num(a)>num(b):num(a)<num(b);
+  let hit=null;
+  for(const x of list){
+    if(hit&&!beats(x.price,hit.price))break;
+    const q=new URLSearchParams({code:f.code,market:getMkt(),find:x.month,price:x.price,side:key,from:f.current.date});
+    const j=await (await fetch('/api/fetch-stock?'+q)).json();
+    if(!j.ok)throw new Error(j.reason||'基準日を探せませんでした');
+    const g=j.found||j.best;if(g&&(!hit||beats(g.price,hit.price)))hit=g;
+    if(j.found)break;
+  }
+  if(hit&&(!f[key]||beats(hit.price,f[key].price)))f[key]=hit;
+  f.older[key]=[];
+}
+async function saDirChanged(){
+  applyBaseFromDir();
+  const f=window._fetched,dir=getDir(),key=dir==='down'?'high':'low';
+  if(!f||!f.older||!(f.older[key]||[]).length)return;
+  try{await saResolveBase(dir);if(window._fetched===f&&getDir()===dir)applyBaseFromDir();}
+  catch(e){alert('52週より前の基準日を探せませんでした。いまは52週の'+(key==='high'?'高値':'安値')+'が入っています。\n\n'+((e&&e.message)||e));}
+}
 // 方向（上昇/下落）の選択に従い、基準日・基準株価を取得範囲内の高値/安値にセットして期間を再計算。
 // 取得後に方向ラジオを切り替えた場合も同じ処理で基準を差し替える。
 function applyBaseFromDir(){
@@ -7353,7 +7363,7 @@ function applyBaseFromDir(){
   }
   updateThumbText();
 }
-document.querySelectorAll('input[name=dir]').forEach(r=>r.addEventListener('change',applyBaseFromDir));
+document.querySelectorAll('input[name=dir]').forEach(r=>r.addEventListener('change',saDirChanged));
 // 数字を全角に変換
 function toZenkaku(s){return String(s).replace(/[0-9]/g,c=>String.fromCharCode(c.charCodeAt(0)+0xFEE0));}
 // 基準日〜現在日の経過期間を表記（10日までは日、1ヶ月未満は週間、1年未満はヶ月、1年以上は半年単位）
@@ -7393,6 +7403,11 @@ function updateThumbText(){
 }
 // 取得済みチャートデータ（日足・降順）から直近365日の高値〜安値レンジを算出
 function calc52w(d){
+  // 株探のページに載っている52週の高値・安値（2026-12-28〜）。前のPJは保存してある日足から計算する
+  if(d&&d.w52&&d.w52.high&&d.w52.low){
+    const f=s=>parseFloat(String(s).replace(/,/g,'')).toLocaleString('ja-JP'),lo=f(d.w52.low.price),hi=f(d.w52.high.price);
+    return isUSCode(d.code)?`$${lo}〜$${hi}`:`${lo}〜${hi}円`;
+  }
   if(!d||!d.chartData)return'';
   const rows=d.chartData.split(';').filter(Boolean).map(r=>r.split(','));
   if(!rows.length)return'';
@@ -7408,7 +7423,7 @@ function calc52w(d){
   const fmt=n=>n.toLocaleString('ja-JP');
   return isUSCode(d.code)?`$${fmt(lo)}〜$${fmt(hi)}`:`${fmt(lo)}〜${fmt(hi)}円`;
 }
-// NotebookLMのソースに読み込ませる取得データ一式（基本情報＋株価＋日足時系列）
+// AI・NotebookLM に渡す取得データ一式（基本情報＋株価。日足は渡さない。チャートは TradingView の画像。2026-12-28）
 // 日足チャート文字列を直近 months ヶ月に絞る（未指定/0/不正なら全期間）。基準は最新行の日付。
 // 日足（"YYYY-MM-DD,o,h,l,c,v;..."）→ 週足（月曜始まり）。始値=週初、高値=max、安値=min、終値=週末、出来高=合計
 function saDailyToWeekly(chartData){
@@ -7504,11 +7519,6 @@ function getSourceText(){
   if(period)L.push(`期間・変動：${period}（方向：${getDir()==='down'?'下落':'上昇'}）`);
   if(f.high&&f.high.price)L.push(`（参考）取得範囲内の高値：${f.high.price}（${f.high.date}）`);
   if(f.low&&f.low.price)L.push(`（参考）取得範囲内の安値：${f.low.price}（${f.low.date}）`);
-  L.push('');
-  // 期間は描画時に絞るので、AIには全期間を渡す
-  L.push(`■ 日足（時系列）  列：日付,始値,高値,安値,終値,出来高`);
-  const chart=f.chartData;
-  if(chart)L.push(chart.split(';').filter(Boolean).join('\n'));
   return L.join('\n');
 }
 
@@ -8093,7 +8103,8 @@ const goalTxt = t => { const g = msGoal(t.target, t.note); return t.target + (g 
 return function build(D) {
   const I = parseBankyo(D), ST = parseShortTerm(D), R12 = parse12m(D), TP = parseTurning(D), CONS = parseConsensus(D), RK = parseRisks(D);
   const code = I.code, px = s => fmtPrice(s, code), pc = s => cleanPct(s), P0 = N(ST.p0)[0] || N(I.price)[0], TGT = CONS[0] ? N(CONS[0].val)[0] : 0, down = !String(ST.direction).includes('上昇');
-  const CL = getSec(D, 'チャート');
+  // 「ツールで描く」のとき用。「2.」にチャートの行が無ければ（2026-12-28〜は書かせない）、保存してある株価の履歴から
+  const CL0 = getSec(D, 'チャート'), CL = CL0.length > 1 ? CL0 : (saChartRowsFromFetched(window._fetched, '12', true) || []);
   const K = CL.map(l => l.split(',')).filter(a => a.length > 4).map(a => ({ d: a[0], o: +a[1], h: +a[2], l: +a[3], c: +a[4], v: +a[5] || 0 })).filter(k => [k.o, k.h, k.l, k.c].every(isFinite)).sort((a, b) => a.d < b.d ? -1 : 1);
   const T = (x, y, t, a, c, z, b) => `<text x="${x}" y="${y}" text-anchor="${a || 'start'}" fill="${c || COL.sub}" font-size="${z || 17}" font-weight="${b || 500}">${t}</text>`;
   const ticks = (lo, hi, n, st) => { const r = (hi - lo) / n, e = 10 ** Math.floor(Math.log10(r)), f = r / e; let s = (f < 1.5 ? 1 : f < 3 ? 2 : f < 7 ? 5 : 10) * e; const o = []; if (st > 0 && (hi - lo) / st <= 10) s = st; for (let t = Math.ceil(lo / s) * s; t <= hi; t += s) o.push(t); return o; };
@@ -8570,6 +8581,7 @@ async function tvcPutV(k,blob,meta){
   tvcSay('✓ '+TVC[k].n+' に入れました');
   try{await KT_FILES.put('tvc:'+k,_tvc[k]);}catch(e){console.warn('[tvc] 保存',e);tvcSay('画像を保存できませんでした');}
   if(_pvHandle)pvOpen(true);
+  debouncedVideoPrev('vd');
 }
 // 動画に渡すチャート。2枚そろっていて、同じ銘柄のときだけ
 function tvcVideo(){
@@ -8617,15 +8629,16 @@ function tvcReset(){_tvcSeq++;_tvcTok=String(Math.random());_tvc={};_tvcWait=nul
 async function tvcLoad(){
   const seq=++_tvcSeq,o={};
   for(const k of Object.keys(TVC)){try{const g=await KT_FILES.get('tvc:'+k);if(g&&g.url)o[k]=g;}catch(e){}}
-  if(seq!==_tvcSeq)return;_tvc=o;tvcRender();if(tvcOn())renderPrev();if(_pvHandle)pvOpen(true);
+  if(seq!==_tvcSeq)return;_tvc=o;tvcRender();if(tvcOn())renderPrev();if(_pvHandle)pvOpen(true);debouncedVideoPrev('vd');
 }
 function tvcRestore(o){tvcReset();_tvc=o&&typeof o==='object'?{...o}:{};Object.keys(TVC).forEach(k=>{(_tvc[k]?KT_FILES.put('tvc:'+k,_tvc[k]):KT_FILES.del('tvc:'+k)).catch(()=>{});});tvcRender();}
 function tvcRenderV(){
-  const box=document.getElementById('pv-tvc');if(!box)return;
-  if(!tvcOn()){box.innerHTML='';return;}
+  const boxes=['pv-tvc','vd-tvc'].map(i=>document.getElementById(i)).filter(Boolean);if(!boxes.length)return;   // 縦（自動）と縦（SNS）に同じものを出す
+  if(!tvcOn()){boxes.forEach(b=>{b.innerHTML='';});return;}
   const code=getTicker(),wk=tvcWeeks(),st=k=>{const g=_tvc[k];if(!g)return '<span style="color:var(--text-sub);">未設定</span>';if(g.code!==code)return `<span style="color:#ef4444;">別の銘柄（${esc(g.code)}）</span>`;if(!wk||g.key!==wk.key)return '<span style="color:#ef4444;" title="基準日・現在日・期間が、撮ったときと変わっています">日付が変わりました（撮り直し）</span>';const d=new Date(g.t);return `<span style="color:#16a34a;">✓ ${d.getMonth()+1}/${d.getDate()}</span>`;};
-  box.innerHTML='<button type="button" class="btn btn-full" onclick="tvcOpenV()" title="動画のチャートに使う TradingView を2つ（全体・寄り）開きます。それぞれの緑のボタンを押すと、動画に入ります">TradingView を2つ開く</button>'
+  const html='<button type="button" class="btn btn-full" onclick="tvcOpenV()" title="動画のチャートに使う TradingView を2つ（全体・寄り）開きます。それぞれの緑のボタンを押すと入ります。縦（SNS）は全体だけ、縦（自動）は両方を使います">TradingView を2つ開く</button>'
     +'<div style="display:flex;gap:12px;font-size:11px;margin-top:4px;">'+TVV.map(k=>`<span>${TVC[k].n}：${st(k)}</span>`).join('')+'</div>'+(_tvcMsg?`<div style="font-size:11px;margin-top:4px;">${esc(_tvcMsg)}</div>`:'');
+  boxes.forEach(b=>{b.innerHTML=html;});
 }
 function tvcRender(){
   tvcRenderV();
@@ -8928,7 +8941,7 @@ function vdBuildTabHtml(P){
   <div class="sa-card">
     <h2>動画の設定</h2>
     ${P==='ev'?`<textarea id="ev-th-input" oninput="debouncedVideoPrev('ev')" rows="2" placeholder="サムネ：上段：中段：下段（整形データから自動）" title="サムネの文（上段：中段：下段）" style="height:46px;min-height:46px;"></textarea>`:`<div style="font-size:11px;color:var(--text-sub);">サムネは「サムネイル」タブのテキストを使います</div>`}
-    ${noteRows}${countRow}${monthsRow}
+    ${noteRows}${countRow}${monthsRow}${P==='vd'?'<div id="vd-tvc" style="margin-top:6px;"></div>':''}
     <label style="display:flex;align-items:center;gap:6px;margin-top:6px;font-size:11px;color:var(--text-sub);cursor:pointer;" title="オンにすると、書き出す動画の頭（音声①の最初の5秒）にサムネを出します。オフのときは、サムネの画像を別のファイルで保存します（投稿のときにカバー画像として使う）。リール動画はいつもサムネから始まります"><input type="checkbox" id="${P}-thumb-on" onchange="if(typeof saveState==='function')saveState()">サムネを動画の頭に入れる</label>
   </div>
   <div class="sa-card">
@@ -10500,6 +10513,26 @@ function buildVThumb3(parts){
 // ============================================================
 // 株価分析：①〜⑤
 // ============================================================
+function vdTvPic(){const g=_tvc.v1;return g&&g.url&&g.meta&&g.code===getTicker()?g:null;}
+function vdTvDates(g){const n=g.meta.weeks,end=Date.parse(g.meta.end);return Array.from({length:n},(_,i)=>new Date(end-(n-1-i)*6048e5).toISOString().slice(0,10));}
+// 縦スライド①：TradingView の画像（ローソク足と出来高だけ）を、ツールが描く目盛りの上に同じ物差しで置く
+async function vdDrawTv(canvas,k){
+  const g=vdTvPic();if(!g)return;
+  const im=new Image();im.src=g.url;await im.decode();
+  const par=canvas.parentElement,W=canvas.offsetWidth||par.clientWidth||936,H=canvas.offsetHeight||par.clientHeight||760;
+  canvas.width=W*2;canvas.height=H*2;canvas.style.width=W+'px';canvas.style.height=H+'px';
+  const x=canvas.getContext('2d'),cW=W/k,cH=H/k,m=g.meta,n=m.weeks,pL=14,pR=54,pT=30,pB=24,cw=cW-pL-pR,ch=cH-pT-pB;
+  x.scale(2*k,2*k);x.fillStyle='#f8fafc';x.fillRect(0,0,cW,cH);
+  const hi=m.top+(m.top-m.base)*.04,lo=m.base,Y=p=>pT+(hi-p)/(hi-lo)*ch,sX=cw/n;
+  const raw=(hi-m.low)/5,e=10**Math.floor(Math.log10(raw)),f=raw/e,st=(f<=1?1:f<=2?2:f<=2.5?2.5:f<=5?5:10)*e;
+  x.font='10px Arial';x.textBaseline='middle';x.textAlign='left';x.lineWidth=.5;
+  for(let t=Math.ceil(m.low/st)*st;t<=hi;t+=st){const y=Y(t);x.strokeStyle='rgba(226,232,240,0.8)';x.beginPath();x.moveTo(pL,y);x.lineTo(pL+cw,y);x.stroke();x.fillStyle='#94a3b8';x.fillText((Math.round(t*100)/100).toLocaleString(),pL+cw+3,y);}
+  x.save();x.beginPath();x.rect(0,0,pL+cw+1,cH);x.clip();x.imageSmoothingQuality='high';
+  x.drawImage(im,pL+(n-m.left)*sX,Y(m.hi),(m.left-m.right)*sX,Y(m.lo)-Y(m.hi));x.restore();
+  x.textAlign='center';x.textBaseline='top';x.fillStyle='#94a3b8';
+  const ds=vdTvDates(g),ms=[];ds.forEach((d,i)=>{if(i&&d.slice(0,7)!==ds[i-1].slice(0,7))ms.push([i,+d.slice(5,7)]);});
+  const ev=Math.max(1,Math.ceil(ms.length*16/cw));ms.forEach(([i,t],j)=>{if(j%ev===0)x.fillText(t,pL+(i+.5)*sX,pT+ch+6);});
+}
 function buildV1(v,ctx){
   const s=v.V1||{};
   const bk=(s['銘柄']||'').split('|');
@@ -10508,7 +10541,8 @@ function buildV1(v,ctx){
   const ch=vdSplitChange(s['変化']||ctx.period);
   const basis=s['基準']||ch.rest;
   const color=/^-/.test(ch.pct)?'#dc2626':ctx.isDown?'#dc2626':'#16a34a';
-  const lines=vdChartLines('vd');
+  const tvOn=tvcOn(),tv=tvOn?vdTvPic():null;   // チャートは TradingView の画像（縦（自動）の「全体」と同じもの）
+  const lines=tvOn?(tv?vdTvDates(tv).map(d=>d+','):[]):vdChartLines('vd');
   const lbl=lines.length?`${chartGranularityLabel(lines)}チャート（${chartPeriodLabel(lines)}）`:'';
   const ps=fmtPrice(price,code);
   const pf=ps.length>9?'80px':ps.length>7?'92px':'104px';
@@ -10520,7 +10554,7 @@ function buildV1(v,ctx){
     <div><div class="v1-pl">株価</div><div class="v1-price" style="font-size:${pf};">${esc(ps)}</div></div>
     <div>${basis?`<div class="v1-basis">${esc(basis)}</div>`:''}<div class="v1-change" style="color:${color};font-size:${cf};">${esc(ch.pct)}</div></div>
   </div>
-  <div class="v1-chart-card">${lbl?`<div class="v1-chart-lbl">${esc(lbl)}</div>`:''}<canvas class="v1-chart-canvas" data-chart="${esc(lines.join(';'))}" data-k="2.2"></canvas></div>
+  <div class="v1-chart-card">${lbl?`<div class="v1-chart-lbl">${esc(lbl)}</div>`:''}${tv?'<div class="v1-chart-lbl" style="left:auto;right:26px;">チャート：TradingView</div>':''}${tvOn&&!tv?'<div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;font-size:32px;line-height:1.7;font-weight:700;color:#94a3b8;">チャート未設定<br>「TradingView を2つ開く」から入れます</div>':`<canvas class="v1-chart-canvas" data-chart="${tv?'':esc(lines.join(';'))}"${tv?' data-tv="1"':''} data-k="2.2"></canvas>`}</div>
   ${s['一言']?`<div class="v-lead" style="margin-top:0;">${esc(s['一言'])}</div>`:''}
 </div>${vSig()}</div>`;
 }
@@ -10738,7 +10772,8 @@ function buildVideoSlides(P,text){
 // 挿入済みHTMLの中のチャート・QRを描き、画像の読み込みを待つ（プレビュー／レンダリング共通）
 function vFillDynamic(root){
   const cv=root.querySelector('canvas[data-chart]');
-  if(cv){
+  const tvJob=cv&&cv.dataset.tv?vdDrawTv(cv,parseFloat(cv.dataset.k)||1).catch(e=>console.warn('[tvc] 縦（SNS）',e)):null;
+  if(cv&&!tvJob){
     let tries=0;
     (function draw(){
       if(!cv.offsetWidth&&tries++<10)return setTimeout(draw,150);
@@ -10753,7 +10788,7 @@ function vFillDynamic(root){
       new QRCode(el,{text:el.dataset.qr,width:qs,height:qs,correctLevel:QRCode.CorrectLevel.M});
     }catch(e){el.innerHTML='<div class="v5-qr-none">QR生成不可</div>';console.warn(e);}
   });
-  return Promise.all([...root.querySelectorAll('img')].map(im=>im.complete?Promise.resolve():new Promise(r=>{im.onload=im.onerror=r;})));
+  return Promise.all([tvJob,...[...root.querySelectorAll('img')].map(im=>im.complete?Promise.resolve():new Promise(r=>{im.onload=im.onerror=r;}))]);
 }
 
 const vdPrevTimer={vd:null,ev:null};

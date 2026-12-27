@@ -155,6 +155,57 @@ function parseKabukaUs(html) {
   return out;
 }
 
+// --- 52週の高値・安値（株探の時系列ページに日付つきで載っている） ---
+// 国内「52週高値 5,284.0 26/06/23」、米国「52週高値 243.37 (26/10/06)」
+function parse52w(html) {
+  const t = cellText(html), pick = k => {
+    const m = t.match(new RegExp(k + "\\s*[$＄]?\\s*([\\d,.]+)\\s*円?\\s*[(（]?\\s*(\\d{2})/(\\d{2})/(\\d{2})"));
+    return m ? { date: `20${m[2]}-${m[3]}-${m[4]}`, price: m[1] } : null;
+  };
+  return { high: pick("52週高値"), low: pick("52週安値") };
+}
+
+// 日足の時系列は1ページ30営業日。国内は10ページ（300営業日）まで載っている（保存済みのデータで確認。2026-12-28）
+const DAY_ROWS = 30;
+const maxDayPage = isUs => (isUs ? 24 : 10);
+
+// --- 少ない読み方（株価分析）：トップ・日足1ページ目・月足1ページ目だけを読む ---
+// older＝52週より前で、52週の高値（安値）を超える月。日付は find で、その月の日足ページを逆算して読む
+function olderMonths(months, w52, oldest) {
+  const top = (key, base, sign) => months
+    .filter(r => r.date.slice(0, 7) >= oldest.slice(0, 7) && toNum(r[key]) != null && base && (toNum(r[key]) - toNum(base.price)) * sign > 0)
+    .sort((a, b) => (toNum(b[key]) - toNum(a[key])) * sign)
+    .slice(0, 2)
+    .map(r => ({ month: r.date.slice(0, 7), price: r[key] }));
+  return { high: top("high", w52.high, 1), low: top("low", w52.low, -1) };
+}
+const addDays = (ymd, n) => new Date(Date.parse(ymd + "T00:00:00Z") + n * 864e5).toISOString().slice(0, 10);
+// 直近の営業日 from から見て、ymd の日足が載っているはずのページ（平日の数から祝日の分を引いて逆算）
+function dayPageOf(ymd, from, isUs) {
+  let n = 0;
+  for (let d = ymd; d < from; d = addDays(d, 1)) { const w = new Date(d + "T00:00:00Z").getUTCDay(); if (w && w < 6) n++; }
+  return Math.max(1, Math.floor(n * (isUs ? 251 : 245) / 261 / DAY_ROWS) + 1);
+}
+// その月の高値（安値）の日を探す。逆算したページ → 隣の順に、見つかったら止める（最大4ページ）。
+// 日足が載っているのが月の途中からで見つからないときは、載っている分の中でいちばん高い（安い）日を best で返す
+async function findDay({ month, price, side, from, isUs, load }) {
+  const first = month + "-01", last = addDays(addDays(first, 31).slice(0, 7) + "-01", -1), max = maxDayPage(isUs);
+  const a = dayPageOf(last < from ? last : from, from, isUs), b = dayPageOf(first, from, isUs), mid = dayPageOf(month + "-15", from, isUs);
+  const order = [...new Set([mid, a, b, b + 1, a - 1])].filter(p => p >= 1 && p <= max).slice(0, 4);
+  const key = side === "low" ? "low" : "high", want = toNum(price);
+  let read = 0, best = null;
+  for (const p of order) {
+    read++;
+    for (const r of await load(p)) {
+      const n = toNum(r[key]);
+      if (r.date.slice(0, 7) !== month || n == null) continue;
+      if (n === want) return { found: { date: r.date, price: r[key] }, best: null, read };
+      if (!best || (key === "low" ? n < toNum(best.price) : n > toNum(best.price))) best = { date: r.date, price: r[key] };
+    }
+  }
+  return { found: null, best, read };
+}
+
 export async function onRequest(context) {
   const url = new URL(context.request.url);
   const code = (url.searchParams.get("code") || "").trim();
@@ -185,6 +236,36 @@ export async function onRequest(context) {
     const parseDaily  = isUs ? parseKabukaUs  : parseKabuka;
 
     // トップページ（指標）＋日足の複数ページを並列取得
+    // 少ない読み方（株価分析）
+    if (url.searchParams.get("find")) {
+      const q = url.searchParams, month = q.get("find"), from = q.get("from") || "";
+      if (!/^\d{4}-\d{2}$/.test(month) || !/^\d{4}-\d{2}-\d{2}$/.test(from)) return json({ ok: false, reason: "日付の指定が正しくありません" }, 400);
+      const f = await findDay({ month, from, price: q.get("price"), side: q.get("side"), isUs, load: async p => parseDaily(await fetchHtml(kabukaUrl(p))).rows });
+      return json({ ok: true, ...f });
+    }
+    if (url.searchParams.get("lite") === "1") {
+      const monthUrl = isUs
+        ? `https://us.kabutan.jp/stocks/${encodeURIComponent(code)}/historical_prices/monthly`
+        : `https://kabutan.jp/stock/kabuka?code=${encodeURIComponent(code)}&ashi=mon&page=1`;
+      // 月足は1ページ約30か月。国内は日足が約15か月分なので1ページ、米国は約3年分なので2ページ
+      const [topHtml, dayHtml, monHtml, monHtml2] = await Promise.all([fetchHtml(topUrl), fetchHtml(kabukaUrl(1)), fetchHtml(monthUrl).catch(() => ""), isUs ? fetchHtml(monthUrl + "?page=2").catch(() => "") : ""]);
+      const top = parseTop(topHtml), rows = parseDaily(dayHtml).rows.sort((a, b) => (a.date < b.date ? 1 : -1));
+      if (!rows.length) return json({ ok: false, reason: "株探ページからデータを取得できませんでした（コードをご確認ください）" });
+      const d1 = parse52w(dayHtml), m1 = parse52w(monHtml), w52 = { high: d1.high || m1.high, low: d1.low || m1.low };
+      // 探す範囲は、日足が載っている所まで
+      const oldest = addDays(rows[0].date, -Math.round(maxDayPage(isUs) * DAY_ROWS * 365 / (isUs ? 251 : 245)));
+      const row = r => (r ? { date: r.date, close: r.close, volume: r.volume } : null);
+      return json({
+        ok: true, lite: true, code,
+        name: top.name || "", per: top.per || "", psr: top.psr || "", pbr: top.pbr || "", yield: top.yield || "",
+        marketCap: top.marketCap || "", business: top.business || "", pts: top.pts || null,
+        current: row(rows[0]), prev: row(rows[1]),
+        high: w52.high, low: w52.low, w52,
+        older: olderMonths([...parseDaily(monHtml).rows, ...parseDaily(monHtml2).rows], w52, oldest),
+        source: { top: topUrl, kabuka: kabukaUrl(1), month: monthUrl },
+      });
+    }
+
     const pageNums = Array.from({ length: PAGES }, (_, i) => i + 1);
     const [topHtml, ...kabHtmls] = await Promise.all([
       fetchHtml(topUrl),
