@@ -8816,7 +8816,7 @@ async function evTvPut(k,blob,meta){
   try{await KT_FILES.put('ev:tv:'+k,g);}catch(e){console.warn('[evTv] 保存',e);evTvSay('画像を保存できませんでした');}
   if(seq===_etvSeq)evTvRedraw(k,true);
 }
-function evTvDropUrls(){Object.values(_etvUrl).forEach(u=>URL.revokeObjectURL(u));_etvUrl={};}
+function evTvDropUrls(){[_etvUrl.urls,_etvUrl.urls_v].forEach(o=>Object.values(o||{}).forEach(u=>URL.revokeObjectURL(u)));_etvUrl={};}
 // save＝動画のデータにも入れて保存する（撮ったとき）。PJ を開いたときは描き直すだけ
 function evTvRedraw(k,save){
   if(k==='e1'){if((document.getElementById('input-data').value||'').trim())try{renderImage();}catch(e){}debouncedVideoPrev('ev');return;}
@@ -8837,6 +8837,23 @@ async function evTvRestore(o){
   evTvRender();Object.keys(_etv).forEach(k=>evTvRedraw(k,false));
 }
 // 線の画像を、動画の線の色に塗り替えた画像の URL（色 → blob:）。PJ には保存しない（evVizStore で外す）
+// 撮った1枚から、動画の枠（横 1140×640・縦 850×780）に合う大きさの画像を作る。そのまま伸ばすと、縦では線が細く、にじんで見えるので、
+// 線だけを取り出して太さを 4.5px にそろえ、輪郭をはっきりさせる（線の形・位置は撮った画像のまま）
+function evTvFit(im,PW,PH){
+  const k=1.5,W=Math.round(PW*k),H=Math.round(PH*1.09*k),mk=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c;};
+  const s=mk(im.width,im.height),sx=s.getContext('2d',{willReadFrequently:true});sx.drawImage(im,0,0);
+  const d=sx.getImageData(0,0,s.width,s.height),p=d.data;for(let i=3;i<p.length;i+=4)p[i]=p[i]<=40?0:Math.min(255,(p[i]-40)*1.3);sx.putImageData(d,0,0);   // 線だけ（薄い塗りを外す）
+  const l=mk(W,H),lx=l.getContext('2d',{willReadFrequently:true}),T=3*im.width/TVE.e2.w,r=(q,t)=>Math.max(0,(4.5-T*q)/2)*k;lx.imageSmoothingQuality='high';
+  const rx=r(W/k/im.width),ry=r(H/k/im.height);
+  lx.drawImage(s,0,0,W,H);for(let a=0;a<16;a++)lx.drawImage(s,Math.cos(a*Math.PI/8)*rx,Math.sin(a*Math.PI/8)*ry,W,H);
+  const e=lx.getImageData(0,0,W,H),q=e.data;for(let i=3;i<q.length;i+=4)q[i]=Math.max(0,Math.min(255,(q[i]-128)*2.6+128));lx.putImageData(e,0,0);
+  const o=mk(W,H),ox=o.getContext('2d');ox.imageSmoothingQuality='high';ox.drawImage(im,0,0,W,H);ox.drawImage(l,0,0);
+  return o;
+}
+function evTvUrls(im){
+  const make=c=>Object.fromEntries((KessanViz.stockLineColors||[]).map(x=>[x,evTvTint(c,x)]));
+  return{urls:make(evTvFit(im,1140,640)),urls_v:make(evTvFit(im,850,780))};
+}
 function evTvTint(im,color){
   const cv=document.createElement('canvas');cv.width=im.width;cv.height=im.height;const x=cv.getContext('2d');
   x.drawImage(im,0,0);x.globalCompositeOperation='source-in';x.fillStyle=color;x.fillRect(0,0,cv.width,cv.height);
@@ -8845,8 +8862,8 @@ function evTvTint(im,color){
 }
 function evTvVizImage(){
   const g=evTvPic('e2');if(!g||!window.KessanViz)return null;
-  (KessanViz.stockLineColors||[]).forEach(c=>{if(!_etvUrl[c])_etvUrl[c]=evTvTint(_etvIm.e2,c);});
-  return {urls:{..._etvUrl},...g.meta};
+  if(!_etvUrl.urls)_etvUrl=evTvUrls(_etvIm.e2);
+  return {..._etvUrl,...g.meta};
 }
 // 決算まとめ：ほかの決算 PJ の動画に、その PJ の画像を付ける（保存した動画データには画像の場所だけ入っていないため）
 const _dgTvUrls={};
@@ -8854,8 +8871,8 @@ async function evTvAttach(id,viz){
   const sp=viz.stock_price;if(!sp||!sp.image)return viz;
   try{
     const g=await KT_FILES.getFor(id,'ev:tv:e2');if(!g||!g.url||!window.KessanViz)return viz;
-    const key=id+':'+g.t;if(!_dgTvUrls[key]){const im=await evTvDecode(g),o={};(KessanViz.stockLineColors||[]).forEach(c=>{o[c]=evTvTint(im,c);});_dgTvUrls[key]=o;}
-    return {...viz,stock_price:{...sp,image:{...g.meta,urls:_dgTvUrls[key]}}};
+    const key=id+':'+g.t;if(!_dgTvUrls[key]){_dgTvUrls[key]=evTvUrls(await evTvDecode(g));}
+    return {...viz,stock_price:{...sp,image:{...g.meta,..._dgTvUrls[key]}}};
   }catch(e){console.warn('[evTv] まとめ',e);return viz;}
 }
 // 期間（か月）で絞った日付。画像の右端から何本を出すか
@@ -18566,7 +18583,7 @@ function evVizStore(obj){
   const ta=document.getElementById('ev-viz-json');if(!ta)return;
   // 株価の画像の URL は、この画面の中だけのもの。保存しない（開くたびに作り直す）
   const img=obj&&obj.visualization&&obj.visualization.stock_price&&obj.visualization.stock_price.image;
-  if(img&&img.urls)obj={...obj,visualization:{...obj.visualization,stock_price:{...obj.visualization.stock_price,image:{...img,urls:{}}}}};
+  if(img&&(img.urls||img.urls_v))obj={...obj,visualization:{...obj.visualization,stock_price:{...obj.visualization.stock_price,image:{...img,urls:{},urls_v:{}}}}};
   ta.value=obj?JSON.stringify(obj):'';
   if(typeof saveState==='function')saveState();
   evVizMount(true);
