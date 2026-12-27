@@ -8,6 +8,7 @@
  *   DELETE /api/media/<ns>/<key>            … 1件を消す
  *   DELETE /api/media?prefix=<ns>/<pid>/    … 前置きで始まるものを全部消す（PJ の削除）
  *   POST   /api/media?from=<a>&to=<b>       … キーを移す（初回移行用。読んで書いて消す）
+ *   POST   /api/media?copy=<a>&to=<b>       … キーを写す（PJ のコピー用。元は消さない）
  *
  * key は PJ ごとに '<pid>/<名前>'。URL では key を丸ごと encodeURIComponent する。
  * R2 が紐づいていない（env.MEDIA が無い）ときは 503 を返し、画面側は端末内（IndexedDB）保存のまま動く。
@@ -99,12 +100,14 @@ export async function onRequestPost(context) {
   const b = context.env.MEDIA;
   if (!b) return notReady();
   const url = new URL(context.request.url);
-  const from = url.searchParams.get('from'), to = url.searchParams.get('to');
+  const copy = url.searchParams.get('copy');
+  const from = copy || url.searchParams.get('from'), to = url.searchParams.get('to');
   if (!from || !to) return json({ ok: false, error: 'from / to がありません' }, 400);
   try {
     const o = await b.get(from);
     if (!o) return json({ ok: true, moved: false });
     await b.put(to, await o.arrayBuffer(), { httpMetadata: { contentType: 'application/json' } });
+    if (copy) return json({ ok: true, copied: true });
     await b.delete(from);
     return json({ ok: true, moved: true });
   } catch (e) {

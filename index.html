@@ -1365,6 +1365,7 @@ body:not(.kt-yt) #yt-root>.sa-subtabs{position:static;}
                 <option value="compare">🆚 企業比較</option>
             </select>
             <button type="button" class="kt-pjbtn" onclick="ktPjNew()" title="この種別で新しいPJを始める">＋新規</button>
+            <button type="button" class="kt-pjbtn" onclick="ktPjCopy()" title="開いているPJを丸ごと写して、写した方を開く（元のPJは変わりません）">コピー</button>
             <button type="button" class="kt-pjbtn kt-pjdel" onclick="ktPjDelete()" title="開いているPJを消す（確認あり）">削除</button>
             <button type="button" class="kt-pjbtn" onclick="kgOpen()" title="共通設定：すべてのPJで共通の設定（声・モデル・定型文・サムネの初期値・スライドの色・OP/ED・BGM）">⚙ 設定</button>
             <button type="button" class="kt-pjbtn" onclick="kcOpen()" title="決算カレンダー：日本株・米国株の決算発表の予定日をカレンダーで見る">📅 予定</button>
@@ -16859,6 +16860,20 @@ function ktKindChange(kind){ktOpen(kind,null);}
 document.addEventListener('focusout',e=>{if(e.target&&e.target.id==='kt-pj'&&e.target._ktLater){e.target._ktLater=false;setTimeout(ktPjFill,0);}},true);
 function ktPjChange(id){ktOpen(window._ktKind,id||null);}
 function ktPjNew(){if(window._ktSwitching)return;if(!KTStore.cur[window._ktKind]){alert('いま開いているのが新規のPJです。何か入力すると一覧に入ります。');return;}ktOpen(window._ktKind,null);}
+// 開いている PJ を丸ごと写して、写した方を開く。元の PJ は変えない
+async function ktPjCopy(){
+  if(window._ktSwitching)return;
+  const kind=window._ktKind,id=KTStore.cur[kind];
+  if(!id){alert('まだ保存していないPJです。PJを開いてから押してください。');return;}
+  if(KTStore.mode!=='server'){alert('サーバーにつながっていないため、コピーできません。');return;}
+  if(typeof saveStateNow==='function')saveStateNow();
+  window._ktSwitching=true;ktLoadModal(true,'元のPJは変わりません',()=>{});ktLoadModal('show');{const m=document.querySelector('#kt-loading .sub'),t=document.querySelector('#kt-loading .lbl');if(m)m.textContent='';if(t&&t.previousElementSibling)t.previousElementSibling.textContent='コピーしています…';}   // 写している間は触れないようにする（途中でやめるボタンは出さない）
+  let nid=null,err=null;
+  try{nid=await KTStore.copyProject(id);}catch(e){err=e;}
+  window._ktSwitching=false;ktLoadModal(false);
+  if(err){alert('コピーできませんでした：'+((err&&err.message)||err)+'\n元のPJはそのままです。');return;}
+  await ktOpen(kind,nid);
+}
 async function ktPjDelete(){
   const kind=window._ktKind,id=KTStore.cur[kind];
   if(!id){alert('まだ保存していないPJなので、消すものがありません。');return;}

@@ -606,6 +606,42 @@
     if (kind && S.cur[kind] === id) { S.cur[kind] = null; delete S.base[kind]; delete S.touched[kind]; curSave(); }
     metaSave(); pendingSave();
   }
+  // PJ を丸ごと写して、新しい PJ の id を返す。元の行とファイルは読むだけ（すみぽん 2026-12-27）
+  async function copyProject(id) {
+    const kind = kindOfId(id);
+    if (S.mode !== 'server') throw new Error('サーバーにつながっていません');
+    // 送りかけの入力・ファイルを送り切ってから写す
+    const busy = () => S.pushing || S.mediaRunning || !!S.pending[id] || Object.keys(S.mediaQueue).some(q => q.includes('/' + id + '/'));
+    const until = Date.now() + 60000;
+    await flush(); if (Object.keys(S.mediaQueue).length) runMedia();
+    while (busy()) {
+      if (S.conflict || S.status === 'login' || Date.now() > until) throw new Error('いまの PJ の保存が終わっていません。右下の表示が「サーバーに保存済み」になってから、もう一度押してください');
+      await new Promise(r => setTimeout(r, 200));
+    }
+    const doc = (await fetchDocs([id]))[id]; if (!doc) throw new Error('元の PJ を読めませんでした');
+    const nid = newId(kind), json = doc.json || {};
+    if (json.fields && json.fields['art-pub']) json.fields['art-pub'] = '';   // note の公開日は写さない（その週の本数を二重に数えないため）
+    try {
+      for (const ns of Object.keys(S.ns)) {
+        const r = await api('/api/media?prefix=' + encodeURIComponent(ns + '/' + id + '/'), { method: 'GET' });
+        if (!r.ok) throw new Error('ファイルの一覧を読めませんでした（HTTP ' + r.status + '）');
+        const keys = (await r.json()).keys || [];
+        for (let i = 0; i < keys.length; i += 4) await Promise.all(keys.slice(i, i + 4).map(async k => {
+          const c = await api('/api/media?copy=' + encodeURIComponent(ns + '/' + id + '/' + k) + '&to=' + encodeURIComponent(ns + '/' + nid + '/' + k), { method: 'POST' });
+          if (!c.ok || !(await c.json()).copied) throw new Error('ファイルを写せませんでした（' + k + '）');
+        }));
+      }
+      const title = doc.title || (S.rows[id] && S.rows[id].title) || '';
+      const r = await api('/api/state', { method: 'PUT', body: JSON.stringify({ docs: { [nid]: { kind, title, meta: { created: nowIso(), title, sub: 'コピー', published: '' }, version: 0, json } } }) });
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+    } catch (e) {
+      // 途中で失敗したら、写しかけのファイルを消す（消すのは新しい id の分だけ）
+      for (const ns of Object.keys(S.ns)) { try { await api('/api/media?prefix=' + encodeURIComponent(ns + '/' + nid + '/'), { method: 'DELETE' }); } catch (_) {} }
+      throw e;
+    }
+    await refreshRows();
+    return nid;
+  }
   function flush() { clearTimeout(S.timer); return push(false); }
 
   // ---- 起動 ----
@@ -764,7 +800,7 @@
 
   window.KTStore = {
     ready, saveState, mediaNs, flush,
-    pidFor, openProject, deleteProject, listProjects, refreshRows, fetchDocs,
+    pidFor, openProject, deleteProject, copyProject, listProjects, refreshRows, fetchDocs,
     // ユーザーが触った合図（空の PJ に行を作る）。'input'＝欄を打った・貼った・ファイルを選んだ、'click'＝何か押した（欄が変わっていれば作る）
     touch(kind, type) { if (!kind || S.cur[kind]) return; if (type === 'input' || !S.touched[kind]) S.touched[kind] = type === 'input' ? 'input' : 'click'; },
     // 「その kind の PJ の中身を画面に入れ終えた」印。kind を省くと、起動時に行を読めた kind すべてに付ける（restoreState のあとに呼ぶ）。
