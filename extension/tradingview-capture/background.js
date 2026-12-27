@@ -17,7 +17,9 @@ async function open(m, toolTab) {
     const zoom = Math.max(0.8, Math.min(1.5, (m.sw - 30) / (iw + 115), (m.sh - 70) / (ih + 130)));
     const width = Math.round((iw + 115) * zoom), height = Math.round((ih + 90) * zoom + 40);
     // ずらして並べる（完全に隠れると、描画が止まるため）
-    const left = m.sx + (n > 1 && i === 2 ? Math.max(0, m.sw - width) : i * 40), top = m.sy + (n > 1 && i === 1 ? Math.max(0, m.sh - height) : i * 60);
+    let left = m.sx + (n > 1 && i === 2 ? Math.max(0, m.sw - width) : i * 40), top = m.sy + (n > 1 && i === 1 ? Math.max(0, m.sh - height) : i * 60);
+    // 動画用の2つは縦長なので、横に並べる
+    if (/^v/.test(it.k)) { left = m.sx + Math.min(i * (width + 10), Math.max(0, m.sw - width)); top = m.sy; }
     const w = await chrome.windows.create({ url: `${m.url}?symbol=${encodeURIComponent(m.sym)}&interval=W`, type: 'popup', width, height, left, top });
     jobs[w.tabs[0].id] = { ...it, zoom, win: w.id, toolTab, code: m.code, sym: m.sym, line: m.line, pj: m.pj, tok: m.tok };
     await save(jobs);
@@ -41,7 +43,7 @@ async function handle(m, sender) {
   }
   if (m.t === 'shot') {
     let r;
-    try { r = await chrome.tabs.sendMessage(job.toolTab, { t: 'shot', k: job.k, code: job.code, pj: job.pj, tok: job.tok, url: m.url }); }
+    try { r = await chrome.tabs.sendMessage(job.toolTab, { t: 'shot', k: job.k, code: job.code, pj: job.pj, tok: job.tok, url: m.url, meta: m.meta }); }
     catch (e) { return { ok: false, msg: '決算ツールの画面が見つかりません。ツールを開き直してください' }; }
     if (r && r.ok) {
       const left = await lock(async () => { const j = await load(); delete j[tab]; await save(j); return Object.values(j).filter(x => x.toolTab === job.toolTab).length; });

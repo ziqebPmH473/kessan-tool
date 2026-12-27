@@ -10,10 +10,12 @@ string M01 = "01 現状整理（指標とチャート）"
 string M03 = "03 12か月後のレンジ"
 string M06 = "06 まとめ（短期と12か月後）"
 string MCK = "確認（指標の元の値を見る）"
-string mode   = input.string(M01, "表示", options = [M01, M03, M06, MCK])
+string MV1 = "v1 動画 縦（自動）の全体"
+string MV2 = "v2 動画 縦（自動）の寄り"
+string mode   = input.string(M01, "表示", options = [M01, M03, M06, MCK, MV1, MV2])
 string data   = input.string("", "データ（ツールでコピーした1行を貼る。01・03・06 とも同じ）")
 string perKind = input.string("実績PER", "01：PERの種類（予想は前の期末の予想なので使わない）", options = ["実績PER", "予想PER"])
-int    weeks  = input.int(53, "表示する週の数", minval = 20, maxval = 260)
+int    weeks  = input.int(53, "表示する週の数", minval = 4, maxval = 260)
 bool   monTag = input.bool(true, "下に月の数字を出す（過去の分だけ）")
 bool   nowTag = input.bool(true, "右の目盛りに現在株価の黒いラベルを出す")
 string ver    = input.string("", "スクリプトの版 5（拡張が見分けに使う。何も入れない）")
@@ -38,6 +40,7 @@ bool is01 = mode == M01
 bool is03 = mode == M03
 bool is06 = mode == M06
 bool isCk = mode == MCK
+bool isV  = mode == MV1 or mode == MV2    // 動画用：ローソク足と出来高だけ（目盛り・線・文字は動画が描く）
 
 // ===== データの読み取り =====
 // 1行：コード;現在株価;アナリスト目標;短期の見出し;短期の弱気;ベース;強気;12か月後の弱気;ベース;強気;変化率;変化の基準;基準の日;基準の株価;分析した日
@@ -151,7 +154,7 @@ if useRange
 float rng  = math.max(hi0 - lo0, syminfo.mintick)
 float yTop = hi0 + rng * (is03 or is06 ? 0.04 : is01 ? 0.14 : 0.03)
 float yVol = lo0 - rng * (is03 or is06 ? 0.06 : 0.22)   // 出来高・塗りの下の端
-float yBot = is06 ? yVol : lo0 - rng * (is03 ? 0.14 : 0.32)   // 月の数字の高さ
+float yBot = is06 or isV ? yVol : lo0 - rng * (is03 ? 0.14 : 0.32)   // 月の数字の高さ
 float pxu  = rng / (is06 ? 325 : 160)   // 03・06：1ピクセル分の株価（文字の位置決め用。撮る大きさから出した目安）
 // 最後の足に白い点を置いて、自動の目盛りに上下の端を含めさせる
 plot(isEnd ? yTop : na, "目盛りの上端", color = color.white, linewidth = 1, style = plot.style_circles, display = display.pane)
@@ -273,7 +276,7 @@ var table wn = table.new(position.middle_center, 1, 1)
 
 if isEnd
     // 補助線（TradingView のグリッド線の設定に頼らない。帯の上には引かない）
-    if array.size(xs) > 1
+    if array.size(xs) > 1 and not isV
         float st = f_step(hi0 - lo0)
         float g0 = math.ceil(lo0 / st) * st
         int xs0 = array.get(xs, 0)

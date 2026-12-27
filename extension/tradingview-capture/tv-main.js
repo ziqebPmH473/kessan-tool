@@ -12,7 +12,11 @@
   const axisH = () => { const c = document.querySelector('.chart-container'), a = c && c.querySelector('.time-axis'); return a ? Math.max(0, c.getBoundingClientRect().bottom - a.getBoundingClientRect().top) : 0; };
   // 右の株価の目盛りの幅。03・06 は画像から切る（数字はスクリプトが横線ごとに描く）
   const axisW = () => { const c = document.querySelector('.chart-container'), a = c && c.querySelector('.time-axis'); return job.k === '01' || !a ? 0 : Math.max(0, c.getBoundingClientRect().right - a.getBoundingClientRect().right + 2); };
-  const WEEKS = 53, RIGHT = { '01': 8, '03': 19, '06': 94 };   // 見せる週の数と、右の余白（週）。スクリプトの帯・矢印の位置と合わせてある
+  const RIGHT = { '01': 8, '03': 19, '06': 94, v1: 1, v2: 1 };   // 見せる週の数と、右の余白（週）。スクリプトの帯・矢印の位置と合わせてある
+
+  const isV = () => /^v/.test(job.k);   // 動画用（縦（自動））。見せる週の数はツールが決める（job.weeks）
+  const DAY = 86400000, monday = t => t - ((new Date(t).getUTCDay() + 6) % 7) * DAY;
+  let endWeek = 0;   // 右端の足の週（月曜 0時 UTC）
 
   async function setup() {
     await until(() => window.TradingViewApi && chart(), 30000, 'チャートを読み込めませんでした。開き直してください');
@@ -32,18 +36,23 @@
     await fit();
     // スクリプトの設定（表示・データ）
     const info = st.getInputsInfo(), find = re => info.find(i => re.test(i.name));
-    const mode = find(/^表示$/), data = find(/^データ/), weeks = find(/^表示する週の数/);
+    const mode = find(/^表示$/), data = find(/^データ/), weeks = find(/^表示する週の数/), volW = find(/^出来高の棒の太さ/), WEEKS = job.weeks || 53;
     if (!mode || !data || !weeks || !find(/^スクリプトの版 5/)) throw new Error('スクリプトが古いままです。新しいスクリプトに入れ替えてください');
     const opt = (mode.options || []).find(o => String(o).startsWith(job.k));
-    if (!opt) throw new Error('スクリプトの「表示」に ' + job.k + ' がありません');
-    st.setInputValues([{ id: mode.id, value: opt }, { id: data.id, value: job.line }, { id: weeks.id, value: WEEKS }]);
+    if (!opt) throw new Error('スクリプトが古いままです。新しいスクリプトに入れ替えてください');
+    st.setInputValues([{ id: mode.id, value: opt }, { id: data.id, value: job.line }, { id: weeks.id, value: WEEKS }, ...(volW ? [{ id: volW.id, value: isV() ? Math.max(2, Math.min(30, Math.round(job.w / (WEEKS + 2) * 0.62))) : 0 }] : [])]);
     // 拡大率と右の余白（週の数）。01 は左の指標の表（27％）を空ける
     const ts = chart().getTimeScale(), right = RIGHT[job.k];
     // 分析した日が過去なら、その週がいまの週と同じ位置に来るまで戻す（右の余白を0にしたときの右端＝最後の足の週）
-    const D = (job.line.split(';')[14] || '').match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/), DAY = 86400000, monday = t => t - ((new Date(t).getUTCDay() + 6) % 7) * DAY;
+    const D = (job.line.split(';')[14] || '').match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
     let back = 0;
-    if (D) { ts.setRightOffset(0); await sleep(500); back = Math.max(0, Math.round((monday(chart().getVisibleRange().to * 1000) - monday(Date.UTC(+D[1], D[2] - 1, +D[3]))) / (7 * DAY))); }
-    const zoom = () => { const W = ts.width(); ts.setBarSpacing((job.k === '01' ? W * 0.73 - 24 : W - 10) / (WEEKS + right)); ts.setRightOffset(right - back); };
+    if (D || isV()) {
+      ts.setRightOffset(0); await sleep(500);
+      endWeek = monday(chart().getVisibleRange().to * 1000);
+      if (D) back = Math.max(0, Math.round((endWeek - monday(Date.UTC(+D[1], D[2] - 1, +D[3]))) / (7 * DAY)));
+      endWeek -= back * 7 * DAY;
+    }
+    const zoom = () => { const W = ts.width(); ts.setBarSpacing((job.k === '01' ? W * 0.73 - 24 : isV() ? W : W - 10) / (WEEKS + right + (isV() ? 1 : 0))); ts.setRightOffset(right - back); };
     try { const p = chart().getPanes()[0].getMainSourcePriceScale(); p.setMode(0); p.setAutoScale(true); } catch (e) {}
     // 目盛りの「2,000.0」の小数点を消す（安い株と米国株は小数も要るので、もとのまま）
     try { chart().applyOverrides({ 'mainSeriesProperties.minTick': /^TSE/.test(job.sym) && +job.line.split(';')[1] >= 300 ? '1,1,false' : 'default' }); } catch (e) {}
@@ -59,10 +68,18 @@
     // 数ピクセルずれて黒い枠が残っても、ツール側（tvcTrim）がもう一度切る
     const z = Math.max(1, devicePixelRatio), b = document.querySelector('.chart-container').getBoundingClientRect(), w = Math.round(b.width * z), h = Math.round(b.height * z);
     const x = Math.round((c.width - w) / 2), y = Math.round(28 * z), cut = 2;
+    if (isV() && (x < 0 || y + h > c.height)) throw new Error('size');
     if (x < 0 || y + h > c.height) return post({ t: 'image', url: c.toDataURL('image/png') });
     const o = document.createElement('canvas'); o.width = w - cut * 2 - Math.ceil(axisW() * z); o.height = h - cut * 2 - Math.ceil(axisH() * z);
     o.getContext('2d').drawImage(c, x + cut, y + cut, o.width, o.height, 0, 0, o.width, o.height);
-    post({ t: 'image', url: o.toDataURL('image/png') });
+    // 動画用は、画像の端が「何円か」「右端の足から何本目か」も渡す（動画側が、目盛りや線を同じ位置に描くため）
+    let meta = null;
+    if (isV()) {
+      const s = chart().getPanes()[0].getMainSourcePriceScale(), ts = chart().getTimeScale(), bs = ts.barSpacing(), W = ts.width();
+      meta = { hi: s.coordinateToPrice(cut / z), lo: s.coordinateToPrice((cut + o.height) / z), left: (W - cut / z) / bs - RIGHT[job.k], right: (W - (cut + o.width) / z) / bs - RIGHT[job.k], end: new Date(endWeek).toISOString().slice(0, 10), weeks: job.weeks };
+      if (![meta.hi, meta.lo, meta.left, meta.right].every(Number.isFinite)) throw new Error('scale');
+    }
+    post({ t: 'image', url: o.toDataURL('image/png'), meta });
   }
   window.addEventListener('message', e => {
     const m = e.data;

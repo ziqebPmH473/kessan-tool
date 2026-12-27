@@ -8448,7 +8448,10 @@ function saDrawChart(canvas,lines,k){
 // 株価分析：TradingView の画像（01・03・06）。仕様は docs/design/2026-12-27_株価分析_TradingViewキャプチャ.md
 // 「開く」→ TradingView で撮る → ツールに戻ると、開いた枠に画像が入る。撮るのは手（自動での収集は規約で禁止）
 // ============================================================
-const TVC={'01':{n:'01 現状整理',w:1184,h:250},'03':{n:'03 12か月後',w:1184,h:276},'06':{n:'06 まとめ',w:740,h:480}};
+const TVC={'01':{n:'01 現状整理',w:1184,h:250},'03':{n:'03 12か月後',w:1184,h:276},'06':{n:'06 まとめ',w:740,h:480},
+  // 動画 縦（自動）用。ローソク足と出来高だけを撮り、目盛り・線・文字は動画が描く（大きさは画面に入る縦長。比は動画の枠とだいたい同じ）
+  v1:{n:'動画 全体',w:560,h:720},v2:{n:'動画 寄り',w:480,h:800}};
+const TVS=['01','03','06'],TVV=['v1','v2'];
 let _tvc={},_tvcWait=null,_tvcSeq=0,_tvcMsg='';
 function tvcOn(){const c=document.getElementById('sa-chart'),l=document.getElementById('sa-look');return !!c&&c.value!=='draw'&&(!l||l.value!=='old');}
 // 枠（W×H）に、縦横の比を変えずに収める（html2canvas は object-fit を描けないので、大きさを直接書く）
@@ -8482,12 +8485,25 @@ function tvcWinSet(k,v){let s={};try{s=JSON.parse(localStorage.getItem('kt-tvc-w
 // 拡張（extension/tradingview-capture）が入っていれば、設定・大きさ・拡大は拡張が合わせ、撮った画像も拡張から届く
 let _tvcExt=false,_tvcTok=String(Math.random());   // _tvcTok＝まだ保存していない PJ の見分け（PJ を替えると変わる）
 const tvcUrl=()=>{const u=(String(kgGet('tv-url')||'').trim()||'https://jp.tradingview.com/chart/').split(/[?#]/)[0].replace(/\/?$/,'/');return /^https:\/\/([a-z]+\.)?tradingview\.com\/chart\//.test(u)?u:'';};
-async function tvcOpen(k){
+// 動画用：見せる週の数。寄る範囲は、動画の部品（StockChartScene の zoomFrom）と同じ決め方
+function tvcWeeks(){
+  const m=parseInt(vdVal('vd','months'),10),n=m>0?Math.max(9,Math.min(260,Math.round(m*30.44/7)+1)):53,b=pvBase();if(!b)return null;
+  const mon=s=>{const p=String(s).split('-').map(Number),t=Date.UTC(p[0],p[1]-1,p[2]);return t-((new Date(t).getUTCDay()+6)%7)*864e5;};
+  const d=new Date(),end=(document.getElementById('inp-cur-date')||{}).value||`${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`;
+  const at=Math.max(0,Math.min(n-1,n-1-Math.round((mon(end)-mon(b.d))/6048e5))),from=Math.max(0,Math.min(at-Math.max(2,Math.round((n-at)*.18)),n-8));
+  return{v1:n,v2:n-from,key:[b.d,(document.getElementById('inp-cur-date')||{}).value||'',n].join('|')};
+}
+async function tvcOpenV(){
+  if(!_tvcExt){alert('Chrome の拡張「決算ツール：TradingView の画像」が必要です。入れたあと、この画面を再読み込みしてください。');return;}
+  if(!tvcWeeks()){alert('📊 スライド作成タブの「基準日」と「基準株価」を入れてください（矢印を引く起点です）');return;}
+  return tvcOpen(null,TVV);
+}
+async function tvcOpen(k,set){
   const sym=tvcSymbol();if(!sym){alert('コードを入力してください');return;}
   const line=tvcLine();if(!line){alert('先に「2.」に出力データを入れてください');return;}
   const base=tvcUrl();if(!base){alert('⚙ 設定の「TradingView」の URL を確かめてください');return;}
   if(_tvcExt){
-    const items=(k?[k]:Object.keys(TVC)).map(x=>({k:x,w:TVC[x].w,h:TVC[x].h,name:TVC[x].n}));
+    const items=(k?[k]:set||TVS).map(x=>({k:x,w:TVC[x].w,h:TVC[x].h,name:TVC[x].n,weeks:TVV.includes(x)?tvcWeeks()[x]:0}));
     _tvcWait=null;
     window.postMessage({ktTvc:'tool',t:'open',items,url:base,sym,line,code:getTicker(),pj:KTStore.cur.price||'',tok:_tvcTok},location.origin);
     tvcSay('開いたウィンドウの緑のボタンを押すと入ります');return;
@@ -8509,7 +8525,7 @@ window.addEventListener('message',async e=>{
     const done=(ok,msg)=>window.postMessage({ktTvc:'tool',t:'done',id:m.id,ok,msg},location.origin);
     // 開いたときと同じ PJ・銘柄のときだけ入れる（別の PJ に入れない）
     if(!TVC[m.k]||m.code!==getTicker()||(m.pj?m.pj!==KTStore.cur.price:m.tok!==_tvcTok)||window._ktSwitching){done(false,'ツールで別のPJを開いています。元のPJを開いてください');return;}
-    try{await tvcPut(m.k,await (await fetch(m.url)).blob(),true);done(!!_tvc[m.k]);}catch(err){done(false,(err&&err.message)||String(err));}
+    try{const b=await (await fetch(m.url)).blob();if(TVV.includes(m.k))await tvcPutV(m.k,b,m.meta);else await tvcPut(m.k,b,true);done(!!_tvc[m.k]);}catch(err){done(false,(err&&err.message)||String(err));}
   }
 });
 setTimeout(()=>window.postMessage({ktTvc:'tool',t:'ping'},location.origin),0);
@@ -8525,6 +8541,45 @@ async function tvcTrim(blob,ext){
   if(ext){y0=Math.min(y0,4);x0=Math.min(x0,4);y1=Math.max(y1,H-5);x1=Math.max(x1,W-5);}
   const w=x1-x0+1,h=y1-y0+1,o=document.createElement('canvas');o.width=w;o.height=h;o.getContext('2d').drawImage(cv,x0,y0,w,h,0,0,w,h);
   return{url:o.toDataURL('image/png'),w,h};
+}
+// 動画用の画像：白を透明にし（動画の目盛り線の上に重ねるため）、ローソク足ごとの上下の位置を読む（文字を重ねないため）
+async function tvcPutV(k,blob,meta){
+  if(!meta)throw new Error('拡張が古いままです。chrome://extensions で更新してください');
+  const seq=_tvcSeq,code=getTicker(),wk=tvcWeeks(),bm=await createImageBitmap(blob),W=bm.width,H=bm.height,cv=document.createElement('canvas');cv.width=W;cv.height=H;
+  const g=cv.getContext('2d',{willReadFrequently:true});g.drawImage(bm,0,0);
+  const im=g.getImageData(0,0,W,H),p=im.data;
+  for(let i=0;i<p.length;i+=4){
+    const lo=Math.min(p[i],p[i+1],p[i+2]),hi=Math.max(p[i],p[i+1],p[i+2]);
+    if(hi-lo<16){p[i+3]=0;continue;}   // 白・灰色（TradingView のグリッド線など）は消す
+    const a=(255-lo)/255;for(let c=0;c<3;c++)p[i+c]=Math.round((p[i+c]-255*(1-a))/a);p[i+3]=Math.round(a*255);
+  }
+  g.putImageData(im,0,0);
+  const on=(x,y)=>p[(y*W+x)*4+3]>40,per=W/(meta.left-meta.right),price=y=>meta.hi+(meta.lo-meta.hi)*y/H;
+  let y0=-1,y1=-1;for(let y=0;y<H;y++){let c=0;for(let x=0;x<W;x++)if(on(x,y))c++;if(c){if(y0<0)y0=y;y1=y;}}
+  if(y0<0||y1-y0<H*.3)throw new Error('ローソク足が写っていません。撮り直してください');
+  // 上端＝いちばん高い値、下端＝出来高の下（スクリプトの yVol＝安値から値幅の22％下）。安値はこの2つから出す
+  const top=price(y0),base=price(y1+1),low=base+(top-base)*.22/1.22,yLow=Math.round((low-meta.hi)/(meta.lo-meta.hi)*H);
+  const bars=[];
+  for(let r=meta.weeks-1;r>=0;r--){
+    const c=(meta.left-r-.5)*per;let a=-1,b=-1;
+    for(let y=y0;y<=yLow;y++){let hit=false;for(let x=Math.max(0,Math.round(c-per*.25));x<=Math.min(W-1,Math.round(c+per*.25));x++)if(on(x,y)){hit=true;break;}if(hit){if(a<0)a=y;b=y;}}
+    bars.push(a<0?null:[price(a),price(b+1)]);
+  }
+  if(seq!==_tvcSeq)return;
+  _tvc[k]={url:cv.toDataURL('image/png'),w:W,h:H,code,t:Date.now(),key:wk?wk.key:'',meta:{...meta,top,base,low,bars}};
+  tvcSay('✓ '+TVC[k].n+' に入れました');
+  try{await KT_FILES.put('tvc:'+k,_tvc[k]);}catch(e){console.warn('[tvc] 保存',e);tvcSay('画像を保存できませんでした');}
+  if(_pvHandle)pvOpen(true);
+}
+// 動画に渡すチャート。2枚そろっていて、同じ銘柄のときだけ
+function tvcVideo(){
+  const a=_tvc.v1,b=_tvc.v2,code=getTicker();if(!a||!b||!a.meta||!b.meta||a.code!==code||b.code!==code)return null;
+  const n=a.meta.weeks,end=Date.parse(a.meta.end),pic=g=>({url:g.url,left:g.meta.left,right:g.meta.right,hi:g.meta.hi,lo:g.meta.lo,top:g.meta.top,base:g.meta.base,low:g.meta.low});
+  const at=(g,r)=>{const m=g.meta.bars;return m[m.length-1-r];};
+  let last=[a.meta.top,a.meta.low];
+  // 足ごとの上下（文字の置き場所を決めるだけに使う。株価としては出さない）
+  const candles=Array.from({length:n},(_,i)=>{const r=n-1-i,q=at(b,r)||at(a,r)||last;last=q;return{d:new Date(end-r*6048e5).toISOString().slice(0,10),o:q[1],h:q[0],l:q[1],c:q[1],v:0};});
+  return{candles,tv:{full:pic(a),zoom:pic(b),zoom_weeks:b.meta.weeks}};
 }
 async function tvcReadClip(){
   for(const it of await navigator.clipboard.read())for(const t of it.types)if(t.startsWith('image/'))return await it.getType(t);
@@ -8562,16 +8617,24 @@ function tvcReset(){_tvcSeq++;_tvcTok=String(Math.random());_tvc={};_tvcWait=nul
 async function tvcLoad(){
   const seq=++_tvcSeq,o={};
   for(const k of Object.keys(TVC)){try{const g=await KT_FILES.get('tvc:'+k);if(g&&g.url)o[k]=g;}catch(e){}}
-  if(seq!==_tvcSeq)return;_tvc=o;tvcRender();if(tvcOn())renderPrev();
+  if(seq!==_tvcSeq)return;_tvc=o;tvcRender();if(tvcOn())renderPrev();if(_pvHandle)pvOpen(true);
 }
 function tvcRestore(o){tvcReset();_tvc=o&&typeof o==='object'?{...o}:{};Object.keys(TVC).forEach(k=>{(_tvc[k]?KT_FILES.put('tvc:'+k,_tvc[k]):KT_FILES.del('tvc:'+k)).catch(()=>{});});tvcRender();}
+function tvcRenderV(){
+  const box=document.getElementById('pv-tvc');if(!box)return;
+  if(!tvcOn()){box.innerHTML='';return;}
+  const code=getTicker(),wk=tvcWeeks(),st=k=>{const g=_tvc[k];if(!g)return '<span style="color:var(--text-sub);">未設定</span>';if(g.code!==code)return `<span style="color:#ef4444;">別の銘柄（${esc(g.code)}）</span>`;if(!wk||g.key!==wk.key)return '<span style="color:#ef4444;" title="基準日・現在日・期間が、撮ったときと変わっています">日付が変わりました（撮り直し）</span>';const d=new Date(g.t);return `<span style="color:#16a34a;">✓ ${d.getMonth()+1}/${d.getDate()}</span>`;};
+  box.innerHTML='<button type="button" class="btn btn-full" onclick="tvcOpenV()" title="動画のチャートに使う TradingView を2つ（全体・寄り）開きます。それぞれの緑のボタンを押すと、動画に入ります">TradingView を2つ開く</button>'
+    +'<div style="display:flex;gap:12px;font-size:11px;margin-top:4px;">'+TVV.map(k=>`<span>${TVC[k].n}：${st(k)}</span>`).join('')+'</div>'+(_tvcMsg?`<div style="font-size:11px;margin-top:4px;">${esc(_tvcMsg)}</div>`:'');
+}
 function tvcRender(){
+  tvcRenderV();
   const box=document.getElementById('tvc-box');if(!box)return;
   if(!tvcOn()){box.innerHTML='';return;}
   const code=getTicker(),st=k=>{const g=_tvc[k];if(!g)return '<span style="color:var(--text-sub);">未設定</span>';if(g.code&&g.code!==code)return `<span style="color:#ef4444;">別の銘柄（${esc(g.code)}）</span>`;const d=new Date(g.t);return `<span style="color:#16a34a;">✓ ${d.getMonth()+1}/${d.getDate()}</span>`;};
   box.innerHTML='<button type="button" class="btn btn-full" onclick="tvcOpen()" title="01・03・06 の TradingView を同時に開きます。それぞれの緑のボタンを押すと、この画面に入ります">TradingView を3つ開く</button>'
     +(_tvcExt?'':'<div style="font-size:10px;color:var(--text-sub);" title="Chrome の拡張が入っていないときの使い方。開くと、銘柄・週足・枠に合う大きさで TradingView が開き、スクリプトに貼るデータもコピーされます。TradingView で「画像をコピー」して、この画面に戻ると入ります（最初の1回だけ、クリップボードの許可がいります）">拡張なし：「開く」→ データを貼って撮る → この画面に戻ると入ります</div>')
-    +Object.keys(TVC).map(k=>`<div class="row" style="flex-wrap:nowrap;gap:4px;align-items:center;margin-top:4px;"><span style="font-size:11px;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${TVC[k].n}</span><span style="font-size:11px;flex:none;">${st(k)}</span><button type="button" class="btn-sm" style="flex:none;" onclick="tvcOpen('${k}')">開く</button><button type="button" class="btn-sm" style="flex:none;" onclick="tvcPaste('${k}')">貼り付け</button><button type="button" class="btn-sm" style="flex:none;${_tvc[k]?'':'visibility:hidden;'}" title="画像を消す" onclick="tvcDel('${k}')">✕</button></div>`).join('')
+    +TVS.map(k=>`<div class="row" style="flex-wrap:nowrap;gap:4px;align-items:center;margin-top:4px;"><span style="font-size:11px;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${TVC[k].n}</span><span style="font-size:11px;flex:none;">${st(k)}</span><button type="button" class="btn-sm" style="flex:none;" onclick="tvcOpen('${k}')">開く</button><button type="button" class="btn-sm" style="flex:none;" onclick="tvcPaste('${k}')">貼り付け</button><button type="button" class="btn-sm" style="flex:none;${_tvc[k]?'':'visibility:hidden;'}" title="画像を消す" onclick="tvcDel('${k}')">✕</button></div>`).join('')
     +'<div class="row" style="flex-wrap:nowrap;gap:4px;margin-top:4px;"><button type="button" class="btn-sm" style="flex:1;" title="自分で TradingView を開くとき用（TSE:6723 の形）" onclick="tvcCopy(\'code\')">コードをコピー</button><button type="button" class="btn-sm" style="flex:1;" title="スクリプトの設定に貼る1行（01・03・06 とも同じ）" onclick="tvcCopy(\'data\')">データをコピー</button></div>'
     +(_tvcMsg?`<div style="font-size:11px;margin-top:4px;">${esc(_tvcMsg)}</div>`:'');
 }
@@ -8674,7 +8737,7 @@ async function dlSingle(slide){
 async function downloadAll(){
   const text=document.getElementById('ta-data').value.trim();
   if(!text){alert('スライドデータを入力してください');return;}
-  if(tvcOn()){const no=Object.keys(TVC).filter(k=>!_tvc[k]||(_tvc[k].code&&_tvc[k].code!==getTicker()));if(no.length&&!confirm('チャートの画像が無いか、別の銘柄のものです：'+no.map(k=>TVC[k].n).join('、')+'\nこのままダウンロードしますか？'))return;}
+  if(tvcOn()){const no=TVS.filter(k=>!_tvc[k]||(_tvc[k].code&&_tvc[k].code!==getTicker()));if(no.length&&!confirm('チャートの画像が無いか、別の銘柄のものです：'+no.map(k=>TVC[k].n).join('、')+'\nこのままダウンロードしますか？'))return;}
   const btn=document.getElementById('dl-btn');btn.disabled=true;
   try{
     const d=parseData(text);
@@ -8921,6 +8984,7 @@ function vdBuildTabHtml(P){
       <button class="btn-sm" onclick="pvOpen(true)" style="flex:none;" title="縦（SNS）のスライド文・台本とチャートを読み直します。台本が変わった場面は、音声を作り直してください">📥 縦（SNS）の内容を読み直す</button>
       <span id="pv-status" style="font-size:11px;color:var(--text-sub);"></span>
     </div>
+    <div id="pv-tvc" style="margin-top:6px;"></div>
     <div id="pv-controls" style="margin-top:6px;"></div>
     <textarea id="pv-settings" style="display:none;"></textarea>
   </div>
@@ -18696,8 +18760,8 @@ function pvBase(){
 async function pvData(){
   const text=vdVal('vd','slides');if(!text)return null;
   const v=parseVideoData(text),ctx=vdStockCtx(v),s1=v.V1||{},s5=v.V5||{},isDown=ctx.isDown;
-  const lines=vdChartLines('vd');
-  const candles=lines.map(r=>{const c=r.split(',');return{d:c[0].trim(),o:+c[1],h:+c[2],l:+c[3],c:+c[4],v:+(c[5]||0)};}).filter(c=>[c.o,c.h,c.l,c.c].every(isFinite)).sort((a,b)=>a.d<b.d?-1:1);
+  const tvOn=tvcOn(),tv=tvOn?tvcVideo():null,lines=tvOn?(tv?tv.candles.map(c=>c.d+','):[]):vdChartLines('vd');
+  const candles=tvOn?(tv?tv.candles:[]):lines.map(r=>{const c=r.split(',');return{d:c[0].trim(),o:+c[1],h:+c[2],l:+c[3],c:+c[4],v:+(c[5]||0)};}).filter(c=>[c.o,c.h,c.l,c.c].every(isFinite)).sort((a,b)=>a.d<b.d?-1:1);
   const ch=vdSplitChange(s1['変化']||ctx.period),basis=s1['基準']||ch.rest;
   const bk=(s1['銘柄']||'').split('|'),name=(bk[0]||'').trim()||ctx.name,code=(bk[1]||'').trim()||ctx.code;
   const block=(sec,def)=>({title:(sec||{})['見出し']||def,points:vPtsParse((sec||{}).pts).map(p=>({h:p.h,s:p.sub}))});
@@ -18705,7 +18769,7 @@ async function pvData(){
   const from=basis?String(basis).trim().replace(/比$/,'').replace(/(高値|安値)$/,'$1から'):ch5.rest;
   const rows=[{label:isDown?'下落幅':'上昇幅',value:ch5.pct?(from?from+' ':'')+ch5.pct:'',tone:isDown?'red':'green'},{label:isDown?'下落要因':'上昇要因',value:s5['要因']||''},{label:'強み',value:s5['強み']||''},{label:'弱み・注意点',value:s5['弱み']||''}].filter(r=>r.value);
   return{code,name,desc:ctx.desc||'',price:fmtPrice(ctx.price||s1['株価']||'',code),change_pct:ch.pct,basis:basis||'',lead:s1['一言']||'',is_down:isDown,
-    chart_label:lines.length?`${chartGranularityLabel(lines)}チャート（${chartPeriodLabel(lines)}）`:'',candles,
+    chart_label:lines.length?`${chartGranularityLabel(lines)}チャート（${chartPeriodLabel(lines)}）`:'',candles,tv:tv?tv.tv:null,chart_missing:tvOn&&!tv?'チャート未設定（「TradingView を2つ開く」から入れます）':'',
     base:pvBase(),   // 矢印の起点＝入れた基準日・基準株価（変化率と同じ基準。無いときはチャートのいちばん高い／安い足）
     reasons:block(v.V2,isDown?'なぜ下落している？':'なぜ上昇している？'),strengths:block(v.V3,'この会社の強み'),risks:block(v.V4,'一方で注意点も'),
     summary:{title:'現時点の整理',rows,question:s5['問い']||(isDown?'では、現在株価は本当に安いのか？':'では、この上昇はどこまで続くのか？'),note_title:'noteではここから分析',note_items:VD_NOTE_ITEMS[isDown?'down':'up'],cta:'続きはnoteで',cta_sub:'プロフィール／QRコードから',qr:await pvQr(_pvQrUrl=vdNoteUrl()),disclaimer:VIDEO_DISCLAIMER}};
@@ -18758,9 +18822,10 @@ async function pvOpen(force){
   const host=document.getElementById('pv-mount'),ctl=document.getElementById('pv-controls');if(!host)return;
   pvStatus('読み込み中…');
   let KV;try{KV=await evVizLoad();}catch(e){pvStatus(e.message);return;}
+  tvcRenderV();
   const data=await pvData();
   if(!data){pvClose();host.innerHTML='';ctl.innerHTML='';pvStatus('先に 📱 縦（SNS）でスライドの文と台本を作ってください');return;}
-  if(!data.candles.length)pvStatus('チャートのデータがありません（スライド作成タブで株探データを取得してください）');else pvStatus('');
+  if(data.chart_missing)pvStatus('チャートの画像がまだありません');else if(!data.candles.length)pvStatus('チャートのデータがありません（スライド作成タブで株探データを取得してください）');else pvStatus('');
   const settings=pvMergeScript(KV),el=document.getElementById('pv-settings');el.value=JSON.stringify(settings);
   const props={data,settings,controlsEl:ctl,tts:pvTts,audioStore:pvAudioStore,transcribe:evVizTranscribe,importBgm:evVizImportBgm,importSceneAudio:pvSceneAudio,coverImage:pvCover,
     onChange:st=>{el.value=JSON.stringify(st);if(typeof saveState==='function')saveState();}};

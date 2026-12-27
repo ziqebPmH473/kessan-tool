@@ -18,7 +18,7 @@
     if (m.t === 'ready') ready();
     if (m.t === 'error') say(m.msg, '#dc2626', !!m.retry);
     if (m.t === 'image') {
-      const r = await chrome.runtime.sendMessage({ t: 'shot', url: m.url }).catch(() => ({ ok: false, msg: '拡張が更新されました。ツールから開き直してください' }));
+      const r = await chrome.runtime.sendMessage({ t: 'shot', url: m.url, meta: m.meta }).catch(() => ({ ok: false, msg: '拡張が更新されました。ツールから開き直してください' }));
       if (r && r.ok) say('✓ 入れました', '#16a34a', false);
       else say(((r && r.msg) || '入れられませんでした') + '（押すともう一度）', '#dc2626', true);
     }
