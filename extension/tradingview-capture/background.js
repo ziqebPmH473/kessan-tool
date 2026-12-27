@@ -60,4 +60,9 @@ chrome.runtime.onMessage.addListener((m, sender, reply) => {
   handle(m, sender).then(reply, e => reply({ ok: false, msg: String((e && e.message) || e) }));
   return true;
 });
+// 拡張を更新しても、開いたままの決算ツールで使えるようにする（前の tool.js は更新で動かなくなるので、入れ直す）
+chrome.runtime.onInstalled.addListener(async () => {
+  const c = chrome.runtime.getManifest().content_scripts.find(x => x.js.includes('tool.js'));
+  for (const t of await chrome.tabs.query({ url: c.matches })) chrome.scripting.executeScript({ target: { tabId: t.id }, files: ['tool.js'] }).catch(() => {});
+});
 chrome.tabs.onRemoved.addListener(id => lock(async () => { const j = await load(); if (j[id]) { delete j[id]; await save(j); } }));

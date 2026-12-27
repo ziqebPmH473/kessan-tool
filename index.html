@@ -8531,6 +8531,9 @@ function tvcWeeks(){
   const at=Math.max(0,Math.min(n-1,n-1-Math.round((mon(end)-mon(b.d))/6048e5))),from=Math.max(0,Math.min(at-Math.max(2,Math.round((n-at)*.18)),n-8));
   return{v1:n,v2:n-from,key:[b.d,(document.getElementById('inp-cur-date')||{}).value||'',n].join('|')};
 }
+// 拡張に頼んだあと、開いた返事が無いときの案内（拡張の更新のあと、画面が前のままだと届かない）
+let _tvcAck=0;
+function tvcSent(say){clearTimeout(_tvcAck);say('開いたウィンドウの緑のボタンを押すと入ります');_tvcAck=setTimeout(()=>say('ウィンドウが開かないときは、この画面を再読み込み（F5）して、もう一度押してください'),5000);}
 async function tvcOpenV(){
   if(!_tvcExt){alert('Chrome の拡張「決算ツール：TradingView の画像」が必要です。入れたあと、この画面を再読み込みしてください。');return;}
   if(!tvcWeeks()){alert('📊 スライド作成タブの「基準日」と「基準株価」を入れてください（矢印を引く起点です）');return;}
@@ -8544,7 +8547,7 @@ async function tvcOpen(k,set){
     const items=(k?[k]:set||TVS).map(x=>({k:x,w:TVC[x].w,h:TVC[x].h,name:TVC[x].n,weeks:TVV.includes(x)?tvcWeeks()[x]:0}));
     _tvcWait=null;
     window.postMessage({ktTvc:'tool',t:'open',items,url:base,sym,line,code:getTicker(),pj:KTStore.cur.price||'',tok:_tvcTok},location.origin);
-    tvcSay('開いたウィンドウの緑のボタンを押すと入ります');return;
+    tvcSent(tvcSay);return;
   }
   if(!k){alert('3つまとめて開くには、Chrome の拡張「決算ツール：TradingView の画像」が必要です。入れたあと、この画面を再読み込みしてください。');return;}
   // データをコピーすると、クリップボードに残っていた前の画像も消える（戻ったときに別の画像を入れないため）
@@ -8557,6 +8560,7 @@ async function tvcOpen(k,set){
 }
 window.addEventListener('message',async e=>{
   const m=e.data;if(e.source!==window||!m||m.ktTvc!=='ext')return;
+  if(m.t==='opened'||m.t==='error'||m.t==='shot')clearTimeout(_tvcAck);
   if(m.t==='hello'){_tvcExt=true;tvcRender();}
   if(m.t==='error'){if(window._ktKind==='earnings')evTvSay(m.msg);else tvcSay(m.msg);}
   if(m.t==='shot'){
@@ -8727,7 +8731,7 @@ function evTvOpen(k){
   const url=tvcUrl();if(!url){alert('⚙ 設定の「TradingView」の URL を確かめてください');return;}
   const up=code.toUpperCase(),line=Array(15).fill('');line[0]=up;line[1]=String(f.current.close||'').replace(/,/g,'');line[14]=f.current.date;
   window.postMessage({ktTvc:'tool',t:'open',items:[{k,w:TVE[k].w,h:TVE[k].h,name:TVE[k].n,weeks:evTvBars(k)}],url,sym:tvcSymbolOf(up),line:line.join(';'),code,pj:KTStore.cur.earnings||'',tok:_etvTok},location.origin);
-  evTvSay('開いたウィンドウの緑のボタンを押すと入ります');
+  tvcSent(evTvSay);
 }
 async function evTvDecode(g){return await createImageBitmap(await (await fetch(g.url)).blob());}
 async function evTvPut(k,blob,meta){
