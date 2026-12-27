@@ -251,19 +251,27 @@ if barstate.islast
             line.new(array.get(xs, i), yBot, array.get(xs, i), yBot + array.get(vols, i) / vMax * rng * 0.18, color = vc, width = volW > 0 ? volW : is06 ? 3 : is03 ? 14 : 8)
 
     if is01
-        // 上から、株価・変化率と基準・指標。高さは合わせて約98％
+        // 上から、現在株価・変動率・期間・指標。どれも「左にラベル、右に値」。高さは合わせて約98％
         float eps = perKind == "予想PER" ? eEst : eTtm
         color pc = str.startswith(dPct, "-") ? cBear : cGood
-        table.cell(tb, 0, 0, f_price(now) + (isUsd ? "ドル" : "円"), width = tableW * 0.42, height = 23, text_color = cInk, text_halign = text.align_left, text_size = fsP, text_formatting = text.format_bold, bgcolor = color.white)
-        table.cell(tb, 1, 0, "", width = tableW * 0.58, height = 23, bgcolor = color.white)
-        table.merge_cells(tb, 0, 0, 1, 0)
-        table.cell(tb, 0, 1, codeOk ? dPct : "", width = tableW * 0.42, height = 14, text_color = pc, text_halign = text.align_left, text_size = int(fs * 1.4), text_formatting = text.format_bold, bgcolor = color.white)
-        table.cell(tb, 1, 1, codeOk ? dBase : "", width = tableW * 0.58, height = 14, text_color = cSub, text_halign = text.align_right, text_size = int(fs * 0.9), bgcolor = color.white)
-        f_row(tb, 1, perKind, na(eps) or eps <= 0 ? "—" : f_num(now / eps, "#,##0.0") + "倍", tableW, 11.8, fs)
-        f_row(tb, 2, "実績PBR", na(bps) or bps <= 0 ? "—" : f_num(now / bps, "#,##0.00") + "倍", tableW, 11.8, fs)
-        f_row(tb, 3, "配当利回り", na(dps) ? "—" : f_num(dps / now * 100, "0.00") + "%", tableW, 11.8, fs)
-        f_row(tb, 4, "時価総額", f_cap(tso * now), tableW, 11.8, fs)
-        f_row(tb, 5, "52週レンジ", f_price(w52Lo) + "〜" + f_price(w52Hi), tableW, 11.8, fs)
+        string ptx = f_price(now) + (isUsd ? "ドル" : "円")
+        // 桁が多いときは、枠に入るように少し小さくする
+        int psz = int(fsP * (str.length(ptx) > 8 ? 0.72 : 0.88))
+        int rs = int(fs * 0.94)
+        string kind = str.contains(dBase, "高値") ? "(高値比)" : str.contains(dBase, "安値") ? "(安値比)" : ""
+        string from = na(bTime) ? dBase : str.tostring(year(bTime, syminfo.timezone)) + "年" + str.tostring(month(bTime, syminfo.timezone)) + "月" + str.tostring(dayofmonth(bTime, syminfo.timezone)) + "日から"
+        table.cell(tb, 0, 0, "現在株価", width = tableW * 0.42, height = 19.5, text_color = cSub, text_halign = text.align_left, text_size = rs, bgcolor = color.white)
+        table.cell(tb, 1, 0, ptx, width = tableW * 0.58, height = 19.5, text_color = cInk, text_halign = text.align_right, text_size = psz, text_formatting = text.format_bold, bgcolor = color.white)
+        if codeOk
+            f_row(tb, 1, "変動率" + kind, dPct, tableW, 13, rs)
+            table.cell_set_text_size(tb, 1, 3, int(fs * 1.4))
+            table.cell_set_text_color(tb, 1, 3, pc)
+            f_row(tb, 2, "期間", from, tableW, 10.4, rs)
+        f_row(tb, 3, perKind, na(eps) or eps <= 0 ? "—" : f_num(now / eps, "#,##0.0") + "倍", tableW, 10.4, rs)
+        f_row(tb, 4, "実績PBR", na(bps) or bps <= 0 ? "—" : f_num(now / bps, "#,##0.00") + "倍", tableW, 10.4, rs)
+        f_row(tb, 5, "配当利回り", na(dps) ? "—" : f_num(dps / now * 100, "0.00") + "%", tableW, 10.4, rs)
+        f_row(tb, 6, "時価総額", f_cap(tso * now), tableW, 10.4, rs)
+        f_row(tb, 7, "52週レンジ", f_price(w52Lo) + "〜" + f_price(w52Hi), tableW, 10.4, rs)
     if isCk
         f_row(tb, 0, "株価", f_price(close), 50, 6, fs)
         f_row(tb, 1, "予想EPS（FY）", f_num(eEst, "#,##0.##"), 50, 6, fs)
