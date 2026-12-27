@@ -202,13 +202,19 @@ f_cap(float v) =>
         r := (cho > 0 ? str.tostring(cho, "#,##0") + "兆" : "") + (rest > 0 or cho == 0 ? str.tostring(rest, "#,##0") + "億" : "") + (isUsd ? "ドル" : "円")
     r
 
-f_row(table t, int n, string k, string v, float w, float h, int size) =>
+f_row(table t, int r, string k, string v, float w, float h, int size) =>
     // 縦の罫線を出さないため、罫線の代わりに細い行を入れる
-    int r = n * 2 + 1
     table.cell(t, 0, r - 1, "", width = w * 0.5, height = 0.4, text_size = 1, bgcolor = cLine)
     table.cell(t, 1, r - 1, "", width = w * 0.5, height = 0.4, text_size = 1, bgcolor = cLine)
     table.cell(t, 0, r, k, width = w * 0.5, height = h, text_color = cSub, text_halign = text.align_left, text_size = size, bgcolor = color.white)
     table.cell(t, 1, r, v, width = w * 0.5, height = h, text_color = cInk, text_halign = text.align_right, text_size = size, text_formatting = text.format_bold, bgcolor = color.white)
+
+f_base(table t, int r, string k, string v, float w, float h, float pad, int ks, int vs, color vc) =>
+    table.cell(t, 0, r, k, width = w * 0.5, height = h, text_color = cSub, text_halign = text.align_left, text_valign = text.align_bottom, text_size = ks, bgcolor = color.white)
+    table.cell(t, 0, r + 1, "", width = w * 0.5, height = pad, text_size = 1, bgcolor = color.white)
+    table.cell(t, 1, r, v, width = w * 0.5, height = h, text_color = vc, text_halign = text.align_right, text_valign = text.align_bottom, text_size = vs, text_formatting = text.format_bold, bgcolor = color.white)
+    table.cell(t, 1, r + 1, "", width = w * 0.5, height = pad, text_size = 1, bgcolor = color.white)
+    table.merge_cells(t, 1, r, 1, r + 1)
 
 // ===== 帯 =====
 var array<color>  cols  = array.from(cBear, cBase, cBull)
@@ -277,7 +283,7 @@ if isEnd
                 if useRange
                     line.new(xs0, gy, bar_index + (is03 ? 15 : 81), gy, color = cGrid, width = 1)
                     // 右の目盛りの数字（TradingView の目盛りは一部しか出ないので、拡張が切り落とす）
-                    label.new(bar_index + (is03 ? 17 : 88), gy, f_price(gy), style = label.style_none, textcolor = cSub, size = int(fs * 1.06))
+                    label.new(bar_index + (is03 ? 17 : 88), gy, f_price(gy), style = label.style_label_center, color = color.new(color.white, 100), textcolor = cSub, size = int(fs * 1.06))
                 else
                     line.new(xs0, gy, bar_index, gy, color = cGrid, width = 1, extend = extend.right)
 
@@ -313,32 +319,33 @@ if isEnd
         int psz = int(fsP * (str.length(ptx) > 7 ? 0.72 : 0.88))
         int rs = int(fs * 0.94)
         string from = na(bTime) ? dBase : str.tostring(year(bTime, syminfo.timezone)) + "年" + str.tostring(month(bTime, syminfo.timezone)) + "月" + str.tostring(dayofmonth(bTime, syminfo.timezone)) + "日から"
-        table.cell(tb, 0, 0, "現在株価", width = tableW * 0.5, height = 19.5, text_color = cSub, text_halign = text.align_left, text_size = rs, bgcolor = color.white)
-        table.cell(tb, 1, 0, ptx, width = tableW * 0.5, height = 19.5, text_color = cInk, text_halign = text.align_right, text_size = psz, text_formatting = text.format_bold, bgcolor = color.white)
+        // 株価と変動率の段は、左の小さい文字と右の大きい文字の下をそろえる。文字が大きいほど下の余白も広いので、
+        // 左だけ下に細い行を足して持ち上げる（右は2行をつなぐ）
+        f_base(tb, 0, "株価", ptx, tableW, 18, 1.6, rs, psz, cInk)
         if codeOk
-            f_row(tb, 1, from, dPct, tableW, 15, rs)
-            table.cell_set_text_size(tb, 1, 3, int(fs * 1.4))
-            table.cell_set_text_color(tb, 1, 3, pc)
-        f_row(tb, 2, perKind, na(eps) or eps <= 0 ? "—" : f_num(now / eps, "#,##0.0") + "倍", tableW, 12, rs)
-        f_row(tb, 3, "実績PBR", na(bps) or bps <= 0 ? "—" : f_num(now / bps, "#,##0.00") + "倍", tableW, 12, rs)
-        f_row(tb, 4, "配当利回り", na(dps) ? "—" : f_num(dps / now * 100, "0.00") + "%", tableW, 12, rs)
-        f_row(tb, 5, "時価総額", f_cap(tso * now), tableW, 12, rs)
-        f_row(tb, 6, "52週レンジ", f_price(w52Lo) + "〜" + f_price(w52Hi), tableW, 12, rs)
+            table.cell(tb, 0, 2, "", width = tableW * 0.5, height = 0.4, text_size = 1, bgcolor = cLine)
+            table.cell(tb, 1, 2, "", width = tableW * 0.5, height = 0.4, text_size = 1, bgcolor = cLine)
+            f_base(tb, 3, from, dPct, tableW, 14.4, 0.6, rs, int(fs * 1.4), pc)
+        f_row(tb, 6, perKind, na(eps) or eps <= 0 ? "—" : f_num(now / eps, "#,##0.0") + "倍", tableW, 12, rs)
+        f_row(tb, 8, "実績PBR", na(bps) or bps <= 0 ? "—" : f_num(now / bps, "#,##0.00") + "倍", tableW, 12, rs)
+        f_row(tb, 10, "配当利回り", na(dps) ? "—" : f_num(dps / now * 100, "0.00") + "%", tableW, 12, rs)
+        f_row(tb, 12, "時価総額", f_cap(tso * now), tableW, 12, rs)
+        f_row(tb, 14, "52週レンジ", f_price(w52Lo) + "〜" + f_price(w52Hi), tableW, 12, rs)
     if isCk
-        f_row(tb, 0, "株価", f_price(qC), 50, 6, fs)
-        f_row(tb, 1, "予想EPS（FY）", f_num(eEst, "#,##0.##"), 50, 6, fs)
-        f_row(tb, 2, "予想EPS（FQ）", f_num(eEsQ, "#,##0.##"), 50, 6, fs)
-        f_row(tb, 3, "予想PER（株価÷予想EPS FY）", f_num(qC / eEst, "#,##0.0"), 50, 6, fs)
-        f_row(tb, 4, "予想PER（TradingViewの値 FY）", f_num(peF, "#,##0.0"), 50, 6, fs)
-        f_row(tb, 5, "予想PER（TradingViewの値 FQ）", f_num(peQ, "#,##0.0"), 50, 6, fs)
-        f_row(tb, 6, "実績EPS（直近12か月）", f_num(eTtm, "#,##0.##"), 50, 6, fs)
-        f_row(tb, 7, "実績PER", f_num(qC / eTtm, "#,##0.0"), 50, 6, fs)
-        f_row(tb, 8, "1株純資産（四半期）", f_num(bps, "#,##0.##"), 50, 6, fs)
-        f_row(tb, 9, "1株配当（年）", f_num(dps, "#,##0.##"), 50, 6, fs)
-        f_row(tb, 10, "配当利回り（株価で計算）", f_num(dps / qC * 100, "0.00"), 50, 6, fs)
-        f_row(tb, 11, "配当利回り（TradingViewの値）", f_num(dyl, "0.00"), 50, 6, fs)
-        f_row(tb, 12, "発行済株式数", f_num(tso, "#,##0"), 50, 6, fs)
-        f_row(tb, 13, "貼ったデータのコード／株価", dCode == "" ? "（なし）" : dCode + "／" + f_price(dPrice), 50, 6, fs)
+        f_row(tb, 1, "株価", f_price(qC), 50, 6, fs)
+        f_row(tb, 3, "予想EPS（FY）", f_num(eEst, "#,##0.##"), 50, 6, fs)
+        f_row(tb, 5, "予想EPS（FQ）", f_num(eEsQ, "#,##0.##"), 50, 6, fs)
+        f_row(tb, 7, "予想PER（株価÷予想EPS FY）", f_num(qC / eEst, "#,##0.0"), 50, 6, fs)
+        f_row(tb, 9, "予想PER（TradingViewの値 FY）", f_num(peF, "#,##0.0"), 50, 6, fs)
+        f_row(tb, 11, "予想PER（TradingViewの値 FQ）", f_num(peQ, "#,##0.0"), 50, 6, fs)
+        f_row(tb, 13, "実績EPS（直近12か月）", f_num(eTtm, "#,##0.##"), 50, 6, fs)
+        f_row(tb, 15, "実績PER", f_num(qC / eTtm, "#,##0.0"), 50, 6, fs)
+        f_row(tb, 17, "1株純資産（四半期）", f_num(bps, "#,##0.##"), 50, 6, fs)
+        f_row(tb, 19, "1株配当（年）", f_num(dps, "#,##0.##"), 50, 6, fs)
+        f_row(tb, 21, "配当利回り（株価で計算）", f_num(dps / qC * 100, "0.00"), 50, 6, fs)
+        f_row(tb, 23, "配当利回り（TradingViewの値）", f_num(dyl, "0.00"), 50, 6, fs)
+        f_row(tb, 25, "発行済株式数", f_num(tso, "#,##0"), 50, 6, fs)
+        f_row(tb, 27, "貼ったデータのコード／株価", dCode == "" ? "（なし）" : dCode + "／" + f_price(dPrice), 50, 6, fs)
 
     if useRange and array.size(xs) > 1
         // 青い線と薄い塗り。最後の点は、分析で使った株価にそろえる
@@ -375,7 +382,7 @@ if isEnd
         float dn = math.min(n1 - pxu * 13, now - pxu * 19)
         bool above = sum / cn < now or dn - pxu * 9 < yVol
         float yc = above ? up : dn
-        label.new(bar_index, now, "●", style = label.style_none, textcolor = cInk, size = fs)
+        label.new(bar_index, now, "●", style = label.style_label_center, color = color.new(color.white, 100), textcolor = cInk, size = int(fs * 1.5))
         label.new(bar_index + (is03 ? 1 : 4), yc, "現在 " + f_price(now) + (isUsd ? "ドル" : "円"), style = label.style_label_right, color = color.new(color.white, 100), textcolor = cInk, size = int(fs * 1.18), text_formatting = text.format_bold)
 
         // アナリスト目標：線は帯の手前（box は line より手前に出る）。文字は帯の左で、線グラフと「現在」に重ならない所
