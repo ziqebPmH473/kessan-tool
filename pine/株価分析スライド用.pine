@@ -12,6 +12,7 @@ string M06 = "06 まとめ（短期と12か月後）"
 string MCK = "確認（指標の元の値を見る）"
 string mode   = input.string(M01, "表示", options = [M01, M03, M06, MCK])
 string data   = input.string("", "範囲のデータ（ツールでコピーした1行を貼る）")
+string perKind = input.string("予想PER", "01：PERの種類", options = ["予想PER", "実績PER"])
 int    weeks  = input.int(53, "表示する週の数", minval = 20, maxval = 260)
 int    fs     = input.int(14, "文字の大きさ", minval = 8, maxval = 40)
 float  tableW = input.float(27.0, "01：指標の幅（％）", minval = 15, maxval = 50)
@@ -59,7 +60,7 @@ bool useRange = (is03 or is06) and codeOk
 
 // ===== 直近だけのローソク足 =====
 bool inWin = last_bar_index - bar_index < weeks
-plotcandle(inWin ? open : na, inWin ? high : na, inWin ? low : na, inWin ? close : na, "ローソク足", color = close >= open ? cUp : cDown, wickcolor = close >= open ? cUp : cDown, bordercolor = close >= open ? cUp : cDown)
+plotcandle(inWin ? open : na, inWin ? high : na, inWin ? low : na, inWin ? close : na, "ローソク足", color = close >= open ? cUp : cDown, wickcolor = close >= open ? cUp : cDown, bordercolor = close >= open ? cUp : cDown, display = display.pane)
 
 var float wHi = na
 var float wLo = na
@@ -107,6 +108,9 @@ plot(now, "現在株価", color = cInk, display = display.price_scale)
 // 株価は今の株価で計算する（期末の株価のままの比率を出さないため）
 float eEst = request.financial(syminfo.tickerid, "EARNINGS_ESTIMATE", "FY", ignore_invalid_symbol = true)
 float peF  = request.financial(syminfo.tickerid, "PRICE_EARNINGS_FORWARD", "FY", ignore_invalid_symbol = true)
+float peQ  = request.financial(syminfo.tickerid, "PRICE_EARNINGS_FORWARD", "FQ", ignore_invalid_symbol = true)
+float eEsQ = request.financial(syminfo.tickerid, "EARNINGS_ESTIMATE", "FQ", ignore_invalid_symbol = true)
+float eTtm = request.financial(syminfo.tickerid, "EARNINGS_PER_SHARE_DILUTED", "TTM", ignore_invalid_symbol = true)
 float bps  = request.financial(syminfo.tickerid, "BOOK_VALUE_PER_SHARE", "FQ", ignore_invalid_symbol = true)
 float dps  = request.financial(syminfo.tickerid, "DPS_COMMON_STOCK_PRIM_ISSUE", "FY", ignore_invalid_symbol = true)
 float dyl  = request.financial(syminfo.tickerid, "DIVIDENDS_YIELD", "FY", ignore_invalid_symbol = true)
@@ -128,7 +132,11 @@ f_cap(float v) =>
         r := (cho > 0 ? str.tostring(cho, "#,##0") + "兆" : "") + (rest > 0 or cho == 0 ? str.tostring(rest, "#,##0") + "億" : "") + (isUsd ? "ドル" : "円")
     r
 
-f_row(table t, int r, string k, string v, float w, float h, int size) =>
+f_row(table t, int n, string k, string v, float w, float h, int size) =>
+    // 縦の罫線を出さないため、罫線の代わりに細い行を入れる
+    int r = n * 2 + 1
+    table.cell(t, 0, r - 1, "", width = w * 0.42, height = 0.4, text_size = 1, bgcolor = cLine)
+    table.cell(t, 1, r - 1, "", width = w * 0.58, height = 0.4, text_size = 1, bgcolor = cLine)
     table.cell(t, 0, r, k, width = w * 0.42, height = h, text_color = cSub, text_halign = text.align_left, text_size = size, bgcolor = color.white)
     table.cell(t, 1, r, v, width = w * 0.58, height = h, text_color = cInk, text_halign = text.align_right, text_size = size, text_formatting = text.format_bold, bgcolor = color.white)
 
@@ -160,7 +168,7 @@ f_group(array<float> lows, array<float> highs, string title, int x, int w, bool 
             string t = (withName ? array.get(names, i) + " " : "") + f_price(a) + "〜" + f_price(b)
             label.new(x + w, array.get(mids, i), t, style = label.style_label_left, color = color.new(color.white, 100), textcolor = c, size = size, text_formatting = text.format_bold)
 
-var table tb = table.new(position.top_left, 2, 10, bgcolor = color.white, border_width = 1, border_color = cLine)
+var table tb = table.new(position.top_left, 2, 30, bgcolor = color.white)
 var table wn = table.new(position.middle_center, 1, 1)
 
 if barstate.islast
@@ -172,22 +180,27 @@ if barstate.islast
 
     if is01
         // 左下の TradingView の表記を隠さないよう、表は上の80％まで
-        f_row(tb, 0, "予想PER", na(eEst) or eEst <= 0 ? "—" : f_num(close / eEst, "#,##0.0") + "倍", tableW, 16, fs)
-        f_row(tb, 1, "実績PBR", na(bps) or bps <= 0 ? "—" : f_num(close / bps, "#,##0.00") + "倍", tableW, 16, fs)
-        f_row(tb, 2, "配当利回り", na(dps) ? "—" : f_num(dps / close * 100, "0.00") + "%", tableW, 16, fs)
-        f_row(tb, 3, "時価総額", f_cap(tso * close), tableW, 16, fs)
-        f_row(tb, 4, "52週レンジ", f_price(w52Lo) + "〜" + f_price(w52Hi), tableW, 16, fs)
+        float eps = perKind == "予想PER" ? eEst : eTtm
+        f_row(tb, 0, perKind, na(eps) or eps <= 0 ? "—" : f_num(close / eps, "#,##0.0") + "倍", tableW, 15.6, fs)
+        f_row(tb, 1, "実績PBR", na(bps) or bps <= 0 ? "—" : f_num(close / bps, "#,##0.00") + "倍", tableW, 15.6, fs)
+        f_row(tb, 2, "配当利回り", na(dps) ? "—" : f_num(dps / close * 100, "0.00") + "%", tableW, 15.6, fs)
+        f_row(tb, 3, "時価総額", f_cap(tso * close), tableW, 15.6, fs)
+        f_row(tb, 4, "52週レンジ", f_price(w52Lo) + "〜" + f_price(w52Hi), tableW, 15.6, fs)
     if isCk
-        f_row(tb, 0, "株価", f_price(close), 60, 9, fs)
-        f_row(tb, 1, "予想EPS（年）", f_num(eEst, "#,##0.##"), 60, 9, fs)
-        f_row(tb, 2, "予想PER（株価÷予想EPS）", f_num(close / eEst, "#,##0.0"), 60, 9, fs)
-        f_row(tb, 3, "予想PER（TradingViewの値）", f_num(peF, "#,##0.0"), 60, 9, fs)
-        f_row(tb, 4, "1株純資産（四半期）", f_num(bps, "#,##0.##"), 60, 9, fs)
-        f_row(tb, 5, "1株配当（年）", f_num(dps, "#,##0.##"), 60, 9, fs)
-        f_row(tb, 6, "配当利回り（株価で計算）", f_num(dps / close * 100, "0.00"), 60, 9, fs)
-        f_row(tb, 7, "配当利回り（TradingViewの値）", f_num(dyl, "0.00"), 60, 9, fs)
-        f_row(tb, 8, "発行済株式数", f_num(tso, "#,##0"), 60, 9, fs)
-        f_row(tb, 9, "貼ったデータのコード", dCode == "" ? "（なし）" : dCode, 60, 9, fs)
+        f_row(tb, 0, "株価", f_price(close), 50, 6, fs)
+        f_row(tb, 1, "予想EPS（FY）", f_num(eEst, "#,##0.##"), 50, 6, fs)
+        f_row(tb, 2, "予想EPS（FQ）", f_num(eEsQ, "#,##0.##"), 50, 6, fs)
+        f_row(tb, 3, "予想PER（株価÷予想EPS FY）", f_num(close / eEst, "#,##0.0"), 50, 6, fs)
+        f_row(tb, 4, "予想PER（TradingViewの値 FY）", f_num(peF, "#,##0.0"), 50, 6, fs)
+        f_row(tb, 5, "予想PER（TradingViewの値 FQ）", f_num(peQ, "#,##0.0"), 50, 6, fs)
+        f_row(tb, 6, "実績EPS（直近12か月）", f_num(eTtm, "#,##0.##"), 50, 6, fs)
+        f_row(tb, 7, "実績PER", f_num(close / eTtm, "#,##0.0"), 50, 6, fs)
+        f_row(tb, 8, "1株純資産（四半期）", f_num(bps, "#,##0.##"), 50, 6, fs)
+        f_row(tb, 9, "1株配当（年）", f_num(dps, "#,##0.##"), 50, 6, fs)
+        f_row(tb, 10, "配当利回り（株価で計算）", f_num(dps / close * 100, "0.00"), 50, 6, fs)
+        f_row(tb, 11, "配当利回り（TradingViewの値）", f_num(dyl, "0.00"), 50, 6, fs)
+        f_row(tb, 12, "発行済株式数", f_num(tso, "#,##0"), 50, 6, fs)
+        f_row(tb, 13, "貼ったデータのコード／株価", dCode == "" ? "（なし）" : dCode + "／" + f_price(dPrice), 50, 6, fs)
 
     if useRange
         int x1 = bar_index + (x1In > 0 ? x1In : is03 ? 3 : 4)
