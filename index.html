@@ -8514,13 +8514,15 @@ window.addEventListener('message',async e=>{
 });
 setTimeout(()=>window.postMessage({ktTvc:'tool',t:'ping'},location.origin),0);
 // 撮った画像の外側の枠（作成者名・ロゴの帯）を切る。白い行・列が半分を超える範囲を、チャートとみなす
-async function tvcTrim(blob){
+async function tvcTrim(blob,ext){
   const bm=await createImageBitmap(blob),cv=document.createElement('canvas');cv.width=bm.width;cv.height=bm.height;
   const g=cv.getContext('2d',{willReadFrequently:true});g.drawImage(bm,0,0);
   const W=cv.width,H=cv.height,px=g.getImageData(0,0,W,H).data,white=(x,y)=>{const i=(y*W+x)*4;return px[i]>238&&px[i+1]>238&&px[i+2]>238;};
   const span=(n,m,f)=>{let a=-1,b=-1;for(let i=0;i<n;i++){let c=0,t=0;for(let j=0;j<m;j+=3){t++;if(f(i,j))c++;}if(c>t/2){if(a<0)a=i;b=i;}}return[a,b];};
-  const [y0,y1]=span(H,W,(y,x)=>white(x,y));if(y0<0||y1-y0<40)throw new Error('白い背景のチャートが見つかりませんでした。チャートの背景を白にして撮り直してください');
-  const [x0,x1]=span(W,y1-y0+1,(x,y)=>white(x,y0+y));if(x0<0||x1-x0<40)throw new Error('チャートの範囲が分かりませんでした。撮り直してください');
+  let [y0,y1]=span(H,W,(y,x)=>white(x,y));if(y0<0||y1-y0<40)throw new Error('白い背景のチャートが見つかりませんでした。チャートの背景を白にして撮り直してください');
+  let [x0,x1]=span(W,y1-y0+1,(x,y)=>white(x,y0+y));if(x0<0||x1-x0<40)throw new Error('チャートの範囲が分かりませんでした。撮り直してください');
+  // 拡張が切った画像は、もう枠が無い。切るのは端の数ピクセルまで（下の出来高などを枠と間違えないため）
+  if(ext){y0=Math.min(y0,4);x0=Math.min(x0,4);y1=Math.max(y1,H-5);x1=Math.max(x1,W-5);}
   const w=x1-x0+1,h=y1-y0+1,o=document.createElement('canvas');o.width=w;o.height=h;o.getContext('2d').drawImage(cv,x0,y0,w,h,0,0,w,h);
   return{url:o.toDataURL('image/png'),w,h};
 }
@@ -8529,7 +8531,7 @@ async function tvcReadClip(){
   return null;
 }
 async function tvcPut(k,blob,ext){
-  const seq=_tvcSeq,code=getTicker(),g=await tvcTrim(blob);if(seq!==_tvcSeq)return;   // 途中で PJ を替えた
+  const seq=_tvcSeq,code=getTicker(),g=await tvcTrim(blob,ext);if(seq!==_tvcSeq)return;   // 途中で PJ を替えた
   g.code=code;g.t=Date.now();_tvc[k]=g;
   const T=TVC[k],off=(g.w/g.h)/(T.w/T.h)-1;let m='✓ '+T.n+' に入れました';
   if(ext&&Math.abs(off)>.04)m+='。縦横の比が枠と少し違うので、余白が出ます';

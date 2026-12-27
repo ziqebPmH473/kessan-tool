@@ -8,6 +8,8 @@
   const sleep = ms => new Promise(r => setTimeout(r, ms));
   const until = async (f, ms, msg) => { const end = Date.now() + ms; for (;;) { let v = null; try { v = f(); } catch (e) {} if (v) return v; if (Date.now() > end) throw new Error(msg); await sleep(250); } };
   const chart = () => window.TradingViewApi.activeChart();
+  // 下の時間の目盛りの高さ（画像からは切る。月の数字はスクリプトが過去の分だけ描く）
+  const axisH = () => { const c = document.querySelector('.chart-container'), a = c && c.querySelector('.time-axis'); return a ? Math.max(0, c.getBoundingClientRect().bottom - a.getBoundingClientRect().top) : 0; };
   const WEEKS = { '01': 53, '03': 26, '06': 53 }, RIGHT = { '01': 8, '03': 13, '06': 77 };   // 見せる週の数と、右の余白（週）。スクリプトの帯・矢印の位置と合わせてある
 
   async function setup() {
@@ -18,7 +20,7 @@
     const st = await until(() => { const s = chart().getAllStudies().find(s => /株価分析スライド用/.test(s.name)); return s && chart().getStudyById(s.id); }, 15000, 'このレイアウトに「株価分析スライド用」がありません');
     // チャートの大きさを、スライドの枠にそろえる
     for (let i = 0; i < 4; i++) {
-      const b = document.querySelector('.chart-container').getBoundingClientRect(), dw = job.w - b.width, dh = job.h - b.height;
+      const b = document.querySelector('.chart-container').getBoundingClientRect(), dw = job.w - b.width, dh = job.h + axisH() - b.height;
       if (Math.abs(dw) < 3 && Math.abs(dh) < 3) break;
       await new Promise(r => { onFit = r; post({ t: 'fit', dw, dh }); setTimeout(r, 3000); });
       await sleep(600);
@@ -26,7 +28,7 @@
     // スクリプトの設定（表示・データ）
     const info = st.getInputsInfo(), find = re => info.find(i => re.test(i.name));
     const mode = find(/^表示$/), data = find(/^データ/);
-    if (!mode || !data || !find(/^03：表示する週の数/)) throw new Error('スクリプトが古いままです。新しいスクリプトに入れ替えてください');
+    if (!mode || !data || !find(/^下に月の数字/)) throw new Error('スクリプトが古いままです。新しいスクリプトに入れ替えてください');
     const opt = (mode.options || []).find(o => String(o).startsWith(job.k));
     if (!opt) throw new Error('スクリプトの「表示」に ' + job.k + ' がありません');
     st.setInputValues([{ id: mode.id, value: opt }, { id: data.id, value: job.line }]);
@@ -49,7 +51,7 @@
     const z = Math.max(1, devicePixelRatio), b = document.querySelector('.chart-container').getBoundingClientRect(), w = Math.round(b.width * z), h = Math.round(b.height * z);
     const x = Math.round((c.width - w) / 2), y = Math.round(28 * z), cut = 2;
     if (x < 0 || y + h > c.height) return post({ t: 'image', url: c.toDataURL('image/png') });
-    const o = document.createElement('canvas'); o.width = w - cut * 2; o.height = h - cut * 2;
+    const o = document.createElement('canvas'); o.width = w - cut * 2; o.height = h - cut * 2 - Math.ceil(axisH() * z);
     o.getContext('2d').drawImage(c, x + cut, y + cut, o.width, o.height, 0, 0, o.width, o.height);
     post({ t: 'image', url: o.toDataURL('image/png') });
   }

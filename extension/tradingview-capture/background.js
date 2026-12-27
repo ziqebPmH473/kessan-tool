@@ -12,10 +12,10 @@ async function open(m, toolTab) {
   // 同じタブから開いた、同じ枠の前のウィンドウが残っていたら閉じる（ほかのタブが開いたものには触らない）
   for (const id of Object.keys(jobs)) if (jobs[id].toolTab === toolTab && m.items.some(i => i.k === jobs[id].k)) { chrome.windows.remove(jobs[id].win).catch(() => {}); delete jobs[id]; }
   for (let i = 0; i < n; i++) {
-    const it = m.items[i];
+    const it = m.items[i], ih = it.h + 28;   // 28＝あとで切る、下の時間の目盛りの分
     // 文字と線をきれいにするため、画面に入る範囲で拡大して開く（115・130 は TradingView のメニューの分）
-    const zoom = Math.max(0.8, Math.min(1.5, (m.sw - 30) / (it.w + 115), (m.sh - 70) / (it.h + 130)));
-    const width = Math.round((it.w + 115) * zoom), height = Math.round((it.h + 90) * zoom + 40);
+    const zoom = Math.max(0.8, Math.min(1.5, (m.sw - 30) / (it.w + 115), (m.sh - 70) / (ih + 130)));
+    const width = Math.round((it.w + 115) * zoom), height = Math.round((ih + 90) * zoom + 40);
     // ずらして並べる（完全に隠れると、描画が止まるため）
     const left = m.sx + (n > 1 && i === 2 ? Math.max(0, m.sw - width) : i * 40), top = m.sy + (n > 1 && i === 1 ? Math.max(0, m.sh - height) : i * 60);
     const w = await chrome.windows.create({ url: `${m.url}?symbol=${encodeURIComponent(m.sym)}&interval=W`, type: 'popup', width, height, left, top });
