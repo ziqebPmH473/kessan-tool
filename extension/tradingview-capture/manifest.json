@@ -1,0 +1,14 @@
+{
+  "manifest_version": 3,
+  "name": "決算ツール：TradingView の画像",
+  "version": "1.0",
+  "description": "決算ツールの株価分析から TradingView を3つ開き、それぞれのボタンを押すと、撮った画像がツールのスライドに入る。撮るのはボタンを押したときだけ",
+  "permissions": ["storage"],
+  "host_permissions": ["https://*.tradingview.com/*", "https://kessan-tool.pages.dev/*", "http://localhost/*"],
+  "background": { "service_worker": "background.js" },
+  "content_scripts": [
+    { "matches": ["https://kessan-tool.pages.dev/*", "http://localhost/*"], "js": ["tool.js"], "run_at": "document_idle" },
+    { "matches": ["https://*.tradingview.com/chart/*"], "js": ["tv-main.js"], "world": "MAIN", "run_at": "document_start" },
+    { "matches": ["https://*.tradingview.com/chart/*"], "js": ["tv.js"], "run_at": "document_idle" }
+  ]
+}

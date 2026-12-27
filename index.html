@@ -8479,18 +8479,40 @@ async function tvcCopy(what){
 // 開くウィンドウの大きさ（この端末だけで覚える）。はじめは、枠＋TradingView のメニューの分
 function tvcWin(k){let s={};try{s=JSON.parse(localStorage.getItem('kt-tvc-win')||'{}')||{};}catch(e){}return s[k]||{w:TVC[k].w+110,h:TVC[k].h+100};}
 function tvcWinSet(k,v){let s={};try{s=JSON.parse(localStorage.getItem('kt-tvc-win')||'{}')||{};}catch(e){}s[k]=v;try{localStorage.setItem('kt-tvc-win',JSON.stringify(s));}catch(e){}}
+// 拡張（extension/tradingview-capture）が入っていれば、設定・大きさ・拡大は拡張が合わせ、撮った画像も拡張から届く
+let _tvcExt=false,_tvcTok=String(Math.random());   // _tvcTok＝まだ保存していない PJ の見分け（PJ を替えると変わる）
+const tvcUrl=()=>{const u=(String(kgGet('tv-url')||'').trim()||'https://jp.tradingview.com/chart/').split(/[?#]/)[0].replace(/\/?$/,'/');return /^https:\/\/([a-z]+\.)?tradingview\.com\/chart\//.test(u)?u:'';};
 async function tvcOpen(k){
   const sym=tvcSymbol();if(!sym){alert('コードを入力してください');return;}
   const line=tvcLine();if(!line){alert('先に「2.」に出力データを入れてください');return;}
+  const base=tvcUrl();if(!base){alert('⚙ 設定の「TradingView」の URL を確かめてください');return;}
+  if(_tvcExt){
+    const items=(k?[k]:Object.keys(TVC)).map(x=>({k:x,w:TVC[x].w,h:TVC[x].h,name:TVC[x].n}));
+    _tvcWait=null;
+    window.postMessage({ktTvc:'tool',t:'open',items,url:base,sym,line,code:getTicker(),pj:KTStore.cur.price||'',tok:_tvcTok},location.origin);
+    tvcSay('開いたウィンドウの緑のボタンを押すと入ります');return;
+  }
+  if(!k){alert('3つまとめて開くには、Chrome の拡張「決算ツール：TradingView の画像」が必要です。入れたあと、この画面を再読み込みしてください。');return;}
   // データをコピーすると、クリップボードに残っていた前の画像も消える（戻ったときに別の画像を入れないため）
   try{await navigator.clipboard.writeText(line);}catch(e){alert('データをコピーできませんでした。もう一度押してください');return;}
-  const base=(String(kgGet('tv-url-'+k)||'').trim()||'https://jp.tradingview.com/chart/').split(/[?#]/)[0],z=tvcWin(k);
-  if(!/^https:\/\/([a-z]+\.)?tradingview\.com\//.test(base)){alert('⚙ 共通設定の TradingView の URL を確かめてください');return;}
+  const z=tvcWin(k);
   _tvcWait={k,code:getTicker()};
   const win=window.open(`${base}?symbol=${encodeURIComponent(sym)}&interval=W`,'kt-tvc-'+k,`popup,width=${Math.round(z.w)},height=${Math.round(z.h)}`);
   if(!win){_tvcWait=null;alert('ウィンドウを開けませんでした。ブラウザのポップアップの許可を確かめてください');return;}
   tvcSay(TVC[k].n+'：データを貼って撮り、この画面に戻ると入ります');
 }
+window.addEventListener('message',async e=>{
+  const m=e.data;if(e.source!==window||!m||m.ktTvc!=='ext')return;
+  if(m.t==='hello'){_tvcExt=true;tvcRender();}
+  if(m.t==='error')tvcSay(m.msg);
+  if(m.t==='shot'){
+    const done=(ok,msg)=>window.postMessage({ktTvc:'tool',t:'done',id:m.id,ok,msg},location.origin);
+    // 開いたときと同じ PJ・銘柄のときだけ入れる（別の PJ に入れない）
+    if(!TVC[m.k]||m.code!==getTicker()||(m.pj?m.pj!==KTStore.cur.price:m.tok!==_tvcTok)||window._ktSwitching){done(false,'ツールで別のPJを開いています。元のPJを開いてください');return;}
+    try{await tvcPut(m.k,await (await fetch(m.url)).blob(),true);done(!!_tvc[m.k]);}catch(err){done(false,(err&&err.message)||String(err));}
+  }
+});
+setTimeout(()=>window.postMessage({ktTvc:'tool',t:'ping'},location.origin),0);
 // 撮った画像の外側の枠（作成者名・ロゴの帯）を切る。白い行・列が半分を超える範囲を、チャートとみなす
 async function tvcTrim(blob){
   const bm=await createImageBitmap(blob),cv=document.createElement('canvas');cv.width=bm.width;cv.height=bm.height;
@@ -8506,11 +8528,12 @@ async function tvcReadClip(){
   for(const it of await navigator.clipboard.read())for(const t of it.types)if(t.startsWith('image/'))return await it.getType(t);
   return null;
 }
-async function tvcPut(k,blob){
+async function tvcPut(k,blob,ext){
   const seq=_tvcSeq,code=getTicker(),g=await tvcTrim(blob);if(seq!==_tvcSeq)return;   // 途中で PJ を替えた
   g.code=code;g.t=Date.now();_tvc[k]=g;
   const T=TVC[k],off=(g.w/g.h)/(T.w/T.h)-1;let m='✓ '+T.n+' に入れました';
-  if(Math.abs(off)>.04){
+  if(ext&&Math.abs(off)>.04)m+='。縦横の比が枠と少し違うので、余白が出ます';
+  else if(Math.abs(off)>.04){
     // 開いた大きさと、撮れた大きさの差から、次に開く大きさを直す。差が大きすぎるときは別のウィンドウで撮ったとみて直さない
     const r=window.devicePixelRatio||1,dw=T.w-g.w/r,dh=T.h-g.h/r,z=tvcWin(k);
     if(Math.abs(dw)<250&&Math.abs(dh)<250){tvcWinSet(k,{w:Math.max(400,z.w+dw),h:Math.max(250,z.h+dh)});m+='。縦横の比が合わないので、次に開く大きさを直しました。もう一度「開く」から撮ってください';}
@@ -8533,7 +8556,7 @@ window.addEventListener('focus',async()=>{
   w.busy=0;
 });
 async function tvcDel(k){if(!confirm(TVC[k].n+' の画像を消しますか？'))return;delete _tvc[k];tvcSay('');renderPrev();try{await KT_FILES.del('tvc:'+k);}catch(e){}}
-function tvcReset(){_tvcSeq++;_tvc={};_tvcWait=null;_tvcMsg='';tvcRender();}
+function tvcReset(){_tvcSeq++;_tvcTok=String(Math.random());_tvc={};_tvcWait=null;_tvcMsg='';tvcRender();}
 async function tvcLoad(){
   const seq=++_tvcSeq,o={};
   for(const k of Object.keys(TVC)){try{const g=await KT_FILES.get('tvc:'+k);if(g&&g.url)o[k]=g;}catch(e){}}
@@ -8544,7 +8567,8 @@ function tvcRender(){
   const box=document.getElementById('tvc-box');if(!box)return;
   if(!tvcOn()){box.innerHTML='';return;}
   const code=getTicker(),st=k=>{const g=_tvc[k];if(!g)return '<span style="color:var(--text-sub);">未設定</span>';if(g.code&&g.code!==code)return `<span style="color:#ef4444;">別の銘柄（${esc(g.code)}）</span>`;const d=new Date(g.t);return `<span style="color:#16a34a;">✓ ${d.getMonth()+1}/${d.getDate()}</span>`;};
-  box.innerHTML='<div style="font-size:10px;color:var(--text-sub);" title="開くと、銘柄・週足・枠に合う大きさで TradingView が開き、スクリプトに貼るデータもコピーされます。TradingView で「画像をコピー」して、この画面に戻ると入ります（最初の1回だけ、クリップボードの許可がいります）">「開く」→ データを貼って撮る → この画面に戻ると入ります</div>'
+  box.innerHTML='<button type="button" class="btn btn-full" onclick="tvcOpen()" title="01・03・06 の TradingView を同時に開きます。それぞれの緑のボタンを押すと、この画面に入ります">TradingView を3つ開く</button>'
+    +(_tvcExt?'':'<div style="font-size:10px;color:var(--text-sub);" title="Chrome の拡張が入っていないときの使い方。開くと、銘柄・週足・枠に合う大きさで TradingView が開き、スクリプトに貼るデータもコピーされます。TradingView で「画像をコピー」して、この画面に戻ると入ります（最初の1回だけ、クリップボードの許可がいります）">拡張なし：「開く」→ データを貼って撮る → この画面に戻ると入ります</div>')
     +Object.keys(TVC).map(k=>`<div class="row" style="flex-wrap:nowrap;gap:4px;align-items:center;margin-top:4px;"><span style="font-size:11px;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${TVC[k].n}</span><span style="font-size:11px;flex:none;">${st(k)}</span><button type="button" class="btn-sm" style="flex:none;" onclick="tvcOpen('${k}')">開く</button><button type="button" class="btn-sm" style="flex:none;" onclick="tvcPaste('${k}')">貼り付け</button><button type="button" class="btn-sm" style="flex:none;${_tvc[k]?'':'visibility:hidden;'}" title="画像を消す" onclick="tvcDel('${k}')">✕</button></div>`).join('')
     +'<div class="row" style="flex-wrap:nowrap;gap:4px;margin-top:4px;"><button type="button" class="btn-sm" style="flex:1;" title="自分で TradingView を開くとき用（TSE:6723 の形）" onclick="tvcCopy(\'code\')">コードをコピー</button><button type="button" class="btn-sm" style="flex:1;" title="スクリプトの設定に貼る1行（01・03・06 とも同じ）" onclick="tvcCopy(\'data\')">データをコピー</button></div>'
     +(_tvcMsg?`<div style="font-size:11px;margin-top:4px;">${esc(_tvcMsg)}</div>`:'');
@@ -17971,7 +17995,7 @@ const KG_ITEMS=[
     tip:'縦のサムネの'+n+'の欄の型。{上段}{中段}{下段}＝横のサムネの各段、{期間}＝横の上段の「で」まで（例：１ヶ月で）、{変動}＝その後ろ（例：*40％下落*）、｜＝改行。決まった文も書けます（色指定: *オレンジ* #水色# %黄色%）。変えたあとは、サムネの画面の「📥 上の文から作り直す」で欄に入ります（直していない欄は自動で追従）'})),
   {g:'thumb',key:'ev-th3',label:'決算の分析動画：3段目',ids:[],def:'図解で%決算解説%',tip:'決算の分析動画のサムネの3段目（決まった文）。上段＝今回の評価と株価の動き、中段＝社名は自動。色指定: *オレンジ* #水色# %黄色%'},
   {g:'thumb',key:'ea-th3',label:'決算のブログ：アイキャッチの3段目',ids:[],def:'かんたん%決算解説%',tip:'決算分析の「ブログ用 ZIP」のアイキャッチの3段目。上段・中段は分析動画の横サムネと同じ。色指定: *オレンジ* #水色# %黄色%'},
-  ...[['01','01 現状整理'],['03','03 12か月後'],['06','06 まとめ']].map(([k,n])=>({g:'tv',key:'tv-url-'+k,label:n,ids:[],def:'',tip:'TradingView でレイアウトを開いたときの URL（https://jp.tradingview.com/chart/〇〇/）'})),
+  {g:'tv',key:'tv-url',label:'レイアウトの URL',ids:[],def:'https://jp.tradingview.com/chart/y93liooy/',tip:'「株価分析スライド用」のスクリプトを入れたレイアウトを開いたときの URL（https://jp.tradingview.com/chart/〇〇/）。01・03・06 とも同じものを使います'},
   {g:'voice',key:'tts-voice',label:'台本の声',ids:['vd-tts-voice','ev-tts-voice']},
   {g:'voice',key:'tts-model',label:'台本の声のモデル',ids:['vd-tts-model','ev-tts-model']},
   {g:'voice',key:'tts-speed',label:'台本の読み上げの速さ',ids:['vd-tts-speed','ev-tts-speed'],def:'faster',opts:[['normal','ふつう'],['fast','少し速め'],['faster','速め']],tip:'縦動画（株価分析・決算分析）の読み上げの頭に付ける指示（分析動画と同じ文）。変えたあとは「🔄 全部作り直す」で音声を作り直してください'},
@@ -22594,7 +22618,7 @@ async function dgCopy(id,btn){
 
     <div class="kg-sec">
       <h3>TradingView（株価分析のチャート）</h3>
-      <div class="kg-note">「開く」で開くレイアウトの URL。空なら、最後に使ったレイアウトが開きます。</div>
+      <div class="kg-note">「開く」で開くレイアウト。「株価分析スライド用」のスクリプトを入れたものにします。</div>
       <div id="kg-g-tv"></div>
     </div>
 

@@ -1,0 +1,61 @@
+// TradingView のページ側。拡張が開いたウィンドウでだけ動く（job が届くまで何もしない）
+// 使うのはページが持っている TradingViewApi（公開の仕様ではないので、TradingView の更新で変わることがある）
+(() => {
+  let job = null, onFit = null;
+  // 撮ったあとに自動で閉じるとき、「このサイトを離れますか」を出さない
+  window.addEventListener('beforeunload', e => { if (job) { e.stopImmediatePropagation(); delete e.returnValue; } }, true);
+  const post = o => window.postMessage({ ktTvc: 'tvmain', ...o }, location.origin);
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  const until = async (f, ms, msg) => { const end = Date.now() + ms; for (;;) { let v = null; try { v = f(); } catch (e) {} if (v) return v; if (Date.now() > end) throw new Error(msg); await sleep(250); } };
+  const chart = () => window.TradingViewApi.activeChart();
+  const WEEKS = 53;
+
+  async function setup() {
+    await until(() => window.TradingViewApi && chart(), 30000, 'チャートを読み込めませんでした。開き直してください');
+    // 銘柄と週足（URL で渡している。効かないレイアウトのときのために見て、違えば替える）
+    const isSym = () => String(chart().symbol()).toUpperCase().endsWith(job.sym.split(':').pop()), isW = () => /^1?W$/.test(chart().resolution());
+    try { await until(() => isSym() && isW(), 8000, ''); } catch (e) { if (!isSym()) chart().setSymbol(job.sym); if (!isW()) chart().setResolution('1W'); await until(() => isSym() && isW(), 12000, '銘柄か週足に切り替えられませんでした'); }
+    const st = await until(() => { const s = chart().getAllStudies().find(s => /株価分析スライド用/.test(s.name)); return s && chart().getStudyById(s.id); }, 15000, 'このレイアウトに「株価分析スライド用」がありません');
+    // チャートの大きさを、スライドの枠にそろえる
+    for (let i = 0; i < 4; i++) {
+      const b = document.querySelector('.chart-container').getBoundingClientRect(), dw = job.w - b.width, dh = job.h - b.height;
+      if (Math.abs(dw) < 3 && Math.abs(dh) < 3) break;
+      await new Promise(r => { onFit = r; post({ t: 'fit', dw, dh }); setTimeout(r, 3000); });
+      await sleep(600);
+    }
+    // スクリプトの設定（表示・データ）
+    const info = st.getInputsInfo(), find = re => info.find(i => re.test(i.name));
+    const mode = find(/^表示$/), data = find(/^データ/);
+    if (!mode || !data) throw new Error('スクリプトが古いままです。新しいスクリプトに入れ替えてください');
+    const opt = (mode.options || []).find(o => String(o).startsWith(job.k));
+    if (!opt) throw new Error('スクリプトの「表示」に ' + job.k + ' がありません');
+    st.setInputValues([{ id: mode.id, value: opt }, { id: data.id, value: job.line }]);
+    // 拡大率と右の余白（週の数）。01 は左の指標の表（27％）を空ける
+    const ts = chart().getTimeScale(), W = ts.width();
+    const right = { '01': 2, '03': 25, '06': 77 }[job.k], use = job.k === '01' ? W * 0.73 - 24 : W - 10;
+    const zoom = () => { ts.setBarSpacing(use / (WEEKS + right)); ts.setRightOffset(right); };
+    try { const p = chart().getPanes()[0].getMainSourcePriceScale(); p.setMode(0); p.setAutoScale(true); } catch (e) {}
+    zoom(); await sleep(800);
+    await until(() => !st.isLoading(), 30000, 'スクリプトの計算が終わりません。開き直してください');
+    if (st.hasError && st.hasError()) throw new Error('スクリプトでエラーが出ています');
+    zoom(); await sleep(1200);
+  }
+  async function shot() {
+    const c = await window.TradingViewApi.takeClientScreenshot();
+    // 外側の枠（上に作成者名、下にロゴ）を切る。チャートの大きさは分かっているので、上の帯（28px）と左右の余白から位置を出す。
+    // 数ピクセルずれて黒い枠が残っても、ツール側（tvcTrim）がもう一度切る
+    const z = Math.max(1, devicePixelRatio), b = document.querySelector('.chart-container').getBoundingClientRect(), w = Math.round(b.width * z), h = Math.round(b.height * z);
+    const x = Math.round((c.width - w) / 2), y = Math.round(28 * z), cut = 2;
+    if (x < 0 || y + h > c.height) return post({ t: 'image', url: c.toDataURL('image/png') });
+    const o = document.createElement('canvas'); o.width = w - cut * 2; o.height = h - cut * 2;
+    o.getContext('2d').drawImage(c, x + cut, y + cut, o.width, o.height, 0, 0, o.width, o.height);
+    post({ t: 'image', url: o.toDataURL('image/png') });
+  }
+  window.addEventListener('message', e => {
+    const m = e.data;
+    if (e.source !== window || !m || m.ktTvc !== 'tv') return;
+    if (m.t === 'job' && !job) { job = m.job; setup().then(() => post({ t: 'ready' }), e => post({ t: 'error', msg: String((e && e.message) || e) })); }
+    if (m.t === 'fitted' && onFit) onFit();
+    if (m.t === 'shot' && job) shot().catch(e => post({ t: 'error', retry: true, msg: '撮れませんでした（押すともう一度）' }));
+  });
+})();
