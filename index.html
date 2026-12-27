@@ -73,10 +73,10 @@
         .input-row { display: flex; gap: 8px; align-items: center;}
         .input-row input[type="text"], .input-row input[type="date"], .input-row select { padding: 8px; border: 1px solid #ccc; border-radius: 4px; font-size: 13px; font-family: inherit; box-sizing: border-box; }
         
-        .btn-sub { background: #e2e8f0; color: #475569; font-size: 13px; padding: 5px 6px; flex: 1; border: none; border-radius: 4px; cursor: pointer; font-weight: bold; transition: 0.2s; white-space: nowrap;}
+        .btn-sub { background: #f8fafc; color: #475569; font-size: 13px; padding: 5px 6px; flex: 1; border: none; border-radius: 4px; cursor: pointer; font-weight: bold; transition: 0.2s; white-space: nowrap;}
         .btn-sub:hover { background: #cbd5e1; }
         
-        .btn-prompt { background: #475569; color: white; font-size: 13px; padding: 6px 4px; flex: 1; border: none; border-radius: 4px; cursor: pointer; font-weight: bold; transition: 0.2s; white-space: nowrap; text-align: center;}
+        .btn-prompt { background: #334155; color: white; font-size: 13px; padding: 6px 4px; flex: 1; border: none; border-radius: 4px; cursor: pointer; font-weight: bold; transition: 0.2s; white-space: nowrap; text-align: center;}
         .btn-prompt:hover { opacity: 0.9; }
 
         textarea { width: 100%; height: 88px; font-family: monospace; padding: 8px; border: 1px solid #ccc; border-radius: 4px; resize: vertical; box-sizing: border-box;}
@@ -422,7 +422,7 @@
 .btn{background:var(--accent);color:#fff;border:none;border-radius:5px;padding:6px 12px;font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap;}
 .btn:hover{opacity:.85;}
 .btn:disabled{opacity:.4;cursor:not-allowed;}
-.btn-sm{background:#e2e8f0;border:1px solid var(--border);color:var(--text-main);border-radius:4px;padding:3px 8px;font-size:11px;cursor:pointer;white-space:nowrap;}
+.btn-sm{background:#f8fafc;border:1px solid var(--border);color:var(--text-main);border-radius:4px;padding:3px 8px;font-size:11px;cursor:pointer;white-space:nowrap;}
 .btn-sm:hover{background:#cbd5e1;}
 .btn-danger{background:#fee2e2;border:1px solid #fecaca;color:#b91c1c;border-radius:4px;padding:3px 8px;font-size:11px;cursor:pointer;}
 .btn-full{width:100%;padding:5px;font-size:12px;}
@@ -594,7 +594,7 @@ body:not(.kt-yt) #yt-root>.sa-subtabs{position:static;}
 .ya-ln{flex-wrap:wrap;} .ya-ctl{flex:0 1 236px;width:auto;min-width:0;}
 .ya-tx{flex:1 1 12em;min-width:0;} .ya-ln.cut .ya-tx{color:#94a3b8;text-decoration:line-through;} .ya-tx del{color:#dc2626;background:#fee2e2;}
 .ya-adj{display:inline-flex;align-items:center;gap:1px;}
-.ya-nd{flex:none;padding:0 4px;font-size:10px;line-height:16px;border:1px solid #cbd5e1;background:#f1f5f9;border-radius:3px;cursor:pointer;}
+.ya-nd{flex:none;padding:0 4px;font-size:10px;line-height:16px;border:1px solid #cbd5e1;background:#f8fafc;border-radius:3px;cursor:pointer;}
 .ya-part{display:inline-flex;align-items:center;gap:2px;}
 .ya-go{flex:none;padding:0 6px;font-size:10px;line-height:16px;border:1px solid #93c5fd;background:#eff6ff;color:#1d4ed8;border-radius:3px;cursor:pointer;}
 .ya-go.on{background:#dc2626;color:#fff;border-color:#dc2626;}
@@ -1057,7 +1057,7 @@ body:not(.kt-yt) #yt-root>.sa-subtabs{position:static;}
 .sa .sa-sub{font-size:12px;font-weight:bold;color:var(--text-sub);margin-top:6px;border-bottom:1px solid #ccc;padding-bottom:2px;}
 .sa .row{gap:8px;}
 .sa .btn{background:var(--accent);color:#fff;font-size:13px;padding:8px 6px;border-radius:4px;font-weight:bold;}
-.sa .btn-sm{background:#e2e8f0;color:#475569;font-size:13px;padding:5px 6px;border:none;border-radius:4px;font-weight:bold;}
+.sa .btn-sm{background:#f8fafc;color:#475569;font-size:13px;padding:5px 6px;border:none;border-radius:4px;font-weight:bold;}
 .sa .btn-sm:hover{background:#cbd5e1;}
 .sa .btn-danger{background:#fee2e2;color:#b91c1c;border:none;font-size:13px;padding:5px 6px;font-weight:bold;}
 .sa input[type=text],.sa input[type=date],.sa select{padding:8px;border:1px solid #ccc;border-radius:4px;font-size:13px;background:#fff;color:var(--text-main);}
@@ -1295,11 +1295,12 @@ body:not(.kt-yt) #yt-root>.sa-subtabs{position:static;}
       /* ボタン */
       .btn-sub, .btn-sm, .btn-danger, .btn-prompt, button.main-btn, .control-panel .btn, .kt-pjbtn, .sa-subtab, .mode-tab { font-family: inherit; }
       .btn-sub {
-        border-radius: var(--ui-radius-s); padding: 7px 8px; font-size: 12.5px; color: var(--ui-ink-2); background: #eef2f7;
-        box-shadow: inset 0 0 0 1px rgba(15,23,42,.05); transition: .15s;
+        border-radius: var(--ui-radius-s); padding: 7px 8px; font-size: 12.5px; color: var(--ui-ink-2); background: #f8fafc;
+        transition: .15s;
       }
       .btn-sub:hover { filter: brightness(.97); transform: translateY(-1px); box-shadow: 0 3px 8px -3px rgba(15,23,42,.3); }
       .btn-sub:active { transform: none; }
+      .btn-sub:not([style*="background"]), .sa .btn-sm:not([style*="background"]) { box-shadow: inset 0 0 0 1px var(--ui-line-strong); }   /* 無色のボタンは薄い枠で見分ける */
       .btn-prompt { border-radius: var(--ui-radius-s); padding: 8px 6px; font-size: 12.5px; background: #334155; box-shadow: 0 1px 2px rgba(15,23,42,.15); transition: .15s; }
       .btn-prompt:hover { opacity: 1; background: #1e293b; transform: translateY(-1px); box-shadow: 0 4px 10px -4px rgba(15,23,42,.45); }
       button.main-btn {
@@ -1440,7 +1441,7 @@ body:not(.kt-yt) #yt-root>.sa-subtabs{position:static;}
             </div>
             <div class="input-row" style="margin-top: 4px; align-items: center; justify-content: space-between;">
                 <label style="font-size:11px; color:#555; font-weight:bold;">FCレポート貼付欄</label>
-                <button class="btn-sub" onclick="pasteFactCheckReport()" style="padding: 3px 10px; font-size: 11px; flex: none; background: #e2e8f0;">📋 貼付</button>
+                <button class="btn-sub" onclick="pasteFactCheckReport()" style="padding: 3px 10px; font-size: 11px; flex: none; ">📋 貼付</button>
             </div>
             <textarea id="fc-report" placeholder="ファクトチェック対象のレポートをここに貼り付けてください（ファクトCKボタンで末尾に自動追加されます）" style="font-size:11px; height:52px; min-height:40px; margin-top:2px;"></textarea>
             <div class="input-row" style="margin-top: 4px;">
@@ -1490,7 +1491,7 @@ body:not(.kt-yt) #yt-root>.sa-subtabs{position:static;}
                 <summary style="font-size:11px; color:var(--text-sub); cursor:pointer;" title="「💬 プロンプトをコピー」でプロンプトのコピーと添付ZIP（決算資料・株探の取得データ・分析レポート）の保存が同時に行われます。ChatGPTにZIPを添付してプロンプトを貼り、返ってきた答えを全部コピーして「📋 貼り付けて展開」を押すと、2. の欄と分析動画のデータに入ります。">手動で作る（ChatGPT など。APIが混んでいるとき）</summary>
                 <div style="font-size:11px; color:var(--text-sub); margin-top:4px;" title="ChatGPTの答えは、右下のコピーボタンで全部コピーしてください。">ZIPを添付してプロンプトを貼り、答えを全部コピーして貼り付け。</div>
                 <div class="input-row" style="margin-top:4px;">
-                    <button class="btn-sm km-copy" onclick="earnManualCopy(this)" style="flex:1; min-width:0; background:#475569; color:#fff;">💬 プロンプトをコピー</button>
+                    <button class="btn-sm km-copy" onclick="earnManualCopy(this)" style="flex:1; min-width:0; background:#334155; color:#fff;">💬 プロンプトをコピー</button>
                     <button class="btn-sm km-paste" onclick="earnManualPaste()" style="flex:1; min-width:0;">📋 貼り付けて展開</button>
                 </div>
                 <textarea id="earn-manual-paste" class="km-ta" placeholder="ChatGPT の答え（テキストと json のコードブロック）をここに貼り付け" style="font-size:11px; height:52px; min-height:40px; margin-top:4px; font-family:monospace;"></textarea>
@@ -1524,16 +1525,16 @@ body:not(.kt-yt) #yt-root>.sa-subtabs{position:static;}
             <div class="section-heading" style="display: flex; justify-content: space-between; border-bottom: none; padding-bottom: 0; align-items:center;">
                 <span style="border-bottom: 2px solid var(--accent); padding-bottom: 4px;">2. データ入力 ＆ 画像生成</span>
                 <span style="display:flex; gap:4px; flex:none;">
-                    <button class="btn-sub" onclick="pasteFromClipboard()" style="padding: 4px 12px; font-size: 11px; flex: none; background: #e2e8f0;">📋 貼付</button>
-                    <button class="btn-sub" onclick="complementEarnData()" title="株探の取得値で数値を上書き補完（出力データ作成時は自動実行済み）" style="padding: 4px 12px; font-size: 11px; flex: none; background: #e2e8f0;">📋 データ補完</button>
+                    <button class="btn-sub" onclick="pasteFromClipboard()" style="padding: 4px 12px; font-size: 11px; flex: none; ">📋 貼付</button>
+                    <button class="btn-sub" onclick="complementEarnData()" title="株探の取得値で数値を上書き補完（出力データ作成時は自動実行済み）" style="padding: 4px 12px; font-size: 11px; flex: none; background:#0891b2;color:#fff;">📋 データ補完</button>
                 </span>
             </div>
             <textarea id="input-data" placeholder="NotebookLMで整形されたテキストをここにペーストしてください"></textarea>
-            <button class="main-btn" onclick="renderImage()" style="margin-bottom: 4px;">画像生成</button>
+            <button class="main-btn" onclick="renderImage()" style="background:#0891b2;color:#fff;margin-bottom: 4px;">画像生成</button>
             <div style="display:flex; gap:6px;">
-                <button class="main-btn download-btn" style="flex:1; font-size:13px; padding:10px 4px;" onclick="downloadImage()">💾 通常保存</button>
-                <button class="main-btn" style="flex:1; background:#7c3aed; font-size:13px; padding:10px 4px;" onclick="downloadSquareImage()">▶ 正方形</button>
-                <button class="main-btn" style="flex:1; background:#0ea5e9; font-size:13px; padding:10px 4px;" onclick="downloadWideImage()">🎬 横長</button>
+                <button class="main-btn download-btn" style="background:#0d9488;color:#fff;flex:1; font-size:13px; padding:10px 4px;" onclick="downloadImage()">💾 通常保存</button>
+                <button class="main-btn" style="flex:1; background:#0d9488; font-size:13px; padding:10px 4px;" onclick="downloadSquareImage()">▶ 正方形</button>
+                <button class="main-btn" style="flex:1; background:#0d9488; font-size:13px; padding:10px 4px;" onclick="downloadWideImage()">🎬 横長</button>
             </div>
             
             <div id="mobile-preview-area">
@@ -1576,7 +1577,7 @@ body:not(.kt-yt) #yt-root>.sa-subtabs{position:static;}
             <details class="km-manual" style="margin-top:6px;">
               <summary style="font-size:11px;color:var(--text-sub);cursor:pointer;" title="「💬 プロンプトをコピー」でプロンプトのコピーと添付ZIP（決算資料）の保存が同時に行われます。ChatGPT に ZIP を添付してプロンプトを貼り、返ってきた JSON を貼り付けます">手動で作る（ChatGPT など。API が混んでいるとき）</summary>
               <div class="input-row" style="margin-top:4px;">
-                <button class="btn-sm km-copy" onclick="evVizCopyPrompt(this)" style="flex:1;min-width:0;background:#475569;color:#fff;" title="プロンプトをコピーし、添付 ZIP（決算資料）も保存します。ChatGPT に ZIP を添付してプロンプトを貼ってください">💬 プロンプトをコピー</button>
+                <button class="btn-sm km-copy" onclick="evVizCopyPrompt(this)" style="flex:1;min-width:0;background:#334155;color:#fff;" title="プロンプトをコピーし、添付 ZIP（決算資料）も保存します。ChatGPT に ZIP を添付してプロンプトを貼ってください">💬 プロンプトをコピー</button>
                 <button class="btn-sm km-paste" onclick="evVizPaste()" style="flex:1;min-width:0;" title="クリップボードの答え（json）を下の欄に貼ります">📋 貼り付け</button>
               </div>
               <textarea id="ev-viz-paste" class="km-ta" placeholder="AI の出力（json のコードブロックのまま）をここに貼り付け" style="font-size:11px;height:60px;min-height:40px;margin-top:4px;font-family:monospace;"></textarea>
@@ -1587,12 +1588,12 @@ body:not(.kt-yt) #yt-root>.sa-subtabs{position:static;}
                 <button class="btn-prompt" onclick="evVizFixCopy(this)" title="指摘を直した JSON を全文出させる文をコピーします。直した全文を欄に貼り直してください">🔧 修正</button>
               </div>
               <div class="input-row" style="margin-top:4px;">
-                <button class="btn-sm" onclick="evVizLoadPasted()" style="flex:1;min-width:0;background:#4f46e5;color:#fff;" title="欄の JSON を検証して動画データにします（FC で直した全文を貼り直してから）">✅ 読み込む</button>
+                <button class="btn-sm" onclick="evVizLoadPasted()" style="flex:1;min-width:0;" title="欄の JSON を検証して動画データにします（FC で直した全文を貼り直してから）">✅ 読み込む</button>
               </div>
             </details>
             <div class="input-row" style="margin-top:6px;">
-              <button class="btn-sub" onclick="evVizDownload('props')" style="flex:1;font-size:11px;" title="MP4 は「📣 SNS」タブの「縦の MP4 を書き出す」「横の MP4 を書き出す」でブラウザだけで作れます（Chrome / Edge、数分）。高画質が要るときは「💾 MP4用データ」を kessan-visualizer の npm run render に渡す。">💾 MP4用データ</button>
-              <button class="btn-sub" onclick="evVizDownload('viz')" style="flex:1;font-size:11px;">💾 JSON</button>
+              <button class="btn-sub" onclick="evVizDownload('props')" style="background:#0d9488;color:#fff;flex:1;font-size:11px;" title="MP4 は「📣 SNS」タブの「縦の MP4 を書き出す」「横の MP4 を書き出す」でブラウザだけで作れます（Chrome / Edge、数分）。高画質が要るときは「💾 MP4用データ」を kessan-visualizer の npm run render に渡す。">💾 MP4用データ</button>
+              <button class="btn-sub" onclick="evVizDownload('viz')" style="background:#0d9488;color:#fff;flex:1;font-size:11px;">💾 JSON</button>
               <button class="btn-sub" onclick="evVizClear()" style="flex:none;font-size:11px;background:#fee2e2;">🗑 消す</button>
             </div>
             <!-- 抽出データ（文・数字）を画面で直す。部品の KessanViz.mountEdit。直すと動画データを作り直してプレビューに反映 -->
@@ -1672,7 +1673,7 @@ body:not(.kt-yt) #yt-root>.sa-subtabs{position:static;}
             </div>
             <details style="margin-top:4px;"><summary style="font-size:11px;color:var(--text-sub);cursor:pointer;" title="ChatGPT にプロンプトを貼り、返ってきた文をまるごとコピーして「📋 貼り付け」を押すと、note とブログの欄に分けて入ります">手動で作る（ChatGPT など。APIが混んでいるとき）</summary>
               <div class="input-row" style="margin-top:4px;">
-                <button class="btn-sm" onclick="eaCopyPrompt(this)" style="flex:1;min-width:0;background:#475569;color:#fff;">💬 プロンプト</button>
+                <button class="btn-sm" onclick="eaCopyPrompt(this)" style="flex:1;min-width:0;background:#334155;color:#fff;">💬 プロンプト</button>
                 <button class="btn-sm" onclick="eaArtPaste()" style="flex:1;min-width:0;">📋 貼り付け</button>
               </div>
             </details>
@@ -1693,20 +1694,20 @@ body:not(.kt-yt) #yt-root>.sa-subtabs{position:static;}
             <div style="font-size:11px;color:var(--text-sub);" title="表は使わない（noteは表を表示できない）。最初の段落のあとに注意書きが入ります">表なし。最初の段落のあとに注意書きが入ります。</div>
             <div class="input-row" style="margin-top:4px;">
               <button class="btn-sm" onclick="eaArtAi(this,'n')" style="flex:1;min-width:0;background:#4f46e5;color:#fff;" title="noteだけを API で作り直します（もう一方の記事はそのまま）">🤖 noteだけ作る</button>
-              <button class="btn-sm" onclick="eaNoteThumbDownload(this)" style="flex:none;" title="note に上げるサムネ（1920×1080・jpg）。ブログのアイキャッチと同じ画像で、3段目は ⚙ 共通設定「決算のブログ：アイキャッチの3段目」">🖼 サムネ</button>
+              <button class="btn-sm" onclick="eaNoteThumbDownload(this)" style="background:#0d9488;color:#fff;flex:none;" title="note に上げるサムネ（1920×1080・jpg）。ブログのアイキャッチと同じ画像で、3段目は ⚙ 共通設定「決算のブログ：アイキャッチの3段目」">🖼 サムネ</button>
             </div>
             <details style="margin-top:4px;"><summary style="font-size:11px;color:var(--text-sub);cursor:pointer;">noteだけ手動で作る</summary>
               <div class="input-row" style="margin-top:4px;">
-                <button class="btn-sm" onclick="eaCopyPrompt(this,'n')" style="flex:1;min-width:0;background:#475569;color:#fff;">💬 プロンプト</button>
+                <button class="btn-sm" onclick="eaCopyPrompt(this,'n')" style="flex:1;min-width:0;background:#334155;color:#fff;">💬 プロンプト</button>
                 <button class="btn-sm" onclick="eaArtPaste('n')" style="flex:1;min-width:0;">📋 貼り付け</button>
               </div>
             </details>
             <div id="ea-n-status" style="display:none;font-size:11px;margin-top:3px;"></div>
-            <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px;"><label style="font-size:11px;color:var(--text-sub);">タイトル</label><button class="btn-sm" onclick="copyText(document.getElementById('ea-n-title').value,this)">📋 コピー</button></div>
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px;"><label style="font-size:11px;color:var(--text-sub);">タイトル</label><button class="btn-sm" onclick="copyText(document.getElementById('ea-n-title').value,this)" style="background:#0d9488;color:#fff;">📋 コピー</button></div>
             <input type="text" id="ea-n-title" oninput="saveState()" placeholder="生成後にタイトルが入ります" style="width:100%;box-sizing:border-box;font-size:11px;">
-            <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px;"><label style="font-size:11px;color:var(--text-sub);">本文（note）</label><button class="btn-sm" onclick="copyText(document.getElementById('ea-n-body').value,this)">📋 コピー</button></div>
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px;"><label style="font-size:11px;color:var(--text-sub);">本文（note）</label><button class="btn-sm" onclick="copyText(document.getElementById('ea-n-body').value,this)" style="background:#0d9488;color:#fff;">📋 コピー</button></div>
             <textarea id="ea-n-body" oninput="saveState()" placeholder="生成後にnote記事本文が入ります" style="min-height:130px;font-size:11px;"></textarea>
-            <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px;"><label style="font-size:11px;color:var(--text-sub);">ハッシュタグ</label><button class="btn-sm" onclick="copyText(document.getElementById('ea-n-tags').value,this)">📋 コピー</button></div>
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px;"><label style="font-size:11px;color:var(--text-sub);">ハッシュタグ</label><button class="btn-sm" onclick="copyText(document.getElementById('ea-n-tags').value,this)" style="background:#0d9488;color:#fff;">📋 コピー</button></div>
             <input type="text" id="ea-n-tags" oninput="saveState()" placeholder="生成後にハッシュタグが入ります" style="width:100%;box-sizing:border-box;font-size:11px;">
             <div class="input-row" style="flex-wrap:nowrap;gap:4px;align-items:center;margin-top:10px;">
               <label style="font-size:11px;color:var(--text-sub);flex:none;">関連記事</label>
@@ -1737,23 +1738,23 @@ body:not(.kt-yt) #yt-root>.sa-subtabs{position:static;}
             </div>
             <details style="margin-top:4px;"><summary style="font-size:11px;color:var(--text-sub);cursor:pointer;">ブログだけ手動で作る</summary>
               <div class="input-row" style="margin-top:4px;">
-                <button class="btn-sm" onclick="eaCopyPrompt(this,'b')" style="flex:1;min-width:0;background:#475569;color:#fff;">💬 プロンプト</button>
+                <button class="btn-sm" onclick="eaCopyPrompt(this,'b')" style="flex:1;min-width:0;background:#334155;color:#fff;">💬 プロンプト</button>
                 <button class="btn-sm" onclick="eaArtPaste('b')" style="flex:1;min-width:0;">📋 貼り付け</button>
               </div>
             </details>
             <div id="ea-b-status" style="display:none;font-size:11px;margin-top:3px;"></div>
-            <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px;"><label style="font-size:11px;color:var(--text-sub);">タイトル</label><button class="btn-sm" onclick="copyText(document.getElementById('ea-b-title').value,this)">📋 コピー</button></div>
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px;"><label style="font-size:11px;color:var(--text-sub);">タイトル</label><button class="btn-sm" onclick="copyText(document.getElementById('ea-b-title').value,this)" style="background:#0d9488;color:#fff;">📋 コピー</button></div>
             <input type="text" id="ea-b-title" oninput="saveState()" placeholder="生成後にタイトルが入ります" style="width:100%;box-sizing:border-box;font-size:11px;">
-            <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px;"><label style="font-size:11px;color:var(--text-sub);" title="ブログが記事の頭に出す3行。無料で読める範囲の内容だけ">要点（3行）</label><button class="btn-sm" onclick="copyText(document.getElementById('ea-b-points').value,this)">📋 コピー</button></div>
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px;"><label style="font-size:11px;color:var(--text-sub);" title="ブログが記事の頭に出す3行。無料で読める範囲の内容だけ">要点（3行）</label><button class="btn-sm" onclick="copyText(document.getElementById('ea-b-points').value,this)" style="background:#0d9488;color:#fff;">📋 コピー</button></div>
             <textarea id="ea-b-points" oninput="saveState()" placeholder="生成後に要点（3行）が入ります" style="min-height:0;height:56px;font-size:11px;"></textarea>
-            <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px;"><label style="font-size:11px;color:var(--text-sub);">本文（ブログ）</label><button class="btn-sm" onclick="copyText(document.getElementById('ea-b-body').value,this)">📋 コピー</button></div>
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px;"><label style="font-size:11px;color:var(--text-sub);">本文（ブログ）</label><button class="btn-sm" onclick="copyText(document.getElementById('ea-b-body').value,this)" style="background:#0d9488;color:#fff;">📋 コピー</button></div>
             <textarea id="ea-b-body" oninput="saveState()" placeholder="生成後にブログ記事本文が入ります" style="min-height:130px;font-size:11px;"></textarea>
-            <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px;"><label style="font-size:11px;color:var(--text-sub);">ハッシュタグ</label><button class="btn-sm" onclick="copyText(document.getElementById('ea-b-tags').value,this)">📋 コピー</button></div>
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px;"><label style="font-size:11px;color:var(--text-sub);">ハッシュタグ</label><button class="btn-sm" onclick="copyText(document.getElementById('ea-b-tags').value,this)" style="background:#0d9488;color:#fff;">📋 コピー</button></div>
             <input type="text" id="ea-b-tags" oninput="saveState()" placeholder="生成後にハッシュタグが入ります" style="width:100%;box-sizing:border-box;font-size:11px;">
             <textarea id="ea-b-raw" style="display:none;"></textarea>
             <div style="font-size:10px;color:var(--text-sub);margin-top:10px;">分析動画（MP4）も必ず入ります。書き出しに1〜3分かかるので、終わるまでこのタブを表示したままにしてください。</div>
             <div class="input-row" style="margin-top:4px;">
-              <button class="main-btn" onclick="eaBlogZip(this)" style="flex:1;background:#16a34a;" title="記事.txt・アイキャッチ・各場面の画像・分析動画の MP4 を1つの ZIP にします。ブログのコンソール →「新しい記事」→「まとめて貼る」に落とすと記事になります">💾 ブログ用 ZIP を保存</button>
+              <button class="main-btn" onclick="eaBlogZip(this)" style="flex:1;background:#0d9488;" title="記事.txt・アイキャッチ・各場面の画像・分析動画の MP4 を1つの ZIP にします。ブログのコンソール →「新しい記事」→「まとめて貼る」に落とすと記事になります">💾 ブログ用 ZIP を保存</button>
             </div>
             <div id="ea-zip-status" style="display:none;font-size:11px;margin-top:3px;"></div>
             <div class="input-row" style="margin-top:10px;gap:4px;align-items:center;">
@@ -1841,7 +1842,7 @@ body:not(.kt-yt) #yt-root>.sa-subtabs{position:static;}
             </div>
             <div class="input-row" style="margin-top: 4px; align-items: center; justify-content: space-between;">
                 <label style="font-size:11px; color:#555; font-weight:bold;">FCレポート貼付欄</label>
-                <button class="btn-sub" onclick="pasteSaFactCheckReport()" style="padding: 3px 10px; font-size: 11px; flex: none; background: #e2e8f0;">📋 貼付</button>
+                <button class="btn-sub" onclick="pasteSaFactCheckReport()" style="padding: 3px 10px; font-size: 11px; flex: none; ">📋 貼付</button>
             </div>
             <textarea id="sa-fc-report" placeholder="ファクトチェック対象のレポートをここに貼り付けてください（ファクトCKボタンで末尾に自動追加されます）" style="font-size:11px; height:52px; min-height:40px; margin-top:2px;"></textarea>
             <div class="input-row" style="margin-top: 4px;">
@@ -1884,15 +1885,15 @@ body:not(.kt-yt) #yt-root>.sa-subtabs{position:static;}
         <div class="tool-section">
             <div class="section-heading" style="display: flex; justify-content: space-between; border-bottom: none; padding-bottom: 0; align-items:center;">
                 <span style="border-bottom: 2px solid var(--accent); padding-bottom: 4px;">2. データ入力 ＆ 画像生成</span>
-                <button class="btn-sub" onclick="pasteSaFromClipboard()" style="padding: 4px 12px; font-size: 11px; flex: none; background: #e2e8f0;">📋 貼付</button>
+                <button class="btn-sub" onclick="pasteSaFromClipboard()" style="padding: 4px 12px; font-size: 11px; flex: none; ">📋 貼付</button>
             </div>
             <textarea id="sa-input-data" placeholder="NotebookLMで整形されたテキストをここにペーストしてください"></textarea>
             <button class="btn-sub" onclick="complementSaData()" style="width:100%; margin-bottom:4px; background:#0891b2; color:#fff;">📋 データ補完</button>
-            <button class="main-btn" onclick="renderImageStock()" style="margin-bottom: 4px;">画像生成</button>
+            <button class="main-btn" onclick="renderImageStock()" style="background:#0891b2;color:#fff;margin-bottom: 4px;">画像生成</button>
             <div style="display:flex; gap:6px;">
-                <button class="main-btn download-btn" style="flex:1; font-size:13px; padding:10px 4px;" onclick="downloadImageStock()">💾 通常保存</button>
-                <button class="main-btn" style="flex:1; background:#7c3aed; font-size:13px; padding:10px 4px;" onclick="downloadSquareImageStock()">▶ 正方形</button>
-                <button class="main-btn" style="flex:1; background:#0ea5e9; font-size:13px; padding:10px 4px;" onclick="downloadWideImageStock()">🎬 横長</button>
+                <button class="main-btn download-btn" style="background:#0d9488;color:#fff;flex:1; font-size:13px; padding:10px 4px;" onclick="downloadImageStock()">💾 通常保存</button>
+                <button class="main-btn" style="flex:1; background:#0d9488; font-size:13px; padding:10px 4px;" onclick="downloadSquareImageStock()">▶ 正方形</button>
+                <button class="main-btn" style="flex:1; background:#0d9488; font-size:13px; padding:10px 4px;" onclick="downloadWideImageStock()">🎬 横長</button>
             </div>
 
             <div id="sa-mobile-preview-area" style="margin-top: 10px; display: none; background: white; padding: 10px; border-radius: 8px; border: 1px solid #ccc;">
@@ -1930,7 +1931,7 @@ body:not(.kt-yt) #yt-root>.sa-subtabs{position:static;}
               </div>
               <div class="input-row" style="margin-top:4px;align-items:center;justify-content:space-between;">
                 <label style="font-size:11px;color:#555;font-weight:bold;">テーマ出し 貼付欄</label>
-                <button class="btn-sub" onclick="rkPasteTo('rk-theme-report')" style="padding:3px 10px;font-size:11px;flex:none;background:#e2e8f0;">📋 貼付</button>
+                <button class="btn-sub" onclick="rkPasteTo('rk-theme-report')" style="padding:3px 10px;font-size:11px;flex:none;">📋 貼付</button>
               </div>
               <textarea id="rk-theme-report" placeholder="テーマ出しの答えを貼り付け（候補がボタンで出ます）" style="font-size:11px;height:60px;" oninput="rkChanged(true);rkRenderThemeCands()"></textarea>
               <div id="rk-theme-cands" style="display:flex;flex-wrap:wrap;gap:4px;"></div>
@@ -1942,7 +1943,7 @@ body:not(.kt-yt) #yt-root>.sa-subtabs{position:static;}
               </div>
               <div class="input-row" style="margin-top:4px;align-items:center;justify-content:space-between;">
                 <label style="font-size:11px;color:#555;font-weight:bold;">調査レポート 貼付欄</label>
-                <button class="btn-sub" onclick="rkPasteTo('rk-research')" style="padding:3px 10px;font-size:11px;flex:none;background:#e2e8f0;">📋 貼付</button>
+                <button class="btn-sub" onclick="rkPasteTo('rk-research')" style="padding:3px 10px;font-size:11px;flex:none;">📋 貼付</button>
               </div>
               <textarea id="rk-research" placeholder="調査の答えを貼り付け（CK → FC CK → 修正 を誤りがなくなるまで繰り返し、直った全文を貼る）" style="font-size:11px;height:60px;" oninput="rkChanged(true)"></textarea>
               <div class="input-row" style="margin-top:4px;">
@@ -2001,7 +2002,7 @@ body:not(.kt-yt) #yt-root>.sa-subtabs{position:static;}
                   <button class="btn-prompt" onclick="rkCopyFinPrompt(this)" title="プロンプトをコピーし、決算資料の ZIP を保存します。ChatGPT に ZIP を添付してプロンプトを貼ってください">💬 ChatGPT用</button>
                   <div class="input-row" style="align-items:center;justify-content:space-between;">
                     <label style="font-size:11px;color:#555;font-weight:bold;">決算の数字 貼付欄</label>
-                    <button class="btn-sub" onclick="rkPasteTo('rk-fin-paste').then(()=>rkApplyFin(document.getElementById('rk-fin-paste').value))" style="padding:3px 10px;font-size:11px;flex:none;background:#e2e8f0;">📋 貼付</button>
+                    <button class="btn-sub" onclick="rkPasteTo('rk-fin-paste').then(()=>rkApplyFin(document.getElementById('rk-fin-paste').value))" style="padding:3px 10px;font-size:11px;flex:none;">📋 貼付</button>
                   </div>
                   <textarea id="rk-fin-paste" style="font-size:11px;height:40px;" placeholder="答え（JSON）を貼る（CK → FC CK → 修正 を誤りがなくなるまで繰り返し、直った全文を貼る）" onchange="rkApplyFin(this.value)"></textarea>
                   <div class="input-row">
@@ -2024,7 +2025,7 @@ body:not(.kt-yt) #yt-root>.sa-subtabs{position:static;}
                   <button class="btn-prompt" onclick="rkCopyScriptPrompt(this)">💬 ChatGPT用</button>
                   <div class="input-row" style="align-items:center;justify-content:space-between;">
                     <label style="font-size:11px;color:#555;font-weight:bold;">台本 貼付欄</label>
-                    <button class="btn-sub" onclick="rkPasteTo('rk-script-paste').then(()=>rkApplyScript(document.getElementById('rk-script-paste').value))" style="padding:3px 10px;font-size:11px;flex:none;background:#e2e8f0;">📋 貼付</button>
+                    <button class="btn-sub" onclick="rkPasteTo('rk-script-paste').then(()=>rkApplyScript(document.getElementById('rk-script-paste').value))" style="padding:3px 10px;font-size:11px;flex:none;">📋 貼付</button>
                   </div>
                   <textarea id="rk-script-paste" style="font-size:11px;height:40px;" placeholder="答え（JSON）を貼る" onchange="rkApplyScript(this.value)"></textarea>
                 </div>
@@ -2059,7 +2060,7 @@ body:not(.kt-yt) #yt-root>.sa-subtabs{position:static;}
               <textarea id="rk-th-auto" style="display:none;"></textarea>
               <div class="input-row" style="margin-top:4px;gap:4px;flex-wrap:wrap;">
                 <button class="btn-sub" onclick="gtAi('rk',this)" style="flex:none;background:#4f46e5;color:#fff;" title="サムネの文だけを AI（Gemini）で3案作ります。選んで「反映」を押すと上の欄に入ります">✨ 文言を3案作る</button>
-                <button class="btn-sub" onclick="gtRedo('rk')" style="flex:none;background:#e2e8f0;" title="上の欄を、ほかの欄（テーマ・社名・表紙の題など）から作り直します（手で直した文は消えます）">↩ 欄から作り直す</button>
+                <button class="btn-sub" onclick="gtRedo('rk')" style="flex:none;" title="上の欄を、ほかの欄（テーマ・社名・表紙の題など）から作り直します（手で直した文は消えます）">↩ 欄から作り直す</button>
                 <button class="btn-sub" onclick="gtDownload('rk',this)" style="flex:none;background:#0d9488;color:#fff;" title="縦のサムネ（1080×1920・png）をダウンロード">⬇ 縦のサムネ</button>
               </div>
               <div id="rk-th-status" style="display:none;font-size:11px;font-weight:700;"></div>
@@ -2074,7 +2075,7 @@ body:not(.kt-yt) #yt-root>.sa-subtabs{position:static;}
                   <button class="btn-prompt" onclick="rkCopySnsPrompt(this)">💬 ChatGPT用</button>
                   <div class="input-row" style="align-items:center;justify-content:space-between;">
                     <label style="font-size:11px;color:#555;font-weight:bold;">SNS の文 貼付欄</label>
-                    <button class="btn-sub" onclick="rkPasteTo('rk-sns-paste').then(()=>rkApplySnsOnly(document.getElementById('rk-sns-paste').value))" style="padding:3px 10px;font-size:11px;flex:none;background:#e2e8f0;">📋 貼付</button>
+                    <button class="btn-sub" onclick="rkPasteTo('rk-sns-paste').then(()=>rkApplySnsOnly(document.getElementById('rk-sns-paste').value))" style="padding:3px 10px;font-size:11px;flex:none;">📋 貼付</button>
                   </div>
                   <textarea id="rk-sns-paste" style="font-size:11px;height:40px;" placeholder="答え（JSON）を貼る" onchange="rkApplySnsOnly(this.value)"></textarea>
                 </div>
@@ -2144,7 +2145,7 @@ body:not(.kt-yt) #yt-root>.sa-subtabs{position:static;}
               </div>
               <div class="input-row" style="margin-top:4px;align-items:center;justify-content:space-between;">
                 <label style="font-size:11px;color:#555;font-weight:bold;">会社の調査 貼付欄</label>
-                <button class="btn-sub" onclick="cpPasteTo('cp-research')" style="padding:3px 10px;font-size:11px;flex:none;background:#e2e8f0;">📋 貼付</button>
+                <button class="btn-sub" onclick="cpPasteTo('cp-research')" style="padding:3px 10px;font-size:11px;flex:none;">📋 貼付</button>
               </div>
               <textarea id="cp-research" placeholder="調査の答えを貼り付け（CK → FC CK → 修正 を誤りがなくなるまで繰り返し、直った全文を貼る）" style="font-size:11px;height:60px;" oninput="cpChanged(true)"></textarea>
               <div class="input-row" style="margin-top:4px;">
@@ -2195,7 +2196,7 @@ body:not(.kt-yt) #yt-root>.sa-subtabs{position:static;}
                   <button class="btn-prompt" onclick="cpCopyFinPrompt(this)" title="プロンプトをコピーし、決算資料の ZIP を保存します。ChatGPT に ZIP を添付してプロンプトを貼ってください">💬 ChatGPT用</button>
                   <div class="input-row" style="align-items:center;justify-content:space-between;">
                     <label style="font-size:11px;color:#555;font-weight:bold;">指標と数字 貼付欄</label>
-                    <button class="btn-sub" onclick="cpPasteTo('cp-fin-paste').then(()=>cpApplyFin(document.getElementById('cp-fin-paste').value))" style="padding:3px 10px;font-size:11px;flex:none;background:#e2e8f0;">📋 貼付</button>
+                    <button class="btn-sub" onclick="cpPasteTo('cp-fin-paste').then(()=>cpApplyFin(document.getElementById('cp-fin-paste').value))" style="padding:3px 10px;font-size:11px;flex:none;">📋 貼付</button>
                   </div>
                   <textarea id="cp-fin-paste" style="font-size:11px;height:40px;" placeholder="答え（JSON）を貼る（CK → FC CK → 修正 を誤りがなくなるまで繰り返し、直った全文を貼る）" onchange="cpApplyFin(this.value)"></textarea>
                   <div class="input-row">
@@ -2221,7 +2222,7 @@ body:not(.kt-yt) #yt-root>.sa-subtabs{position:static;}
                   <button class="btn-prompt" onclick="cpCopyScriptPrompt(this)">💬 ChatGPT用</button>
                   <div class="input-row" style="align-items:center;justify-content:space-between;">
                     <label style="font-size:11px;color:#555;font-weight:bold;">台本 貼付欄</label>
-                    <button class="btn-sub" onclick="cpPasteTo('cp-script-paste').then(()=>cpApplyScript(document.getElementById('cp-script-paste').value))" style="padding:3px 10px;font-size:11px;flex:none;background:#e2e8f0;">📋 貼付</button>
+                    <button class="btn-sub" onclick="cpPasteTo('cp-script-paste').then(()=>cpApplyScript(document.getElementById('cp-script-paste').value))" style="padding:3px 10px;font-size:11px;flex:none;">📋 貼付</button>
                   </div>
                   <textarea id="cp-script-paste" style="font-size:11px;height:40px;" placeholder="答え（JSON）を貼る" onchange="cpApplyScript(this.value)"></textarea>
                 </div>
@@ -2255,7 +2256,7 @@ body:not(.kt-yt) #yt-root>.sa-subtabs{position:static;}
               <textarea id="cp-th-auto" style="display:none;"></textarea>
               <div class="input-row" style="margin-top:4px;gap:4px;flex-wrap:wrap;">
                 <button class="btn-sub" onclick="gtAi('cp',this)" style="flex:none;background:#4f46e5;color:#fff;" title="サムネの文だけを AI（Gemini）で3案作ります。選んで「反映」を押すと上の欄に入ります">✨ 文言を3案作る</button>
-                <button class="btn-sub" onclick="gtRedo('cp')" style="flex:none;background:#e2e8f0;" title="上の欄を、ほかの欄（テーマ・社名・表紙の題など）から作り直します（手で直した文は消えます）">↩ 欄から作り直す</button>
+                <button class="btn-sub" onclick="gtRedo('cp')" style="flex:none;" title="上の欄を、ほかの欄（テーマ・社名・表紙の題など）から作り直します（手で直した文は消えます）">↩ 欄から作り直す</button>
                 <button class="btn-sub" onclick="gtDownload('cp',this)" style="flex:none;background:#0d9488;color:#fff;" title="縦のサムネ（1080×1920・png）をダウンロード">⬇ 縦のサムネ</button>
               </div>
               <div id="cp-th-status" style="display:none;font-size:11px;font-weight:700;"></div>
@@ -2276,7 +2277,7 @@ body:not(.kt-yt) #yt-root>.sa-subtabs{position:static;}
                   <button class="btn-prompt" onclick="cpCopySnsPrompt(this)">💬 ChatGPT用</button>
                   <div class="input-row" style="align-items:center;justify-content:space-between;">
                     <label style="font-size:11px;color:#555;font-weight:bold;">SNS の文 貼付欄</label>
-                    <button class="btn-sub" onclick="cpPasteTo('cp-sns-paste').then(()=>cpApplySnsOnly(document.getElementById('cp-sns-paste').value))" style="padding:3px 10px;font-size:11px;flex:none;background:#e2e8f0;">📋 貼付</button>
+                    <button class="btn-sub" onclick="cpPasteTo('cp-sns-paste').then(()=>cpApplySnsOnly(document.getElementById('cp-sns-paste').value))" style="padding:3px 10px;font-size:11px;flex:none;">📋 貼付</button>
                   </div>
                   <textarea id="cp-sns-paste" style="font-size:11px;height:40px;" placeholder="答え（JSON）を貼る" onchange="cpApplySnsOnly(this.value)"></textarea>
                 </div>
@@ -2354,7 +2355,7 @@ body:not(.kt-yt) #yt-root>.sa-subtabs{position:static;}
           </div>
           <!-- SNS：書き出し（部品が #dg-export に描く。縦・横のボタン）→ インスタ・TikTok の紹介文 → YouTube（概要欄・タイトル案）→ YouTube の URL → X の投稿文（並びは すみぽん 2026-11-12） -->
           <div class="tool-section" id="dg-pane-sns" style="display:none;">
-            <div class="section-heading" style="display:flex;align-items:center;gap:6px;">SNS（書き出し・概要欄・投稿文）<button class="btn-sm" onclick="if(confirm('紹介文・概要欄・タイトル案・X の投稿文を、全部作り直しますか？（手で直した文は消えます）'))dgDescRender(true,true)" style="flex:none;margin-left:auto;font-size:10px;padding:1px 8px;background:#fff;color:#334155;border:1px solid #cbd5e1;" title="紹介文（インスタ・TikTok）・概要欄・タイトル案・X の投稿文を、いまの銘柄・時間でまとめて作り直します（手で直した文は消えます）">🔄 全部作り直す</button></div>
+            <div class="section-heading" style="display:flex;align-items:center;gap:6px;">SNS（書き出し・概要欄・投稿文）<button class="btn-sm" onclick="if(confirm('紹介文・概要欄・タイトル案・X の投稿文を、全部作り直しますか？（手で直した文は消えます）'))dgDescRender(true,true)" style="flex:none;margin-left:auto;font-size:10px;padding:1px 8px;color:#334155;border:1px solid #cbd5e1;" title="紹介文（インスタ・TikTok）・概要欄・タイトル案・X の投稿文を、いまの銘柄・時間でまとめて作り直します（手で直した文は消えます）">🔄 全部作り直す</button></div>
             <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
               <span style="font-size:11px;font-weight:700;flex:none;">動画の書き出し</span>
               <div id="dg-export" style="flex:1;min-width:0;"></div>
@@ -2364,23 +2365,23 @@ body:not(.kt-yt) #yt-root>.sa-subtabs{position:static;}
               <!-- 縦版（インスタ・TikTok）の紹介文。URL は入れず「プロフィールのリンクから」。開始時間は縦の動画の長さ（すみぽん 2026-11-08） -->
               <div style="font-size:11px;font-weight:700;" title="縦版（TikTok・インスタ）の投稿に貼る文。URL は入れず、ブログ・note はプロフィールのリンクに案内します。開始時間は縦の動画の長さから自動で入ります">📱 紹介文（インスタ・TikTok）</div>
               <div class="input-row" style="margin-top:4px;">
-                <button class="btn-sm" onclick="if(confirm('紹介文（インスタ・TikTok）を作り直しますか？（手で直した文は消えます）'))dgSnsRender(true)" style="flex:1;min-width:0;background:#fff;color:#334155;border:1px solid #cbd5e1;" title="いまの銘柄・時間で、この紹介文だけを作り直します（手で直した文は消えます。ほかの欄はそのまま）">🔄 作り直す</button>
-                <button class="btn-sm" onclick="dgCopy('dg-sns',this)" style="flex:1;min-width:0;background:#4f46e5;color:#fff;border:none;">📋 コピー</button>
+                <button class="btn-sm" onclick="if(confirm('紹介文（インスタ・TikTok）を作り直しますか？（手で直した文は消えます）'))dgSnsRender(true)" style="flex:1;min-width:0;color:#334155;border:1px solid #cbd5e1;" title="いまの銘柄・時間で、この紹介文だけを作り直します（手で直した文は消えます。ほかの欄はそのまま）">🔄 作り直す</button>
+                <button class="btn-sm" onclick="dgCopy('dg-sns',this)" style="flex:1;min-width:0;background:#0d9488;color:#fff;border:none;">📋 コピー</button>
                 <span data-kw="dg-sns|1|c" style="display:contents;"></span>
               </div>
               <textarea id="dg-sns" style="font-size:11px;height:100px;min-height:60px;margin-top:4px;line-height:1.5;"></textarea>
               <div style="font-size:11px;font-weight:700;margin-top:10px;" title="YouTube の概要欄に貼る文。目次の開始時間は動画の長さから自動で入ります。note の URL と「最後の文」の初期値は ⚙ 設定 › 決算まとめ">📝 概要欄（YouTube。目次の時間は自動）</div>
               <div class="input-row" style="margin-top:4px;">
-                <button class="btn-sm" onclick="if(confirm('概要欄を作り直しますか？（手で直した文は消えます）'))dgDescRender(true,false)" style="flex:1;min-width:0;background:#fff;color:#334155;border:1px solid #cbd5e1;" title="いまの銘柄・時間で、この概要欄だけを作り直します（手で直した文は消えます。ほかの欄はそのまま）">🔄 作り直す</button>
-                <button class="btn-sm" onclick="dgCopy('dg-desc',this)" style="flex:1;min-width:0;background:#4f46e5;color:#fff;border:none;">📋 コピー</button>
+                <button class="btn-sm" onclick="if(confirm('概要欄を作り直しますか？（手で直した文は消えます）'))dgDescRender(true,false)" style="flex:1;min-width:0;color:#334155;border:1px solid #cbd5e1;" title="いまの銘柄・時間で、この概要欄だけを作り直します（手で直した文は消えます。ほかの欄はそのまま）">🔄 作り直す</button>
+                <button class="btn-sm" onclick="dgCopy('dg-desc',this)" style="flex:1;min-width:0;background:#0d9488;color:#fff;border:none;">📋 コピー</button>
                 <span data-kw="dg-desc|1|c" style="display:contents;"></span>
               </div>
               <textarea id="dg-desc" style="font-size:11px;height:100px;min-height:60px;margin-top:4px;line-height:1.5;"></textarea>
               <div class="input-row" style="margin-top:4px;gap:4px;align-items:center;">
                 <label style="font-size:11px;color:var(--text-sub);flex:none;">タイトル案</label>
                 <input type="text" id="dg-yt-title" style="flex:1;min-width:0;font-size:11px;">
-                <button class="btn-sm" onclick="if(confirm('タイトル案を作り直しますか？（手で直した文は消えます）'))dgTitleRender(true)" style="flex:none;background:#fff;color:#334155;border:1px solid #cbd5e1;" title="いまの銘柄で、このタイトル案だけを作り直します（手で直した文は消えます）">🔄</button>
-                <button class="btn-sm" onclick="dgCopy('dg-yt-title',this)" style="flex:none;background:#4f46e5;color:#fff;border:none;" title="コピー">📋</button>
+                <button class="btn-sm" onclick="if(confirm('タイトル案を作り直しますか？（手で直した文は消えます）'))dgTitleRender(true)" style="flex:none;color:#334155;border:1px solid #cbd5e1;" title="いまの銘柄で、このタイトル案だけを作り直します（手で直した文は消えます）">🔄</button>
+                <button class="btn-sm" onclick="dgCopy('dg-yt-title',this)" style="flex:none;background:#0d9488;color:#fff;border:none;" title="コピー">📋</button>
                 <span data-kw="dg-yt-title|0|c" style="display:contents;"></span>
               </div>
               <!-- X 用の投稿文（すみぽん 2026-11-12）。インスタの紹介文を短くした形：1行目（日付・銘柄数）→ 説明 → タグ → YouTube の URL。URL は下の欄（入れると最後の行に入る） -->
@@ -2394,8 +2395,8 @@ body:not(.kt-yt) #yt-root>.sa-subtabs{position:static;}
                 <span id="dg-x-count" style="font-size:10px;color:var(--text-sub);" title="X の数え方（全角は2・半角は1・URL は23。280 まで）"></span>
               </div>
               <div class="input-row" style="margin-top:4px;">
-                <button class="btn-sm" onclick="if(confirm('X の投稿文を作り直しますか？（手で直した文は消えます）'))dgXRender(true)" style="flex:1;min-width:0;background:#fff;color:#334155;border:1px solid #cbd5e1;" title="いまの銘柄・URL で、この投稿文だけを作り直します（手で直した文は消えます。ほかの欄はそのまま）">🔄 作り直す</button>
-                <button class="btn-sm" onclick="dgCopy('dg-x',this)" style="flex:1;min-width:0;background:#4f46e5;color:#fff;border:none;">📋 コピー</button>
+                <button class="btn-sm" onclick="if(confirm('X の投稿文を作り直しますか？（手で直した文は消えます）'))dgXRender(true)" style="flex:1;min-width:0;color:#334155;border:1px solid #cbd5e1;" title="いまの銘柄・URL で、この投稿文だけを作り直します（手で直した文は消えます。ほかの欄はそのまま）">🔄 作り直す</button>
+                <button class="btn-sm" onclick="dgCopy('dg-x',this)" style="flex:1;min-width:0;background:#0d9488;color:#fff;border:none;">📋 コピー</button>
                 <span data-kw="dg-x|1|c" style="display:contents;"></span>
               </div>
               <textarea id="dg-x" oninput="dgXCount()" style="font-size:11px;height:72px;min-height:50px;margin-top:4px;line-height:1.5;"></textarea>
@@ -2452,10 +2453,10 @@ body:not(.kt-yt) #yt-root>.sa-subtabs{position:static;}
     <input type="text" id="inp-period" placeholder="期間 (例: 2022年3月の最高値から71% / 5ヶ月で63%)">
     <div class="sa-sub">▼ ChatGPT 分析プロンプト</div>
     <div class="row" style="flex-wrap:nowrap;">
-      <button class="btn-sm" onclick="copyAnalysis(this)" style="flex:1.3;min-width:0;background:#475569;color:#fff;">💬 ①分析</button>
-      <button class="btn-sm" onclick="saCopyFactCheck(this)" style="flex:1;min-width:0;background:#475569;color:#fff;">✅ ②ファクト</button>
-      <button class="btn-sm" onclick="copyRecheck(this)" style="flex:1;min-width:0;background:#475569;color:#fff;">🔁 ③再CK</button>
-      <button class="btn-sm" onclick="copyCorrection(this)" style="flex:1;min-width:0;background:#475569;color:#fff;">🔧 ④修正</button>
+      <button class="btn-sm" onclick="copyAnalysis(this)" style="flex:1.3;min-width:0;background:#334155;color:#fff;">💬 ①分析</button>
+      <button class="btn-sm" onclick="saCopyFactCheck(this)" style="flex:1;min-width:0;background:#334155;color:#fff;">✅ ②ファクト</button>
+      <button class="btn-sm" onclick="copyRecheck(this)" style="flex:1;min-width:0;background:#334155;color:#fff;">🔁 ③再CK</button>
+      <button class="btn-sm" onclick="copyCorrection(this)" style="flex:1;min-width:0;background:#334155;color:#fff;">🔧 ④修正</button>
     </div>
     <textarea id="ta-report" placeholder="ChatGPTのレポートをここに貼り付け（②〜④を誤りがなくなるまで繰り返す）" style="min-height:36px;"></textarea>
     <div class="row" style="flex-wrap:nowrap;">
@@ -2495,12 +2496,12 @@ body:not(.kt-yt) #yt-root>.sa-subtabs{position:static;}
       <span style="font-size:11px;color:var(--text-sub);">ヶ月（空欄=全期間）</span>
     </div>
     <div class="row" style="flex-wrap:nowrap;margin-top:6px;">
-      <button class="btn-sm" onclick="copyNBPrompt(this)" style="flex:1;min-width:0;line-height:1.6;background:#475569;color:#fff;">📓 NotebookLM</button>
+      <button class="btn-sm" onclick="copyNBPrompt(this)" style="flex:1;min-width:0;line-height:1.6;background:#334155;color:#fff;">📓 NotebookLM</button>
       <button class="btn-sm" onclick="geminiFormatStock(this)" style="flex:1;min-width:0;line-height:1.6;background:#4f46e5;color:#fff;">📤 出力データ作成</button>
     </div>
     <details style="margin-top:4px;"><summary style="font-size:11px;color:var(--text-sub);cursor:pointer;" title="プロンプトには株探の取得データとレポートが入っています。ChatGPTに貼って、返ってきた文をコピーしてから「📋 貼り付け」を押すと「2.」の欄に入ります">手動で作る（ChatGPT など。APIが混んでいるとき）</summary>
       <div class="row" style="flex-wrap:nowrap;margin-top:4px;">
-        <button class="btn-sm" onclick="saCopyFormatPrompt(this)" style="flex:1;min-width:0;background:#475569;color:#fff;">💬 プロンプト</button>
+        <button class="btn-sm" onclick="saCopyFormatPrompt(this)" style="flex:1;min-width:0;background:#334155;color:#fff;">💬 プロンプト</button>
         <button class="btn-sm" onclick="saPasteFormat()" style="flex:1;min-width:0;">📋 貼り付け</button>
       </div>
     </details>
@@ -2589,10 +2590,10 @@ FCF|マイナス|黒字化|営業CFが投資CFを上回る状態
         <input type="number" id="s6-axis-step" placeholder="間隔" style="flex:1;min-width:0;font-size:11px;padding:4px;" oninput="debouncedPrev()">
       </div>
     </details>
-    <button class="btn btn-full" id="dl-btn" onclick="downloadAll()">⬇ 全スライドをZIPでダウンロード</button>
+    <button class="btn btn-full" id="dl-btn" onclick="downloadAll()" style="background:#0d9488;color:#fff;">⬇ 全スライドをZIPでダウンロード</button>
   </div>
 
-  <button class="btn btn-full" onclick="geminiArticleFromMake()" style="background:#0d9488;color:#fff;">📝 記事・SNSを生成</button>
+  <button class="btn btn-full" onclick="geminiArticleFromMake()" style="background:#4f46e5;color:#fff;">📝 記事・SNSを生成</button>
   </div><!-- /sa-tab-make -->
 
   <div id="sa-tab-article" style="display:none;">
@@ -2615,10 +2616,10 @@ FCF|マイナス|黒字化|営業CFが投資CFを上回る状態
         <option value="claude-opus-5-5">Claude Opus 5.5</option>
       </select>
     </div>
-    <button class="btn btn-full" id="art-gen-btn" onclick="geminiArticle(this)" style="background:#0d9488;color:#fff;margin-top:6px;">📝 記事・SNSを生成</button>
+    <button class="btn btn-full" id="art-gen-btn" onclick="geminiArticle(this)" style="background:#4f46e5;color:#fff;margin-top:6px;">📝 記事・SNSを生成</button>
     <details style="margin-top:4px;"><summary style="font-size:11px;color:var(--text-sub);cursor:pointer;" title="ChatGPTに貼って、返ってきた文をまるごとコピーしてから「📋 貼り付け」を押すと、下の欄に分けて入ります。売買表現チェックは下のボタンで">手動で作る（ChatGPT など。APIが混んでいるとき）</summary>
       <div class="row" style="flex-wrap:nowrap;margin-top:4px;">
-        <button class="btn-sm" onclick="saCopyArticlePrompt(this)" style="flex:1;min-width:0;background:#475569;color:#fff;">💬 プロンプト</button>
+        <button class="btn-sm" onclick="saCopyArticlePrompt(this)" style="flex:1;min-width:0;background:#334155;color:#fff;">💬 プロンプト</button>
         <button class="btn-sm" onclick="saPasteArticle()" style="flex:1;min-width:0;">📋 貼り付け</button>
       </div>
       <div style="font-size:11px;color:var(--text-sub);margin-top:6px;" title="貼った記事を、元のレポートと指示に照らしてファクトチェックします。「✅ FC」のプロンプトを新しいチャットに貼る → 指摘が出たら「🔍 FC CK」で検算 →「🔧 修正」で直した全文を出させ、もう一度「📋 貼り付け」。売買表現チェックは貼ったあとに下のボタンで">記事の FC：「✅ FC」を新しいチャットに貼る。直した全文をもう一度「📋 貼り付け」。</div>
@@ -2629,14 +2630,14 @@ FCF|マイナス|黒字化|営業CFが投資CFを上回る状態
       </div>
     </details>
     <div id="gem-article-status" style="display:none;font-size:11px;margin-top:3px;"></div>
-    <button class="btn-sm" id="art-check-btn" onclick="artComplianceCheck(this)" style="margin-top:6px;width:100%;" title="タイトル・本文・サムネ・X投稿文に売買行動を促す表現がないかをAIと禁止語検知で確認し、違反箇所だけを書き換えます（生成時は自動実行）">🔍 売買表現チェック（違反箇所のみ修正）</button>
+    <button class="btn-sm" id="art-check-btn" onclick="artComplianceCheck(this)" style="background:#4f46e5;color:#fff;margin-top:6px;width:100%;" title="タイトル・本文・サムネ・X投稿文に売買行動を促す表現がないかをAIと禁止語検知で確認し、違反箇所だけを書き換えます（生成時は自動実行）">🔍 売買表現チェック（違反箇所のみ修正）</button>
     <textarea id="art-check" readonly placeholder="売買表現チェックの結果（どこを・どう直したか）がここに出ます" style="min-height:46px;font-size:10px;margin-top:3px;"></textarea>
 
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px;"><label style="font-size:11px;color:var(--text-sub);">タイトル</label><button class="btn-sm" onclick="copyText(document.getElementById('art-title').value,this)">📋 コピー</button></div>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px;"><label style="font-size:11px;color:var(--text-sub);">タイトル</label><button class="btn-sm" onclick="copyText(document.getElementById('art-title').value,this)" style="background:#0d9488;color:#fff;">📋 コピー</button></div>
     <textarea id="art-title" placeholder="生成後にタイトルが入ります" rows="2" style="height:46px;min-height:46px;"></textarea>
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px;"><label style="font-size:11px;color:var(--text-sub);">本文（note）</label><span style="display:flex;gap:4px;"><button class="btn-sm" onclick="saBlogZip(this)" style="background:#16a34a;color:#fff;" title="この note の本文をブログ用の ZIP にします（記事.txt＋アイキャッチ＋スライド作成タブの画像6枚と「ご注意」を本文の枠の順に）。本文の違いは2つ：「## 1.」の下のティッカー行を外し、「## 2.」の下に有料の区切りを入れます（ブログではそこから先が「note で続きを読む」になります）。ブログのコンソール →「新しい記事」→「まとめて貼る」に落とすと記事になります">💾 ブログ用 ZIP</button><button class="btn-sm" onclick="copyText(document.getElementById('art-body').value,this)">📋 コピー</button></span></div>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px;"><label style="font-size:11px;color:var(--text-sub);">本文（note）</label><span style="display:flex;gap:4px;"><button class="btn-sm" onclick="saBlogZip(this)" style="background:#0d9488;color:#fff;" title="この note の本文をブログ用の ZIP にします（記事.txt＋アイキャッチ＋スライド作成タブの画像6枚と「ご注意」を本文の枠の順に）。本文の違いは2つ：「## 1.」の下のティッカー行を外し、「## 2.」の下に有料の区切りを入れます（ブログではそこから先が「note で続きを読む」になります）。ブログのコンソール →「新しい記事」→「まとめて貼る」に落とすと記事になります">💾 ブログ用 ZIP</button><button class="btn-sm" onclick="copyText(document.getElementById('art-body').value,this)" style="background:#0d9488;color:#fff;">📋 コピー</button></span></div>
     <textarea id="art-body" placeholder="生成後にnote記事本文が入ります" style="min-height:130px;"></textarea>
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px;"><label style="font-size:11px;color:var(--text-sub);">ハッシュタグ</label><button class="btn-sm" onclick="copyText(document.getElementById('art-tags').value,this)">📋 コピー</button></div>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px;"><label style="font-size:11px;color:var(--text-sub);">ハッシュタグ</label><button class="btn-sm" onclick="copyText(document.getElementById('art-tags').value,this)" style="background:#0d9488;color:#fff;">📋 コピー</button></div>
     <textarea id="art-tags" placeholder="生成後にハッシュタグが入ります" rows="2" style="height:46px;min-height:46px;"></textarea>
     <button class="btn-sm" id="art-note-btn" onclick="saNoteDraft(this)" style="width:100%;margin-top:6px;background:#0d9488;color:#fff;" title="AIブリッジの拡張で note の新しい記事を開き、タイトル・サムネ・本文・画像（説明つき）・カードを入れて止まります。本文を確かめて note の画面の「公開設定へ進む」を押すと、ハッシュタグ・値段・メンバーシップのプランが入ります。公開はしません。値段とプランは ⚙設定 の「投稿文」で変えられます">📝 note の下書きに入れる</button>
     <div class="row" style="flex-wrap:nowrap;gap:4px;align-items:center;margin-top:6px;">
@@ -2673,11 +2674,11 @@ FCF|マイナス|黒字化|営業CFが投資CFを上回る状態
       <button class="btn-sm" onclick="applyArtUrl()" style="flex:none;background:#0d9488;color:#fff;">🔁 URLを差し替え</button>
     </div>
     <div style="font-size:10px;color:var(--text-sub);margin-top:2px;">X＝最終行にURL／YouTube＝【】行の下にURL。差し替えは何度でも可（前のURL行を置き換えます）</div>
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px;"><label style="font-size:11px;color:var(--text-sub);">X投稿文</label><button class="btn-sm" onclick="copyText(document.getElementById('art-x').value,this)">📋 コピー</button></div>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px;"><label style="font-size:11px;color:var(--text-sub);">X投稿文</label><button class="btn-sm" onclick="copyText(document.getElementById('art-x').value,this)" style="background:#0d9488;color:#fff;">📋 コピー</button></div>
     <textarea id="art-x" placeholder="生成後にX投稿文が入ります" style="min-height:50px;"></textarea>
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px;"><label style="font-size:11px;color:var(--text-sub);">YouTube投稿文（コミュニティ／概要欄）</label><button class="btn-sm" onclick="copyText(document.getElementById('art-yt').value,this)">📋 コピー</button></div>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px;"><label style="font-size:11px;color:var(--text-sub);">YouTube投稿文（コミュニティ／概要欄）</label><button class="btn-sm" onclick="copyText(document.getElementById('art-yt').value,this)" style="background:#0d9488;color:#fff;">📋 コピー</button></div>
     <textarea id="art-yt" placeholder="生成後にYouTube投稿文が入ります" style="min-height:50px;"></textarea>
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px;"><label style="font-size:11px;color:var(--text-sub);">証券管理ツール貼付け用</label><button class="btn-sm" onclick="copyText(document.getElementById('art-sec').value,this)">📋 コピー</button></div>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px;"><label style="font-size:11px;color:var(--text-sub);">証券管理ツール貼付け用</label><button class="btn-sm" onclick="copyText(document.getElementById('art-sec').value,this)" style="background:#0d9488;color:#fff;">📋 コピー</button></div>
     <textarea id="art-sec" placeholder="生成後に証券管理ツール貼付け用データ（Markdown表）が入ります" style="min-height:56px;font-family:monospace;font-size:10px;white-space:pre;"></textarea>
     <details style="margin-top:6px;"><summary style="font-size:10px;color:var(--text-sub);cursor:pointer;">生成全文（うまく分割できない時のフォールバック）</summary><textarea id="art-raw" style="min-height:80px;"></textarea></details>
   </div>
@@ -2712,8 +2713,8 @@ FCF|マイナス|黒字化|営業CFが投資CFを上回る状態
             <div id="dg-thbox" class="sa-card" style="display:flex;flex-direction:column;gap:4px;">
                 <div style="display:flex;align-items:center;gap:6px;">
                     <span class="sa-sub" style="margin:0;">サムネ（横＝YouTube、縦＝TikTok・インスタ。動画とは別に上げる）</span>
-                    <button class="btn-sm" onclick="dgThDownload(this,'h')" style="margin-left:auto;flex:none;background:#16a34a;color:#fff;" title="横 1920×1080 の PNG をダウンロード">💾 横PNG</button>
-                    <button class="btn-sm" onclick="dgThDownload(this,'v')" style="flex:none;background:#16a34a;color:#fff;" title="縦 1080×1920 の PNG をダウンロード（中段なしの2段）">💾 縦PNG</button>
+                    <button class="btn-sm" onclick="dgThDownload(this,'h')" style="margin-left:auto;flex:none;background:#0d9488;color:#fff;" title="横 1920×1080 の PNG をダウンロード">💾 横PNG</button>
+                    <button class="btn-sm" onclick="dgThDownload(this,'v')" style="flex:none;background:#0d9488;color:#fff;" title="縦 1080×1920 の PNG をダウンロード（中段なしの2段）">💾 縦PNG</button>
                 </div>
                 <div class="input-row" style="gap:4px;align-items:center;">
                     <label style="font-size:11px;color:var(--text-sub);flex:none;" title="横サムネの中段に大きく出す一文。市場の様子と選んだ銘柄をまとめて表す 6〜8 文字（縦サムネには使いません）">中段の一文（横）</label>
@@ -2722,12 +2723,12 @@ FCF|マイナス|黒字化|営業CFが投資CFを上回る状態
                     <button class="btn-sm" onclick="dgThKeyGen(this)" style="flex:none;background:#4f46e5;color:#fff;" title="各銘柄の一言・判定・株価の動きから、一文を3案作ります（モデルは ⚙ 設定 › AIのモデル › 決算まとめ）">✨ API で作る</button>
                 </div>
                 <div id="dg-th-key-status" style="display:none;font-size:11px;"></div>
-                <div style="display:flex;gap:4px;align-items:center;"><span style="font-size:11px;color:var(--text-sub);">横（3段）の文</span><span style="margin-left:auto;display:flex;gap:4px;" data-kw="dg-th|0"></span><button class="btn-sm" onclick="dgThRedo('h')" style="flex:none;padding:1px 6px;font-size:10px;background:#fff;color:#334155;border:1px solid #cbd5e1;" title="横サムネの文だけを、いまの日付・銘柄で作り直します（手で直した文は消えます。縦の文はそのまま）">🔄 作り直す</button></div>
+                <div style="display:flex;gap:4px;align-items:center;"><span style="font-size:11px;color:var(--text-sub);">横（3段）の文</span><span style="margin-left:auto;display:flex;gap:4px;" data-kw="dg-th|0"></span><button class="btn-sm" onclick="dgThRedo('h')" style="flex:none;padding:1px 6px;font-size:10px;color:#334155;border:1px solid #cbd5e1;" title="横サムネの文だけを、いまの日付・銘柄で作り直します（手で直した文は消えます。縦の文はそのまま）">🔄 作り直す</button></div>
                 <textarea id="dg-th" oninput="dgThInput()" placeholder="上段：中段：下段（銘柄を読むと自動で入ります）" style="height:46px;min-height:46px;"></textarea>
                 <input type="text" id="dg-th-auto" style="display:none;">
                 <p style="font-size:10px;color:var(--text-sub);margin:0;">「：」で上段・中段・下段を区切る。色指定: <span style="color:#ff914d">*オレンジ*</span>　<span style="color:#5ce1e6">#水色#</span>　<span style="color:#ffde59">%黄色%</span></p>
                 <!-- 縦（2段）の文。直していなければ横の1段目に追従（すみぽん 2026-11-15） -->
-                <div style="display:flex;gap:4px;align-items:center;"><label style="font-size:11px;color:var(--text-sub);" title="縦サムネ（中段なしの2段）の文。「：」で上段と下段を区切り、段の中は改行で2行に。直していなければ、横の1段目に合わせて自動で入ります">縦（2段）の文</label><span style="margin-left:auto;display:flex;gap:4px;" data-kw="dg-th-v|0"></span><button class="btn-sm" onclick="dgThRedo('v')" style="flex:none;padding:1px 6px;font-size:10px;background:#fff;color:#334155;border:1px solid #cbd5e1;" title="縦サムネの文だけを、横の1段目から作り直します（手で直した文は消えます）">🔄 作り直す</button></div>
+                <div style="display:flex;gap:4px;align-items:center;"><label style="font-size:11px;color:var(--text-sub);" title="縦サムネ（中段なしの2段）の文。「：」で上段と下段を区切り、段の中は改行で2行に。直していなければ、横の1段目に合わせて自動で入ります">縦（2段）の文</label><span style="margin-left:auto;display:flex;gap:4px;" data-kw="dg-th-v|0"></span><button class="btn-sm" onclick="dgThRedo('v')" style="flex:none;padding:1px 6px;font-size:10px;color:#334155;border:1px solid #cbd5e1;" title="縦サムネの文だけを、横の1段目から作り直します（手で直した文は消えます）">🔄 作り直す</button></div>
                 <textarea id="dg-th-v" oninput="dgThInput()" placeholder="上段：下段（段の中は改行で2行。空なら自動）" style="height:62px;min-height:62px;"></textarea>
                 <textarea id="dg-th-v-auto" style="display:none;"></textarea><!-- 改行を含むので textarea（input だと改行が消えて「直していない」と分からなくなる） -->
                 <div style="display:flex;gap:8px;align-items:flex-start;">
@@ -2766,7 +2767,7 @@ FCF|マイナス|黒字化|営業CFが投資CFを上回る状態
   <div id="ya-view" style="display:none;flex-direction:column;gap:6px;flex:1;overflow-y:auto;">
     <div style="font-size:11px;color:var(--text-sub);">時刻＝カット後の時間（押すとそこから通しで再生。元の時刻はマウスを重ねると表示）。色つきの言葉＝AIの判定（<span class="ya-pri p1">不要</span> <span class="ya-pri p2">脇道</span> は削ってよい側、<span class="ya-pri p3">補足</span> は中間、<span class="ya-pri p4">重要</span> <span class="ya-pri p5">必須</span> は残す側）。チェックで削る／戻す。▶＝その文を前後つきで再生（削る文はつなぎ目。カットは飛ばす）。◀▶＝切り口を0.05秒ずつ調整、文の一部を削る＝その部分をドラッグで選んで「✂ 選んだ部分を削る」。<span class="ya-warn">⚠</span>＝切り口の近くに無音が無い。前後の秒数は「設定」タブ</div>
     <div id="ya-head" class="ya-head">
-      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;"><span id="ya-sum" style="font-size:12px;">-</span><button class="btn-sm" onclick="yaPlayCut()" style="flex:none;background:#475569;color:#fff;">▶ 通しで聴く</button><span id="ya-player-stale" class="ya-warn" style="display:none;font-size:11px;">カットを変えました。「▶ 通しで聴く」で作り直せます</span></div>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;"><span id="ya-sum" style="font-size:12px;">-</span><button class="btn-sm" onclick="yaPlayCut()" style="flex:none;">▶ 通しで聴く</button><span id="ya-player-stale" class="ya-warn" style="display:none;font-size:11px;">カットを変えました。「▶ 通しで聴く」で作り直せます</span></div>
       <div id="ya-player" style="display:none;"><audio id="ya-edited" controls style="width:100%;height:34px;display:block;"></audio></div>
     </div>
     <div id="ya-list"></div>
@@ -2842,8 +2843,8 @@ FCF|マイナス|黒字化|営業CFが投資CFを上回る状態
       </div>
     </details>
     <div style="display:flex;gap:6px;">
-      <button class="btn" id="th-dl-btn" onclick="downloadThumb()" style="flex:1;">⬇ 横のサムネ</button>
-      <button class="btn" id="thv-dl-btn" onclick="downloadThumbV()" style="flex:1;" title="Instagram・Lemon8・TikTok に添付">⬇ 縦のサムネ</button>    </div>
+      <button class="btn" id="th-dl-btn" onclick="downloadThumb()" style="background:#0d9488;color:#fff;flex:1;">⬇ 横のサムネ</button>
+      <button class="btn" id="thv-dl-btn" onclick="downloadThumbV()" style="background:#0d9488;color:#fff;flex:1;" title="Instagram・Lemon8・TikTok に添付">⬇ 縦のサムネ</button>    </div>
     <div style="display:flex;gap:6px;"><div id="th-status" style="flex:1;font-size:11px;color:var(--text-sub);min-height:16px;"></div><div id="thv-status" style="flex:1;font-size:11px;color:var(--text-sub);min-height:16px;"></div></div>
     <div class="sa-card" id="th-preview-card" style="display:none;">
       <h2>プレビュー（横・縦。テキスト変更で自動更新）</h2>
@@ -3010,10 +3011,10 @@ FCF|マイナス|黒字化|営業CFが投資CFを上回る状態
                     <span id="ev-th-orient" style="font-size:11px;font-weight:700;color:#0d9488;" title="縦・横は、動画の「向き」に合わせて切り替わります"></span>
                     <span id="ev-th-st" style="font-size:11px;color:var(--text-sub);margin-left:auto;"></span>
                     <span data-kw="ev-viz-th-h,ev-viz-th-v|0" style="display:contents;"></span>
-                    <button class="btn-sm" onclick="evThRedo()" style="flex:none;padding:1px 6px;font-size:10px;background:#fff;color:#334155;border:1px solid #cbd5e1;" title="サムネの文（上段：中段：下段）だけを、データから作り直します（手で直した文は消えます。縦2段の欄は、直していなければ追従します）">🔄 作り直す</button>
-                    <button class="btn-sm" onclick="evThDownload('h',this)" style="flex:none;padding:1px 6px;font-size:10px;" title="横のサムネ（1920×1080・jpg）をダウンロード。YouTube の横動画用">🖼 横</button>
-                    <button class="btn-sm" onclick="evThDownload('v',this)" style="flex:none;padding:1px 6px;font-size:10px;" title="縦のサムネ（1080×1920・jpg・3段）をダウンロード。YouTube ショート用。縦の文が空なら横の文で作ります">🖼 縦</button>
-                    <button class="btn-sm" onclick="evThDownload('v2',this)" style="flex:none;padding:1px 6px;font-size:10px;" title="縦のサムネの2段構成（1080×1920・jpg）をダウンロード。インスタ・TikTok 用。文は同じで、上段＝評価と株価の動きを2行、下段＝銘柄名、3段目の文は左上のラベルに">🖼 縦2段</button>
+                    <button class="btn-sm" onclick="evThRedo()" style="flex:none;padding:1px 6px;font-size:10px;color:#334155;border:1px solid #cbd5e1;" title="サムネの文（上段：中段：下段）だけを、データから作り直します（手で直した文は消えます。縦2段の欄は、直していなければ追従します）">🔄 作り直す</button>
+                    <button class="btn-sm" onclick="evThDownload('h',this)" style="background:#0d9488;color:#fff;flex:none;padding:1px 6px;font-size:10px;" title="横のサムネ（1920×1080・jpg）をダウンロード。YouTube の横動画用">🖼 横</button>
+                    <button class="btn-sm" onclick="evThDownload('v',this)" style="background:#0d9488;color:#fff;flex:none;padding:1px 6px;font-size:10px;" title="縦のサムネ（1080×1920・jpg・3段）をダウンロード。YouTube ショート用。縦の文が空なら横の文で作ります">🖼 縦</button>
+                    <button class="btn-sm" onclick="evThDownload('v2',this)" style="background:#0d9488;color:#fff;flex:none;padding:1px 6px;font-size:10px;" title="縦のサムネの2段構成（1080×1920・jpg）をダウンロード。インスタ・TikTok 用。文は同じで、上段＝評価と株価の動きを2行、下段＝銘柄名、3段目の文は左上のラベルに">🖼 縦2段</button>
                 </div>
                 <textarea id="ev-viz-th-h" oninput="evThInput('h')" placeholder="上段：中段：下段（📤 出力データ作成で自動で入ります）" style="height:46px;min-height:46px;"></textarea>
                 <textarea id="ev-viz-th-v" oninput="evThInput('v')" placeholder="上段：中段：下段（📤 出力データ作成で自動で入ります）" style="height:46px;min-height:46px;display:none;"></textarea>
@@ -9173,10 +9174,10 @@ function vdBuildTabHtml(P){
   const artRows='';   // X投稿文は本体ポスト（note告知）への返信用なのでURLは入れない
   return `
   <div class="sa-card">
-    <button class="btn btn-full" id="${P}-gen-btn" onclick="geminiVideo('${P}',this)" style="background:#7c3aed;color:#fff;">${c.genLabel}</button>
+    <button class="btn btn-full" id="${P}-gen-btn" onclick="geminiVideo('${P}',this)" style="background:#4f46e5;color:#fff;">${c.genLabel}</button>
     ${P==='vd'?`<details id="vd-manual" style="margin-top:4px;"><summary style="font-size:11px;color:var(--text-sub);cursor:pointer;" title="プロンプトにはレポートと基本情報が入っています。ChatGPTに貼って、返ってきた文をまるごとコピーしてから「📋 貼り付け」を押すと、上のボタンで作ったときと同じように台本・縦スライド・投稿文の欄へ分けて入ります">手動で作る（ChatGPT など。APIが混んでいるとき）</summary>
       <div class="row" style="flex-wrap:nowrap;margin-top:4px;">
-        <button class="btn-sm" onclick="vdCopyVideoPrompt('vd',this)" style="flex:1;min-width:0;background:#475569;color:#fff;">💬 プロンプト</button>
+        <button class="btn-sm" onclick="vdCopyVideoPrompt('vd',this)" style="flex:1;min-width:0;background:#334155;color:#fff;">💬 プロンプト</button>
         <button class="btn-sm" onclick="vdPasteVideo('vd')" style="flex:1;min-width:0;">📋 貼り付け</button>
       </div>
     </details>`:''}
@@ -9228,15 +9229,15 @@ function vdBuildTabHtml(P){
       <button class="btn-sm" id="${P}-tts-redo-btn" onclick="if(confirm('すべてのスライドの音声を作り直します（読み上げは最大2回）。よろしいですか？'))vdGenAllTts('${P}',this,true)" style="flex:1;background:#2563eb;color:#fff;" title="生成済みも含めて、すべてのスライドの音声を作り直します（声・モデル・速さを変えたあとに）">🔄 全部作り直す</button>
     </div>
     <div class="row" style="flex-wrap:nowrap;margin-top:6px;">
-      <button class="btn-sm" id="${P}-tts-play-btn" onclick="vdExportAudio('${P}',this,true)" style="flex:1;background:#475569;color:#fff;">▶ 結合して再生</button>
+      <button class="btn-sm" id="${P}-tts-play-btn" onclick="vdExportAudio('${P}',this,true)" style="flex:1;">▶ 結合して再生</button>
       <button class="btn-sm" id="${P}-tts-export-btn" onclick="vdExportAudio('${P}',this)" style="flex:1;background:#0d9488;color:#fff;">⬇ 音声出力</button>
     </div>
     <div class="row" style="flex-wrap:nowrap;margin-top:6px;">
-      <button class="btn-sm" id="${P}-dl-btn2" onclick="downloadVideoSlides('${P}')" style="flex:1;background:#7c3aed;color:#fff;" title="スライド・切り替えの時刻・音声を1つにまとめた、ナレスラのプロジェクト（.svpz）を書き出します。ナレスラの「プロジェクトを開く」で取り込めます。音声がまだのときは、スライドと台本だけのZIPにできます">⬇ ナレスラ用に書き出す（.svpz）</button>
+      <button class="btn-sm" id="${P}-dl-btn2" onclick="downloadVideoSlides('${P}')" style="flex:1;background:#0d9488;color:#fff;" title="スライド・切り替えの時刻・音声を1つにまとめた、ナレスラのプロジェクト（.svpz）を書き出します。ナレスラの「プロジェクトを開く」で取り込めます。音声がまだのときは、スライドと台本だけのZIPにできます">⬇ ナレスラ用に書き出す（.svpz）</button>
     </div>
     <div id="${P}-tts-status" style="font-size:11px;color:var(--text-sub);min-height:14px;margin-top:3px;"></div>
     <div id="${P}-p-all" style="margin-top:4px;"></div>
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px;"><label style="font-size:11px;color:var(--text-sub);">スライド切替タイミング</label><button class="btn-sm" onclick="copyText(document.getElementById('${P}-timing').value,this)">📋 コピー</button></div>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px;"><label style="font-size:11px;color:var(--text-sub);">スライド切替タイミング</label><button class="btn-sm" onclick="copyText(document.getElementById('${P}-timing').value,this)" style="background:#0d9488;color:#fff;">📋 コピー</button></div>
     <textarea id="${P}-timing" readonly placeholder="音声を1本にすると、各スライドの開始・終了秒が入ります" style="min-height:90px;font-family:monospace;font-size:10px;"></textarea>
   </div>
   </div>
@@ -9258,17 +9259,17 @@ function vdBuildTabHtml(P){
   <div class="sa-card">
     <h2 style="display:flex;justify-content:space-between;align-items:center;">投稿文（動画用）${P==='vd'?`<button class="btn-sm" onclick="geminiVideoSns('${P}',this)" style="background:#4f46e5;color:#fff;font-weight:normal;" title="X・Instagram・TikTok・YouTubeショート の投稿文だけを、AIで作り直します。台本・縦スライド・音声はそのままです">🤖 SNS再生成</button>`:''}</h2>
     ${artRows}
-    ${P==='vd'?`<div style="display:flex;justify-content:space-between;align-items:center;margin-top:4px;"><label style="font-size:11px;color:var(--text-sub);" title="YouTubeショートのタイトル。【銘柄名（証券コード）】はツールが付け、問いかけはAIが作ります">YouTubeショート：タイトル</label><button class="btn-sm" onclick="copyText(document.getElementById('${P}-yt-title').value,this)">📋 コピー</button></div>
+    ${P==='vd'?`<div style="display:flex;justify-content:space-between;align-items:center;margin-top:4px;"><label style="font-size:11px;color:var(--text-sub);" title="YouTubeショートのタイトル。【銘柄名（証券コード）】はツールが付け、問いかけはAIが作ります">YouTubeショート：タイトル</label><button class="btn-sm" onclick="copyText(document.getElementById('${P}-yt-title').value,this)" style="background:#0d9488;color:#fff;">📋 コピー</button></div>
     <input type="text" id="${P}-yt-title" placeholder="生成後にショートのタイトルが入ります" style="width:100%;font-size:12px;padding:4px;">
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px;gap:4px;"><label style="font-size:11px;color:var(--text-sub);" title="問いかけ → 要約2文 → まとめスライドの問い → note案内文 → noteのURL → 定型文（共通設定「縦動画の概要欄の定型文」）→ ハッシュタグ">YouTubeショート：概要欄</label><span style="display:flex;gap:4px;"><button class="btn-sm" onclick="vdYtApply('${P}')" title="AIの文はそのままに、noteのURL・note案内文・定型文・固定タグをいまの設定で組み直します">🔄 組み直す</button><button class="btn-sm" onclick="copyText(document.getElementById('${P}-yt-desc').value,this)">📋 コピー</button></span></div>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px;gap:4px;"><label style="font-size:11px;color:var(--text-sub);" title="問いかけ → 要約2文 → まとめスライドの問い → note案内文 → noteのURL → 定型文（共通設定「縦動画の概要欄の定型文」）→ ハッシュタグ">YouTubeショート：概要欄</label><span style="display:flex;gap:4px;"><button class="btn-sm" onclick="vdYtApply('${P}')" title="AIの文はそのままに、noteのURL・note案内文・定型文・固定タグをいまの設定で組み直します">🔄 組み直す</button><button class="btn-sm" onclick="copyText(document.getElementById('${P}-yt-desc').value,this)" style="background:#0d9488;color:#fff;">📋 コピー</button></span></div>
     <textarea id="${P}-yt-desc" placeholder="生成後にショートの概要欄が入ります" style="min-height:120px;"></textarea>
     ${shortRow}
     <textarea id="${P}-yt-ai" style="display:none;"></textarea>`:''}
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px;"><label style="font-size:11px;color:var(--text-sub);">X投稿文</label><button class="btn-sm" onclick="copyText(document.getElementById('${P}-x').value,this)">📋 コピー</button></div>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px;"><label style="font-size:11px;color:var(--text-sub);">X投稿文</label><button class="btn-sm" onclick="copyText(document.getElementById('${P}-x').value,this)" style="background:#0d9488;color:#fff;">📋 コピー</button></div>
     <textarea id="${P}-x" placeholder="生成後にX投稿文が入ります" style="min-height:50px;"></textarea>
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px;"><label style="font-size:11px;color:var(--text-sub);">Instagram投稿文（リール）</label><button class="btn-sm" onclick="copyText(document.getElementById('${P}-insta').value,this)">📋 コピー</button></div>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px;"><label style="font-size:11px;color:var(--text-sub);">Instagram投稿文（リール）</label><button class="btn-sm" onclick="copyText(document.getElementById('${P}-insta').value,this)" style="background:#0d9488;color:#fff;">📋 コピー</button></div>
     <textarea id="${P}-insta" placeholder="生成後にInstagram投稿文が入ります" style="min-height:60px;"></textarea>
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px;gap:4px;"><label style="font-size:11px;color:var(--text-sub);"${P==='vd'?' title="TikTok には、この縦動画ではなくリール動画（サムネ → YouTubeショートのQR → noteのQR）を上げます。投稿文はこの欄（AIの文）を使います"':''}>TikTok投稿文${P==='vd'?'（リール動画）':''}</label><span style="display:flex;gap:4px;">${P==='vd'?`<button class="btn-sm" onclick="downloadThumbReel(this,true)" title="縦のサムネ → YouTubeショートのQR → noteのQR（mp4・音なし）をダウンロード。サムネはサムネイルのタブの文、URLは上の「ショートURL」と「QR用URL」（ショートURLが空ならYouTubeのスライドなし）、文言と秒数は共通設定">🎬 リール動画</button>`:''}<button class="btn-sm" onclick="copyText(document.getElementById('${P}-tiktok').value,this)">📋 コピー</button></span></div>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px;gap:4px;"><label style="font-size:11px;color:var(--text-sub);"${P==='vd'?' title="TikTok には、この縦動画ではなくリール動画（サムネ → YouTubeショートのQR → noteのQR）を上げます。投稿文はこの欄（AIの文）を使います"':''}>TikTok投稿文${P==='vd'?'（リール動画）':''}</label><span style="display:flex;gap:4px;">${P==='vd'?`<button class="btn-sm" onclick="downloadThumbReel(this,true)" title="縦のサムネ → YouTubeショートのQR → noteのQR（mp4・音なし）をダウンロード。サムネはサムネイルのタブの文、URLは上の「ショートURL」と「QR用URL」（ショートURLが空ならYouTubeのスライドなし）、文言と秒数は共通設定" style="background:#0d9488;color:#fff;">🎬 リール動画</button>`:''}<button class="btn-sm" onclick="copyText(document.getElementById('${P}-tiktok').value,this)" style="background:#0d9488;color:#fff;">📋 コピー</button></span></div>
     <textarea id="${P}-tiktok" placeholder="生成後にTikTok投稿文が入ります" style="min-height:50px;"></textarea>
   </div>
   </div>
@@ -9276,9 +9277,9 @@ function vdBuildTabHtml(P){
   <div id="${P}-pane-data" style="display:none;">
   <div class="sa-card">
     <h2>縦スライド</h2>
-    <div style="display:flex;justify-content:space-between;align-items:center;"><label style="font-size:11px;color:var(--text-sub);">スライド用データ</label><button class="btn-sm" onclick="copyText(document.getElementById('${P}-slides').value,this)">📋 コピー</button></div>
+    <div style="display:flex;justify-content:space-between;align-items:center;"><label style="font-size:11px;color:var(--text-sub);">スライド用データ</label><button class="btn-sm" onclick="copyText(document.getElementById('${P}-slides').value,this)" style="background:#0d9488;color:#fff;">📋 コピー</button></div>
     <textarea id="${P}-slides" oninput="debouncedVideoPrev('${P}')" placeholder="生成後にスライド用データが入ります" style="min-height:90px;font-size:10px;"></textarea>
-    <button class="btn btn-full" id="${P}-dl-btn" onclick="downloadVideoSlides('${P}')" style="margin-top:6px;" title="スライド・切り替えの時刻・音声を1つにまとめた、ナレスラのプロジェクト（.svpz）を書き出します。ナレスラの「プロジェクトを開く」で取り込めます。音声がまだのときは、スライドと台本だけのZIPにできます">⬇ ナレスラ用に書き出す（.svpz）</button>
+    <button class="btn btn-full" id="${P}-dl-btn" onclick="downloadVideoSlides('${P}')" style="background:#0d9488;color:#fff;margin-top:6px;" title="スライド・切り替えの時刻・音声を1つにまとめた、ナレスラのプロジェクト（.svpz）を書き出します。ナレスラの「プロジェクトを開く」で取り込めます。音声がまだのときは、スライドと台本だけのZIPにできます">⬇ ナレスラ用に書き出す（.svpz）</button>
   </div>
   <div class="sa-card">
     <h2>生成全文</h2>
@@ -10700,7 +10701,7 @@ function gtRenderCands(px,sel){
   if(!list.length){box.style.display='none';box.innerHTML='';return;}
   box.style.display='flex';
   box.innerHTML=`<div style="display:flex;gap:6px;flex-wrap:wrap;">${list.map((t,i)=>`<label style="display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer;padding:3px;border-radius:4px;border:2px solid ${i===sel?'#4f46e5':'transparent'};" onclick="gtRenderCands('${px}',${i})"><span style="font-size:11px;font-weight:700;">${i===sel?'●':'○'} 案${i+1}</span><div class="gt-mini" style="position:relative;overflow:hidden;border:1px solid var(--border);border-radius:3px;"><div></div></div></label>`).join('')}</div>
-<div class="input-row" style="gap:4px;"><button class="btn-sub" onclick="gtApply('${px}',${sel})" style="flex:none;background:#0d9488;color:#fff;">反映（案${sel+1}）</button><button class="btn-sub" onclick="_gtCands['${px}']=[];gtRenderCands('${px}',0);gtStatus('${px}','')" style="flex:none;background:#e2e8f0;">閉じる</button></div>`;
+<div class="input-row" style="gap:4px;"><button class="btn-sub" onclick="gtApply('${px}',${sel})" style="flex:none;background:#0d9488;color:#fff;">反映（案${sel+1}）</button><button class="btn-sub" onclick="_gtCands['${px}']=[];gtRenderCands('${px}',0);gtStatus('${px}','')" style="flex:none;">閉じる</button></div>`;
   box.querySelectorAll('.gt-mini').forEach((m,i)=>gtMini(m,m.firstElementChild,gtHtml(px,list[i]),200));
 }
 function gtApply(px,i){
@@ -13435,7 +13436,7 @@ function ytInnerTab(t){
   if(want&&cur&&cur!=='ytboth'&&cur!==want)setMode(want);
 }
 function ytBuildTabHtml(){
-  const G='background:#475569;color:#fff;';   // プロンプトのコピーは既存タブと同じ灰色
+  const G='background:#334155;color:#fff;';   // プロンプトのコピーは既存タブと同じ灰色
   const b=(label,on,style,id,tip)=>`<button class="btn-sm" ${id?`id="${id}"`:''}${tip?` title="${tip}"`:''} onclick="${on}" style="flex:1;min-width:0;${style||''}">${label}</button>`;
   const row=(...x)=>`<div class="row" style="flex-wrap:nowrap;">${x.join('')}</div>`;
   const set=(label,input,note)=>`<div class="row" style="flex-wrap:nowrap;gap:4px;align-items:center;margin-top:4px;"><label style="font-size:11px;color:var(--text-sub);flex:none;">${label}</label>${input}${note?`<span style="font-size:11px;color:var(--text-sub);">${note}</span>`:''}</div>`;
@@ -13511,7 +13512,7 @@ function ytBuildTabHtml(){
   ${row(b('🔍 まとまりを読み取る','ynReadZones(this)','background:#4f46e5;color:#fff;'))}
   <div id="yn-read-state" style="font-size:11px;color:var(--text-sub);"></div>
   <div id="yn-sel-info" style="font-size:11px;color:var(--text-sub);"></div>
-  ${row(b('↻ 読み取り直す',"ynReadAgain()"),b('🪄 位置を補正','ynSnapAll(this)'),b('🗑 リセット','ynResetMenu(this)'))}
+  ${row(b('↻ 読み取り直す',"ynReadAgain()",'background:#4f46e5;color:#fff;'),b('🪄 位置を補正','ynSnapAll(this)'),b('🗑 リセット','ynResetMenu(this)'))}
   ${row(b('↶ 読取・補正を戻す',"ynSlidesUndo(this,'p')"),b('↷ やり直す',"ynSlidesUndo(this,'f')"))}
   <div style="font-size:10px;color:var(--text-sub);" title="読み取ったあと、ツールが枠を画像の縁や文字に合わせます（自動）。「↶ 読取・補正を戻す」は全部の枚（変わった枚）を、直前の読み取り・補正・リセット・画像の読み込みの前に戻します。1枚だけ戻すときは、右のスライドの見出しの「↶」">枠は自動で画像に合わせます。1枚だけ戻すときは、右の見出しの「↶」。</div>
   <details class="yt-col" style="margin-top:4px;">
@@ -13557,10 +13558,10 @@ ${yaBuildPaneHtml()}
   <h2>2. 動画関連</h2>
   <div class="sa-sub">▼ サムネイル（3案）</div>
   <div style="font-size:10px;color:var(--text-sub);">上段：中段：下段、*オレンジ* #水色# %黄色%</div>
-  ${[1,2,3].map(k=>`<div class="yp-item"><div class="yp-head"><span class="yp-no">${k}</span><span class="yp-slot" id="yh-slot-s${k}"></span><span class="yp-sbtn"><button class="ya-nd" onclick="copyText(ytVal('p-s${k}'),this)">コピー</button><button class="ya-nd" onclick="ytThumbUse(${k})" title="右のサムネイルの文を、この案で上書きして表示する">サムネに上書き</button></span></div><input type="text" class="yh-field" id="yt-p-s${k}" data-yh-slot="yh-slot-s${k}" placeholder="上段：中段：下段" oninput="saveState()" style="width:100%;box-sizing:border-box;font-size:11px;"></div>`).join('')}
+  ${[1,2,3].map(k=>`<div class="yp-item"><div class="yp-head"><span class="yp-no">${k}</span><span class="yp-slot" id="yh-slot-s${k}"></span><span class="yp-sbtn"><button class="ya-nd" onclick="copyText(ytVal('p-s${k}'),this)" style="background:#0d9488;color:#fff;">コピー</button><button class="ya-nd" onclick="ytThumbUse(${k})" title="右のサムネイルの文を、この案で上書きして表示する">サムネに上書き</button></span></div><input type="text" class="yh-field" id="yt-p-s${k}" data-yh-slot="yh-slot-s${k}" placeholder="上段：中段：下段" oninput="saveState()" style="width:100%;box-sizing:border-box;font-size:11px;"></div>`).join('')}
   <div class="sa-sub">▼ タイトル（3案）</div>
-  ${[1,2,3].map(k=>`<div class="yp-item"><div class="yp-head"><span class="yp-no">${k}</span><span class="yp-slot" id="yh-slot-t${k}"></span><span class="yp-sbtn"><button class="ya-nd" onclick="copyText(ytVal('p-t${k}'),this)">コピー</button></span></div><textarea id="yt-p-t${k}" data-yh-slot="yh-slot-t${k}" rows="2" placeholder="タイトル案" oninput="saveState()" style="field-sizing:content;min-height:44px;"></textarea></div>`).join('')}
-  <div class="yp-shd"><span title="本文 → noteの記事リンク → 定型文（設定タブ）→ ハッシュタグ">▼ 概要欄</span><span class="yp-slot" id="yh-slot-desc"></span><span class="yp-sbtn"><button class="ya-nd" onclick="downloadThumb()" title="横のサムネをダウンロード（サムネイルのタブの文から作ります）">サムネ</button><button class="ya-nd" onclick="copyText(ytVal('p-desc'),this)">概要欄</button></span></div>
+  ${[1,2,3].map(k=>`<div class="yp-item"><div class="yp-head"><span class="yp-no">${k}</span><span class="yp-slot" id="yh-slot-t${k}"></span><span class="yp-sbtn"><button class="ya-nd" onclick="copyText(ytVal('p-t${k}'),this)" style="background:#0d9488;color:#fff;">コピー</button></span></div><textarea id="yt-p-t${k}" data-yh-slot="yh-slot-t${k}" rows="2" placeholder="タイトル案" oninput="saveState()" style="field-sizing:content;min-height:44px;"></textarea></div>`).join('')}
+  <div class="yp-shd"><span title="本文 → noteの記事リンク → 定型文（設定タブ）→ ハッシュタグ">▼ 概要欄</span><span class="yp-slot" id="yh-slot-desc"></span><span class="yp-sbtn"><button class="ya-nd" onclick="downloadThumb()" title="横のサムネをダウンロード（サムネイルのタブの文から作ります）" style="background:#0d9488;color:#fff;">サムネ</button><button class="ya-nd" onclick="copyText(ytVal('p-desc'),this)" style="background:#0d9488;color:#fff;">概要欄</button></span></div>
   <textarea id="yt-p-desc" data-yh-slot="yh-slot-desc" oninput="saveState()" style="min-height:0;height:38px;font-size:11px;width:100%;box-sizing:border-box;"></textarea>
 </div>
 
@@ -13579,16 +13580,16 @@ ${yaBuildPaneHtml()}
   <input type="hidden" id="yt-p-l8title"><input type="hidden" id="yt-p-fixapplied"><textarea id="yt-p-l8intro" style="display:none;"></textarea><input type="hidden" id="yt-p-l8tags">
   ${row(b('🤖 再生成',"if(confirm('タイトル・サムネイル・概要欄・SNSの投稿文を、AIで全部作り直します。よろしいですか？'))ytPostAi(this)",'background:#4f46e5;color:#fff;','','タイトル・サムネイル・概要欄・SNSの投稿文を、AIで全部作り直します'),b('🤖 SNS再生成','ytPostAi(this,true)','background:#4f46e5;color:#fff;','','概要欄・タイトル・サムネイルは変えずに、SNSの投稿文だけをAIで作り直します'),b('定型文差替','ytFixReplace()','','','欄の今の文面の中で、定型文・YouTubeのURL・noteの記事URL・ハッシュタグの箇所だけを差し替えます（ほかの文は、手で直した分もそのまま）'))}
   <div id="yt-post3-status" style="display:none;font-size:11px;"></div>
-  <div class="yp-shd"><span>▼ X</span><span class="yp-slot" id="yh-slot-x"></span><span class="yp-sbtn"><button class="ya-nd" onclick="copyText(ytVal('p-x'),this)">投稿文</button></span></div>
+  <div class="yp-shd"><span>▼ X</span><span class="yp-slot" id="yh-slot-x"></span><span class="yp-sbtn"><button class="ya-nd" onclick="copyText(ytVal('p-x'),this)" style="background:#0d9488;color:#fff;">投稿文</button></span></div>
   <textarea id="yt-p-x" data-yh-slot="yh-slot-x" oninput="saveState()" style="min-height:0;height:38px;font-size:11px;width:100%;box-sizing:border-box;"></textarea>
-  <div class="yp-shd"><span title="投稿の種類で「動画」を選び、この動画を選ぶ">▼ YouTubeの投稿</span><span class="yp-slot" id="yh-slot-yp"></span><span class="yp-sbtn"><button class="ya-nd" onclick="copyText(ytVal('p-yp'),this)">投稿文</button></span></div>
+  <div class="yp-shd"><span title="投稿の種類で「動画」を選び、この動画を選ぶ">▼ YouTubeの投稿</span><span class="yp-slot" id="yh-slot-yp"></span><span class="yp-sbtn"><button class="ya-nd" onclick="copyText(ytVal('p-yp'),this)" style="background:#0d9488;color:#fff;">投稿文</button></span></div>
   <textarea id="yt-p-yp" data-yh-slot="yh-slot-yp" oninput="saveState()" style="min-height:0;height:38px;font-size:11px;width:100%;box-sizing:border-box;"></textarea>
-  <div class="yp-shd"><span>▼ Instagram</span><span class="yp-slot" id="yh-slot-ig"></span><span class="yp-sbtn"><button class="ya-nd" onclick="downloadThumbReel(this)" title="縦のサムネ → YouTubeのQR → noteのQR の3枚（約11秒・mp4・音なし）をダウンロード。サムネはサムネイルのタブの文、URLは上の「YouTubeのURL」とnoteのURL、文言と秒数は共通設定。BGMはインスタのアプリで付ける">リール動画</button><button class="ya-nd" onclick="copyText(ytVal('p-ig'),this)">投稿文</button></span></div>
+  <div class="yp-shd"><span>▼ Instagram</span><span class="yp-slot" id="yh-slot-ig"></span><span class="yp-sbtn"><button class="ya-nd" onclick="downloadThumbReel(this)" title="縦のサムネ → YouTubeのQR → noteのQR の3枚（約11秒・mp4・音なし）をダウンロード。サムネはサムネイルのタブの文、URLは上の「YouTubeのURL」とnoteのURL、文言と秒数は共通設定。BGMはインスタのアプリで付ける" style="background:#0d9488;color:#fff;">リール動画</button><button class="ya-nd" onclick="copyText(ytVal('p-ig'),this)" style="background:#0d9488;color:#fff;">投稿文</button></span></div>
   <textarea id="yt-p-ig" data-yh-slot="yh-slot-ig" oninput="saveState()" style="min-height:0;height:38px;font-size:11px;width:100%;box-sizing:border-box;"></textarea>
-  <div class="yp-shd"><span>▼ Lemon8</span><span class="yp-slot" id="yh-slot-l8"></span><span class="yp-sbtn"><button class="ya-nd" onclick="downloadThumbV()" title="縦のサムネをダウンロード（サムネイルのタブの文から作ります）">サムネ</button><button class="ya-nd" onclick="copyText(ytVal('p-l8t'),this)">見出し</button><button class="ya-nd" onclick="copyText(ytVal('p-l8'),this)">投稿文</button></span></div>
+  <div class="yp-shd"><span>▼ Lemon8</span><span class="yp-slot" id="yh-slot-l8"></span><span class="yp-sbtn"><button class="ya-nd" onclick="downloadThumbV()" title="縦のサムネをダウンロード（サムネイルのタブの文から作ります）" style="background:#0d9488;color:#fff;">サムネ</button><button class="ya-nd" onclick="copyText(ytVal('p-l8t'),this)" style="background:#0d9488;color:#fff;">見出し</button><button class="ya-nd" onclick="copyText(ytVal('p-l8'),this)" style="background:#0d9488;color:#fff;">投稿文</button></span></div>
   <input type="text" id="yt-p-l8t" oninput="saveState()" placeholder="見出し" style="width:100%;box-sizing:border-box;font-size:11px;">
   <textarea id="yt-p-l8" data-yh-slot="yh-slot-l8" oninput="saveState()" style="min-height:0;height:38px;font-size:11px;width:100%;box-sizing:border-box;"></textarea>
-  <div class="yp-shd"><span>▼ TikTok</span><span class="yp-slot" id="yh-slot-tt"></span><span class="yp-sbtn"><button class="ya-nd" onclick="downloadThumbV()" title="縦のサムネをダウンロード（サムネイルのタブの文から作ります）">サムネ</button><button class="ya-nd" onclick="copyText(ytVal('p-ttt'),this)">見出し</button><button class="ya-nd" onclick="copyText(ytVal('p-tt'),this)">投稿文</button><button class="ya-nd" onclick="copyText([ytVal('p-ttt'),ytVal('p-tt')].filter(Boolean).join('\\n\\n'),this)" title="見出しと投稿文をつなげてコピー（動画をアップするときはタイトルの欄が無いので、これを投稿文に貼る）">見出し＋投稿文</button></span></div>
+  <div class="yp-shd"><span>▼ TikTok</span><span class="yp-slot" id="yh-slot-tt"></span><span class="yp-sbtn"><button class="ya-nd" onclick="downloadThumbV()" title="縦のサムネをダウンロード（サムネイルのタブの文から作ります）" style="background:#0d9488;color:#fff;">サムネ</button><button class="ya-nd" onclick="copyText(ytVal('p-ttt'),this)" style="background:#0d9488;color:#fff;">見出し</button><button class="ya-nd" onclick="copyText(ytVal('p-tt'),this)" style="background:#0d9488;color:#fff;">投稿文</button><button class="ya-nd" onclick="copyText([ytVal('p-ttt'),ytVal('p-tt')].filter(Boolean).join('\\n\\n'),this)" title="見出しと投稿文をつなげてコピー（動画をアップするときはタイトルの欄が無いので、これを投稿文に貼る）" style="background:#0d9488;color:#fff;">見出し＋投稿文</button></span></div>
   <input type="text" id="yt-p-ttt" oninput="saveState()" placeholder="見出し" style="width:100%;box-sizing:border-box;font-size:11px;">
   <textarea id="yt-p-tt" data-yh-slot="yh-slot-tt" oninput="saveState()" style="min-height:0;height:38px;font-size:11px;width:100%;box-sizing:border-box;"></textarea>
 </div>
@@ -13604,7 +13605,7 @@ ${[['n','note記事（無料）','表なしで作ります。動画のURLは最�
   ${row(b('💬 プロンプト',"try{copyText(ygArticlePrompt('"+k+"'),this)}catch(e){alert(e.message)}",G),b('📋 貼り付け',"ygArtPaste('"+k+"')"))}
   </details>
   <textarea id="yt-a-${k}-raw" style="display:none;"></textarea>
-  <div class="yp-shd"><span>▼ 記事</span><span class="yp-slot" id="yh-slot-a${k}"></span><span class="yp-sbtn">${k==='n'?'<button class="ya-nd" onclick="downloadThumb()" title="横のサムネをダウンロード（サムネイルのタブの文から作ります）">サムネ</button>':''}<button class="ya-nd" onclick="copyText(ytVal('a-${k}-title'),this)">タイトル</button><button class="ya-nd" onclick="copyText(ytVal('a-${k}-body'),this)">本文</button><button class="ya-nd" onclick="copyText(ytVal('a-${k}-tags'),this)">ハッシュタグ</button><button class="ya-nd" onclick="ygArtUrlApply(true,'${k}')" title="本文の最初の段落のあとに、上の「YouTubeのURL」を入れる（前のURLは差し替える）">URL差替</button></span></div>
+  <div class="yp-shd"><span>▼ 記事</span><span class="yp-slot" id="yh-slot-a${k}"></span><span class="yp-sbtn">${k==='n'?'<button class="ya-nd" onclick="downloadThumb()" title="横のサムネをダウンロード（サムネイルのタブの文から作ります）" style="background:#0d9488;color:#fff;">サムネ</button>':''}<button class="ya-nd" onclick="copyText(ytVal('a-${k}-title'),this)" style="background:#0d9488;color:#fff;">タイトル</button><button class="ya-nd" onclick="copyText(ytVal('a-${k}-body'),this)" style="background:#0d9488;color:#fff;">本文</button><button class="ya-nd" onclick="copyText(ytVal('a-${k}-tags'),this)" style="background:#0d9488;color:#fff;">ハッシュタグ</button><button class="ya-nd" onclick="ygArtUrlApply(true,'${k}')" title="本文の最初の段落のあとに、上の「YouTubeのURL」を入れる（前のURLは差し替える）">URL差替</button></span></div>
   <input type="text" id="yt-a-${k}-title" oninput="saveState()" placeholder="タイトル" style="width:100%;box-sizing:border-box;font-size:11px;">
   <textarea id="yt-a-${k}-body" data-yh-slot="yh-slot-a${k}" oninput="saveState()" placeholder="本文" style="min-height:0;height:96px;font-size:11px;width:100%;box-sizing:border-box;"></textarea>
   <input type="text" id="yt-a-${k}-tags" oninput="saveState()" placeholder="ハッシュタグ" style="width:100%;box-sizing:border-box;font-size:11px;">
@@ -14629,7 +14630,7 @@ function yaRenderSum(){
 
 // ---- タブのHTML（左の操作欄） ----
 function yaBuildPaneHtml(){
-  const G='background:#475569;color:#fff;';
+  const G='background:#334155;color:#fff;';
   const b=(label,on,style,id)=>`<button class="btn-sm" ${id?`id="${id}"`:''} onclick="${on}" style="flex:1;min-width:0;${style||''}">${label}</button>`;
   const row=(...x)=>`<div class="row" style="flex-wrap:nowrap;">${x.join('')}</div>`;
   return `
@@ -14655,7 +14656,7 @@ function yaBuildPaneHtml(){
 }
 // ---- カットのタブ（削る箇所の判定と、カット後の音声）----
 function yaBuildCutHtml(){
-  const G='background:#475569;color:#fff;';
+  const G='background:#334155;color:#fff;';
   const b=(label,on,style,id)=>`<button class="btn-sm" ${id?`id="${id}"`:''} onclick="${on}" style="flex:1;min-width:0;${style||''}">${label}</button>`;
   const row=(...x)=>`<div class="row" style="flex-wrap:nowrap;">${x.join('')}</div>`;
   return `
@@ -14678,7 +14679,7 @@ function yaBuildCutHtml(){
 
 <div class="sa-card" style="margin-top:8px;">
   <h2 title="ナレスラ用のプロジェクトでは、元の音声とカットの位置をそのまま渡します（ナレスラで調整できるように）">4. カット後の音声</h2>
-  <div class="row" style="flex-wrap:nowrap;gap:4px;align-items:center;">${b('▶ 通しで聴く','yaPlayCut()')}${b('💾 音声','yaDownloadCut(this)','background:#0d9488;color:#fff;')}<select id="ya-fmt" title="保存する形式" style="flex:none;font-size:11px;padding:4px;"><option value="mp3">MP3</option><option value="wav">WAV</option></select>${b('📄 文字起こし','yaDownloadText()')}</div>
+  <div class="row" style="flex-wrap:nowrap;gap:4px;align-items:center;">${b('▶ 通しで聴く','yaPlayCut()')}${b('💾 音声','yaDownloadCut(this)','background:#0d9488;color:#fff;')}<select id="ya-fmt" title="保存する形式" style="flex:none;font-size:11px;padding:4px;"><option value="mp3">MP3</option><option value="wav">WAV</option></select>${b('📄 文字起こし','yaDownloadText()','background:#0d9488;color:#fff;')}</div>
   <div id="ya-st-out" style="display:none;font-size:11px;"></div>
 </div>
 
@@ -15541,7 +15542,7 @@ function ynRender(){
   const addKeep={},addFocus=(document.activeElement&&/^yn-add-/.test(document.activeElement.id||''))?document.activeElement.id:'';
   area.querySelectorAll('.yn-add').forEach(r=>{if(r.style.display==='none')return;addKeep[r.id]={};r.querySelectorAll('input,select').forEach(e=>{addKeep[r.id][e.id]=e.value;});});
   area.innerHTML=order.map((o,p)=>{const i=o.i,s=YN.slides[i];return `<div class="yn-item" data-n="${esc(s.name)}${o.k>=0?'#'+o.k:''}"><div class="yn-hd"><input type="checkbox" class="yn-pick" data-i="${i}" ${YN.sel.has(s.name)?'checked':''} onchange="ynSelToggle(${i},this.checked)" title="選ぶ（読み取り直す・位置を補正・リセット・Web版の読み取りを、選んだ枚だけにする）"><b>スライド${i+1}</b>${times(i)>1?`<span class="yn-twice">${nth(p)}回目</span>`:''}${o.k<0&&occ.length?'<span class="yn-twice" style="background:#94a3b8;">使わない</span>':''} <b>${esc(ynSlideTitle(i))}</b> <span title="${esc(s.name)}">${esc(ynShortName(i))}</span> <span>${s.zones?`${s.zones.length}か所`:'未読み取り'}</span>
-<button class="ya-nd" onclick="ynSnapAll(this,${i})" title="この1枚の枠を、画像の縁や文字に合わせる">🪄</button><button class="ya-nd" onclick="ynZonesUndo(this,${i},'p')" title="この1枚のまとまりを、前の状態に戻す">↶</button><button class="ya-nd" onclick="ynZonesUndo(this,${i},'f')" title="戻したのを取り消す">↷</button><button class="ya-nd" onclick="ynReadOne(${i})" title="この1枚だけ、まとまりを読み取る（読み取り直す）">${s.zones&&s.zones.length?'↻ 読み直す':'🔍 読み取る'}</button><button class="ya-nd" onclick="ynDlSlide(${i})" title="この1枚の画像を保存（QRを貼ったあとの画像）">⬇</button><button class="ya-nd" onclick="ynMove(${i},-1)">↑</button><button class="ya-nd" onclick="ynMove(${i},1)">↓</button><button class="ya-nd" onclick="if(confirm('この画像を外しますか？'))ynRemove(${i})">✕</button></div>
+<button class="ya-nd" onclick="ynSnapAll(this,${i})" title="この1枚の枠を、画像の縁や文字に合わせる">🪄</button><button class="ya-nd" onclick="ynZonesUndo(this,${i},'p')" title="この1枚のまとまりを、前の状態に戻す">↶</button><button class="ya-nd" onclick="ynZonesUndo(this,${i},'f')" title="戻したのを取り消す">↷</button><button class="ya-nd" onclick="ynReadOne(${i})" title="この1枚だけ、まとまりを読み取る（読み取り直す）" style="background:#4f46e5;color:#fff;">${s.zones&&s.zones.length?'↻ 読み直す':'🔍 読み取る'}</button><button class="ya-nd" onclick="ynDlSlide(${i})" title="この1枚の画像を保存（QRを貼ったあとの画像）" style="background:#0d9488;color:#fff;">⬇</button><button class="ya-nd" onclick="ynMove(${i},-1)">↑</button><button class="ya-nd" onclick="ynMove(${i},1)">↓</button><button class="ya-nd" onclick="if(confirm('この画像を外しますか？'))ynRemove(${i})">✕</button></div>
 <div class="yn-img" id="yn-img-${p}"></div></div>`;}).join('');
   // 割り当て済みなら、スライドごとの表示時間・ズーム・強調・出典・チャートを下に出す（時刻はカット後）
   if(YN.plan){
@@ -16602,7 +16603,7 @@ ${q.chart?(s.tvSpec?`<div class="ys-tv">TradingView：<b>${esc(s.tvSpec.ticker)}
 <div class="ys-when" title="${w?`カット後 ${yaTc(yaToEdit(w.s,yaKeep()))}〜${yaTc(yaToEdit(w.e,yaKeep()))}／${esc(w.text)}`:''}"${w&&w.from!=null?` style="cursor:pointer;" onclick="yaJumpTo(${w.from})"`:''}>${s.isChart?'':`<b class="ys-no">${esc(s.no)}</b> `}${when}${unused?' <span class="ys-tag off">未使用</span>':''}</div>
 <div class="ys-top">${th}
 <div class="ys-btns">
-${tg&&!unused?`<button class="ya-nd" onclick="ysGrab(${i},this)" title="${pdf?'PDFの '+ysPageNo(tg.page)+'ページを取り直す':'URLから取り直す'}">⬇ 取得</button>`:''}
+${tg&&!unused?`<button class="ya-nd" onclick="ysGrab(${i},this)" title="${pdf?'PDFの '+ysPageNo(tg.page)+'ページを取り直す':'URLから取り直す'}" style="background:#0891b2;color:#fff;">⬇ 取得</button>`:''}
 ${s.isChart?'':`<button class="ya-nd" onclick="ysKind(${i})" title="種類を切り替える（資料 ⇄ チャート）">${chart?'資料にする':'チャートにする'}</button>`}
 ${s.isChart?'':`<button class="ya-nd" onclick="ysEdit(${i})" title="資料名・URL・ページ・表記を直す">直す</button>`}
 <button class="ya-nd ys-paste" onclick="ysPasteImg(${i})" title="撮ったキャプチャ（クリップボードの画像）を貼り付ける。行を押して選んでから Ctrl+V でも貼れます">貼り付け</button>
@@ -17023,7 +17024,7 @@ async function yqUndo(){
 
 // ---- タブのHTML ----
 function ynBuildPaneHtml(){
-  const G='background:#475569;color:#fff;';
+  const G='background:#334155;color:#fff;';
   const b=(label,on,style)=>`<button class="btn-sm" onclick="${on}" style="flex:1;min-width:0;${style||''}">${label}</button>`;
   const row=(...x)=>`<div class="row" style="flex-wrap:nowrap;">${x.join('')}</div>`;
   return `
@@ -17032,7 +17033,7 @@ function ynBuildPaneHtml(){
   
   ${row(b('🤖 Gemini APIで割り当て','ynAiPlan(this)','background:#4f46e5;color:#fff;'))}
   <details class="yt-col" style="margin-top:4px;"><summary style="font-size:11px;color:var(--text-sub);cursor:pointer;">手動で割り当てる（ChatGPT など。APIが混んでいるとき）</summary>
-  ${row(b('💬 プロンプト',"try{copyText(ynPlanPrompt(),this)}catch(e){alert(e.message)}",G),b('🖼 番号入り画像','ynAnnotatedZip(this)'),b('📋 貼り付け',"ynPaste('plan',ynApplyPasted)"),b('↻ 反映','ynApplyPasted()'))}
+  ${row(b('💬 プロンプト',"try{copyText(ynPlanPrompt(),this)}catch(e){alert(e.message)}",G),b('🖼 番号入り画像','ynAnnotatedZip(this)','background:#0d9488;color:#fff;'),b('📋 貼り付け',"ynPaste('plan',ynApplyPasted)"),b('↻ 反映','ynApplyPasted()'))}
   <div style="font-size:10px;color:var(--text-sub);" title="ChatGPTで割り当てるときは、プロンプトと一緒に「🖼 番号入り画像」のZIPの中の画像を添付してください（Gemini APIは自動で送ります）。">「🖼 番号入り画像」のZIPの画像も一緒に添付。</div>
   <textarea id="yn-plan" placeholder="Gemini／ChatGPTに投げて、返ってきたJSONを貼り付け" style="min-height:36px;font-size:11px;font-family:monospace;"></textarea>
   </details>
@@ -17042,7 +17043,7 @@ function ynBuildPaneHtml(){
 <div class="sa-card" style="margin-top:8px;">
   <h2>2. 出典の画像</h2>
   <div style="font-size:11px;color:var(--text-sub);" title="出典ごとに、画面へ差し込む画像を用意します。PDFは「取得」、ページやチャートはキャプチャを「貼り付け」。">PDFは「取得」、ページやチャートはキャプチャを「貼り付け」。</div>
-  ${row(b('⬇ まとめて取得（未取得だけ）','ysGrabAll(this)'),b('↻ 出典一覧を読み直す','ysRender()'))}
+  ${row(b('⬇ まとめて取得（未取得だけ）','ysGrabAll(this)','background:#0891b2;color:#fff;'),b('↻ 出典一覧を読み直す','ysRender()'))}
   <div id="yn-src-list"></div>
   <div id="yn-src-status" style="display:none;font-size:11px;"></div>
   <div style="font-size:10px;color:var(--text-sub);" title="キャプチャは、行を押して選んでから Ctrl+V（または「貼り付け」）。入れた画像は .svpz に入ります。">キャプチャは、行を選んで Ctrl+V。</div>
@@ -17055,7 +17056,7 @@ function ynBuildPaneHtml(){
     <input type="file" id="yn-tpl" accept=".svpz" onchange="ynLoadTpl(this.files[0])" style="flex:1;min-width:0;font-size:11px;">
   </div>
   <div id="yn-tpl-name" style="font-size:10px;color:var(--text-sub);"></div>
-  ${row(`<button class="main-btn download-btn" style="flex:1;font-size:13px;padding:8px 4px;" onclick="ynExport(this)">💾 .svpz を書き出す</button><button class="btn-sm" style="flex:none;background:#0d9488;color:#fff;" onclick="ynEdSrtSave()" title="最後に書き出した .svpz の、エンディングの字幕だけを .srt で保存します。ナレスラの「📂 字幕取込」で読み込めます（時刻は .svpz と同じ）">📝 ED字幕</button>`)}
+  ${row(`<button class="main-btn download-btn" style="background:#0d9488;color:#fff;flex:1;font-size:13px;padding:8px 4px;" onclick="ynExport(this)">💾 .svpz を書き出す</button><button class="btn-sm" style="flex:none;background:#0d9488;color:#fff;" onclick="ynEdSrtSave()" title="最後に書き出した .svpz の、エンディングの字幕だけを .srt で保存します。ナレスラの「📂 字幕取込」で読み込めます（時刻は .svpz と同じ）">📝 ED字幕</button>`)}
   <div id="yn-status3" style="display:none;font-size:11px;"></div>
   <div style="font-size:10px;color:var(--text-sub);" title="中身：スライド画像・元の音声・カット・切り替え・ズーム・強調・コーナーテロップ・字幕・出典（仮画像＋表記）。ひな形の .svpz を選ぶと、全体の設定（透かし・BGM・字幕スタイル・書き出し設定）を引き継ぎます。">ひな形の .svpz を選ぶと、透かし・BGM・字幕・書き出しの設定を引き継ぎます。</div>
 </div>`;
@@ -19329,7 +19330,7 @@ function evVizCutDraw(){
     <button class="btn-sm" onclick="evVizCutApply(this)" ${changed?'':'disabled'} style="flex:1;min-width:0;background:#4f46e5;color:#fff;">✂ この切れ目で切り直す</button>
     <button class="btn-sm" onclick="_evCut.cuts=_evCut.orig.slice();evVizCutDraw();" ${changed?'':'disabled'} style="flex:none;min-width:0;">元に戻す</button>
   </div>
-  <button class="btn-sm" onclick="evVizCutRedo(this)" style="width:100%;margin-top:4px;" title="元の1本を文字起こし（1回）して、台本どおりの切れ目を出し直し、切り直します。読み上げは使いません${c.keep&&c.keep.length?'。1つだけ作り直したシーン（'+esc(c.keep.map(name).join('・'))+'）はそのまま':''}">🔁 文字起こしで切れ目を出し直す</button></details>`;
+  <button class="btn-sm" onclick="evVizCutRedo(this)" style="background:#4f46e5;color:#fff;width:100%;margin-top:4px;" title="元の1本を文字起こし（1回）して、台本どおりの切れ目を出し直し、切り直します。読み上げは使いません${c.keep&&c.keep.length?'。1つだけ作り直したシーン（'+esc(c.keep.map(name).join('・'))+'）はそのまま':''}">🔁 文字起こしで切れ目を出し直す</button></details>`;
 }
 // 元の1本を文字起こしして、台本どおりの切れ目（頭・各シーンの境目・最後）を出し直し、切り直す。読み上げは使わない。
 // 速さの指示文は台本の前の1文として照合し、指示文の読み終わり〜1文目の読み始めの間の無音で切る（各シーンの境目と同じ決め方）。すみぽん 2026-11-13
@@ -20461,7 +20462,7 @@ function rkRenderSide(){
   // 画像（2〜5位とトップ）と決算資料（3〜1位で上場している会社）は、各社の行の下に
   const imgTools=(slot,label)=>{const img=_rkImg[slot],sl=esc(slot);
     return (img?'<img src="'+img+'">':'')+'<span style="color:var(--text-sub);">'+label+'</span>'
-      +'<button class="btn-sm" style="background:#475569;color:#fff;" onclick="copyText(rkImgPrompt(\''+sl+'\'),this)" title="'+esc(rkImgPrompt(slot))+'">💬 プロンプト</button>'
+      +'<button class="btn-sm" style="background:#334155;color:#fff;" onclick="copyText(rkImgPrompt(\''+sl+'\'),this)" title="'+esc(rkImgPrompt(slot))+'">💬 プロンプト</button>'
       +'<label class="btn-sm" style="cursor:pointer;">🖼 取り込む<input type="file" accept="image/*" style="display:none;" onchange="rkPickImg(\''+sl+'\',this)"></label>'
       +(img?'<button class="btn-sm" onclick="rkDelImg(\''+sl+'\')" title="画像を外す">×</button>':'');};
   const tt=document.getElementById('rk-top-tools');
@@ -21245,7 +21246,7 @@ function cpRenderSide(){
   if(!Array.isArray(_ndupList)&&cpActive().length)ndupLoad(false).then(()=>cpRenderNotes()).catch(()=>{});
   const tt=document.getElementById('cp-top-tools');
   if(tt){const img=_cpImg.top;tt.innerHTML=cpThemeFlat()?(img?'<img src="'+img+'">':'')+'<span style="color:var(--text-sub);">トップ画像</span>'
-    +'<button class="btn-sm" style="background:#475569;color:#fff;" onclick="copyText(cpImgPrompt(),this)" title="'+esc(cpImgPrompt())+'">💬 プロンプト</button>'
+    +'<button class="btn-sm" style="background:#334155;color:#fff;" onclick="copyText(cpImgPrompt(),this)" title="'+esc(cpImgPrompt())+'">💬 プロンプト</button>'
     +'<label class="btn-sm" style="cursor:pointer;">🖼 取り込む<input type="file" accept="image/*" style="display:none;" onchange="cpPickImg(\'top\',this)"></label>'
     +(img?'<button class="btn-sm" onclick="cpDelImg(\'top\')" title="画像を外す">×</button>':''):'';}
   for(let n=1;n<=4;n++){
@@ -22285,14 +22286,14 @@ function evImgRender(){
   const o=evImgOut,canShare=!!(navigator.canShare&&window.File);
   el.innerHTML=`
     <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:6px;"><span style="font-size:11px;color:var(--text-sub);">${o.files.length}枚</span>
-      <button class="btn-sm" onclick="evImgSave(this)" style="background:#16a34a;color:#fff;border-color:#16a34a;" title="画像を1枚ずつのファイルで続けて保存（${esc(o.files[0].name)} から）">⬇ まとめて保存</button>
-      ${canShare?`<button class="btn-sm" onclick="evImgShare(this)" title="画像を、ほかのアプリ（各 SNS）に渡します。投稿文はクリップボードにコピーしておくので、投稿画面に貼り付けてください">📤 共有</button>`:''}
-      <button class="btn-sm" onclick="evImgZip(this)" style="background:#16a34a;color:#fff;border-color:#16a34a;" title="画像と投稿文を1つの ZIP にまとめて保存">📦 ZIP</button>
+      <button class="btn-sm" onclick="evImgSave(this)" style="background:#0d9488;color:#fff;border-color:#16a34a;" title="画像を1枚ずつのファイルで続けて保存（${esc(o.files[0].name)} から）">⬇ まとめて保存</button>
+      ${canShare?`<button class="btn-sm" onclick="evImgShare(this)" title="画像を、ほかのアプリ（各 SNS）に渡します。投稿文はクリップボードにコピーしておくので、投稿画面に貼り付けてください" style="background:#0d9488;color:#fff;">📤 共有</button>`:''}
+      <button class="btn-sm" onclick="evImgZip(this)" style="background:#0d9488;color:#fff;border-color:#16a34a;" title="画像と投稿文を1つの ZIP にまとめて保存">📦 ZIP</button>
     </div>
     <div style="display:flex;gap:6px;overflow-x:auto;padding:4px 0;">${o.files.map(f=>`<a href="${f.url}" target="_blank" title="${esc(f.name)}" style="flex:none;"><img src="${f.url}" alt="${esc(f.title)}" style="height:180px;border:1px solid var(--border,#e2e8f0);border-radius:4px;display:block;"></a>`).join('')}</div>
-    <div style="display:flex;gap:6px;align-items:center;margin-top:4px;"><span style="font-size:11px;color:var(--text-sub);">投稿文（Instagram・TikTok の説明文など）</span><span id="ev-img-capn" style="font-size:11px;color:var(--text-sub);">${o.caption.length}文字</span><button class="btn-sm" onclick="copyText(document.getElementById('ev-img-cap').value,this)">📋 コピー</button></div>
+    <div style="display:flex;gap:6px;align-items:center;margin-top:4px;"><span style="font-size:11px;color:var(--text-sub);">投稿文（Instagram・TikTok の説明文など）</span><span id="ev-img-capn" style="font-size:11px;color:var(--text-sub);">${o.caption.length}文字</span><button class="btn-sm" onclick="copyText(document.getElementById('ev-img-cap').value,this)" style="background:#0d9488;color:#fff;">📋 コピー</button></div>
     <textarea id="ev-img-cap" oninput="document.getElementById('ev-img-capn').textContent=this.value.length+'文字'" rows="8" style="width:100%;resize:vertical;font-size:12px;margin-top:2px;">${esc(o.caption)}</textarea>
-    <div style="display:flex;gap:6px;align-items:center;margin-top:6px;"><span style="font-size:11px;color:var(--text-sub);">タイトル（TikTok など）</span><button class="btn-sm" onclick="copyText(document.getElementById('ev-img-tt').value,this)">📋 コピー</button></div>
+    <div style="display:flex;gap:6px;align-items:center;margin-top:6px;"><span style="font-size:11px;color:var(--text-sub);">タイトル（TikTok など）</span><button class="btn-sm" onclick="copyText(document.getElementById('ev-img-tt').value,this)" style="background:#0d9488;color:#fff;">📋 コピー</button></div>
     <input id="ev-img-tt" value="${esc(o.ttTitle)}" style="width:100%;font-size:12px;">`;
 }
 const evImgCapText=()=>(document.getElementById('ev-img-cap')||{}).value??(evImgOut&&evImgOut.caption)??'';
@@ -22737,7 +22738,7 @@ setInterval(()=>{
     const el=document.getElementById(anchor);if(!el)return;
     const box=el.closest('.sa-card, .tool-section')||el.parentElement;if(!box||box.querySelector('.kb-sns-bar'))return;
     const bar=document.createElement('div');bar.className='kb-sns-bar';bar.style.cssText='margin:4px 0 8px;display:flex;gap:6px;align-items:center;flex-wrap:wrap;';
-    bar.innerHTML='<button type="button" class="btn-sm" style="background:#0f766e;color:#fff;border:none;" title="このタブで直前に書き出した動画に合わせて、SNS の投稿画面を拡張が裏で開いて入れます（横の動画→YouTube など）。投稿のボタンは押しません">📤 SNS の投稿画面に入れる</button><span style="font-size:11px;color:var(--text-sub);"></span>'+
+    bar.innerHTML='<button type="button" class="btn-sm" style="background:#0d9488;color:#fff;border:none;" title="このタブで直前に書き出した動画に合わせて、SNS の投稿画面を拡張が裏で開いて入れます（横の動画→YouTube など）。投稿のボタンは押しません">📤 SNS の投稿画面に入れる</button><span style="font-size:11px;color:var(--text-sub);"></span>'+
       (KB_SNS[anchor].opt?'<label style="font-size:11px;display:flex;gap:3px;align-items:center;"><input type="checkbox">'+KB_SNS[anchor].opt+'</label>':'');
     bar.firstChild.onclick=function(){kbSnsGo(anchor,this);};
     const h=box.querySelector('h2, .section-heading');
@@ -22930,7 +22931,7 @@ async function dgCopy(id,btn){
       <input type="text" id="hs-q" oninput="hsRender()" placeholder="例：半導体、決算、4062">
       <label style="font-size:12px;white-space:nowrap;"><input type="checkbox" id="hs-earn" onchange="hsRender()"> 決算を発表した銘柄だけ</label>
       <input type="date" id="hs-date" onchange="hsRender()" style="flex:0 0 auto;min-width:0;width:auto;font-size:12px;" title="この日の発表（場中・引け後）と、前営業日の引け後の発表を「決算を発表した銘柄」にします。土日祝は飛ばします">
-      <button onclick="hsLoad(true)" style="margin-left:auto;background:#fff;border-color:#cbd5e1;" title="サーバーに1時間おいた結果を捨てて、各サイトを読み直す">🔄 読み直す</button>
+      <button onclick="hsLoad(true)" style="margin-left:auto;background:#f8fafc;border-color:#cbd5e1;" title="サーバーに1時間おいた結果を捨てて、各サイトを読み直す">🔄 読み直す</button>
     </div>
     <div class="kc-note" id="hs-src"></div>
     <div id="hs-list"></div>
@@ -22957,8 +22958,8 @@ async function dgCopy(id,btn){
       <textarea id="tq-input" oninput="tqDebounce()" placeholder="上段：中段：下段" style="width:100%;box-sizing:border-box;height:52px;min-height:52px;font-size:12px;padding:6px 8px;border:1px solid #cbd5e1;border-radius:7px;font-family:inherit;">最高値から*40％下落*：ユニチカ：#底値#と%５つの反転サイン%</textarea>
       <p style="font-size:10px;color:#64748b;margin:4px 0 0;">「：」で上段・中段・下段を区切る。色指定: <span style="color:#ff914d">*オレンジ*</span>　<span style="color:#5ce1e6">#水色#</span>　<span style="color:#ffde59">%黄色%</span></p>
       <div class="tq-dl">
-        <button type="button" class="btn" id="tq-dl-h" onclick="tqDownload('h')">⬇ 横のサムネ</button>
-        <button type="button" class="btn" id="tq-dl-v" onclick="tqDownload('v')" title="Instagram・Lemon8・TikTok に添付">⬇ 縦のサムネ</button>
+        <button type="button" class="btn" id="tq-dl-h" onclick="tqDownload('h')" style="background:#0d9488;color:#fff;">⬇ 横のサムネ</button>
+        <button type="button" class="btn" id="tq-dl-v" onclick="tqDownload('v')" title="Instagram・Lemon8・TikTok に添付" style="background:#0d9488;color:#fff;">⬇ 縦のサムネ</button>
       </div>
       <div class="tq-st" id="tq-st"></div>
       <div class="tq-prev" id="tq-prev" style="display:none;">
