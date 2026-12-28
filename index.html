@@ -18330,7 +18330,7 @@ function kgIsCommon(id){
     'yt-m-cut','yt-m-oped','yt-m-read','yt-m-qr','yt-m-plan','yt-m-post','yt-p-fixed','yt-f-yp','yt-f-ig','yt-f-l8','yt-f-tt'].includes(id);
 }
 // 分析動画のシーン（kessan-visualizer の src/schema/settings.ts の SCENE_ORDER・SCENE_DEFAULTS と同じ並び・秒数）
-const EV_VIZ_SCENES=[['thumbnail','サムネ',1],['cover','表紙',4],['summary','決算ハイライト',8],['quarter','四半期単独',8],['stock_price','株価の推移',8],['pl_waterfall','損益の構造',8],['income_trend','業績の推移',9],['forecast','業績予想の比較',8],['balance_sheet','貸借対照表',11],['cash_flow','キャッシュフロー',9],['segments','セグメント',8],['highlights','注目ポイント',9],['conclusion','総括',8],['note','noteのご案内',6]];
+const EV_VIZ_SCENES=[['thumbnail','サムネ',1],['cover','表紙',4],['summary','決算ハイライト',8],['quarter','四半期単独',8],['stock_price','株価の推移',8],['pl_waterfall','損益の構造',8],['income_trend','業績の推移',9],['forecast','業績予想の比較',8],['dividend','配当予想の修正',8],['buyback','自社株買い',8],['balance_sheet','貸借対照表',11],['cash_flow','キャッシュフロー',9],['segments','セグメント',8],['highlights','注目ポイント',9],['conclusion','総括',8],['note','noteのご案内',6]];
 const KG_SNS=[['ig','Instagram'],['l8','Lemon8'],['tt','TikTok']];   // YouTubeの投稿は定型文を使わない（本文とタグだけ）
 // g＝画面の置き場所、ids＝値を入れる元の欄、ctx＝その種類（stock＝株価分析の横動画／gen＝YT動画）のときだけ欄へ入れる、def＝まだ値が無いときの初期値
 // 決算まとめの最後の文（読み上げ）の初期値。共通設定（dg-outro）が空ならこれ
@@ -22166,7 +22166,7 @@ function evImgRatio(){try{return localStorage.getItem(EV_IMG_RATIO_KEY)==='34'?'
 function evImgRatioSet(v){try{localStorage.setItem(EV_IMG_RATIO_KEY,v==='34'?'34':'45');}catch(e){}const el=document.getElementById('ev-img-ratio');if(el)el.value=evImgRatio();}
 document.addEventListener('DOMContentLoaded',()=>evImgRatioSet(evImgRatio()));
 const EV_IMG_SKIP=['thumbnail','cover','stock_price'];
-const EV_IMG_HEAD={summary:'📊',quarter:'🗓',pl_waterfall:'🧾',income_trend:'📈',forecast:'🎯',balance_sheet:'🏦',cash_flow:'💴',segments:'🧩',highlights:'🔎',conclusion:'📝'};
+const EV_IMG_HEAD={summary:'📊',quarter:'🗓',pl_waterfall:'🧾',income_trend:'📈',forecast:'🎯',dividend:'💰',buyback:'🔁',balance_sheet:'🏦',cash_flow:'💴',segments:'🧩',highlights:'🔎',conclusion:'📝'};
 // スライドを紹介するだけの文（台本の定型文。kessan-visualizer src/narration/script.ts）。中身のある文（「〜は上方修正されました」など）は残す
 const EV_IMG_INTRO=[
   /^売上高から売上原価と販管費を引いた利益の構造です。$/,
