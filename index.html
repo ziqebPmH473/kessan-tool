@@ -20877,7 +20877,7 @@ function mvChart(r){
   const sp=mvSpec(r);if(!sp)return null;
   const g=_mvTv[r.code];
   if(g&&g.sig===sp.sig){const m=g.meta,end=Date.parse(m.end);
-    return {ashi:sp.ashi,dates:sp.ashi==='D'?m.dates:Array.from({length:m.weeks},(_,i)=>mvIso(end-(m.weeks-1-i)*6048e5)),image:{url:g.url,left:m.left,right:m.right,hi:m.hi,lo:m.lo,top:m.top,low:m.low,base:m.base},credit:'チャート：TradingView'};}
+    return {ashi:sp.ashi,dates:sp.ashi==='D'?m.dates:Array.from({length:m.weeks},(_,i)=>mvIso(end-(m.weeks-1-i)*6048e5)),image:{url:g.url,left:m.left,right:m.right,hi:m.hi,lo:m.lo,top:m.top,low:m.low,base:m.base,w:g.w},credit:'チャート：TradingView'};}
   const k=_mvKabu[r.code];
   if(k&&k.sig===sp.sig&&k.bars.length>1)return {ashi:sp.ashi,dates:k.bars.map(b=>b.d),bars:k.bars,credit:'株価：株探'};
   return null;
@@ -20904,11 +20904,12 @@ const mvDays=r=>{
 /** 区間の書き方。年をまたぐときは、始まりに年を付ける（1年の区間が「12月30日〜12月30日」になるため） */
 const mvRange=p=>(p.from.slice(0,4)!==p.to.slice(0,4)?+p.from.slice(0,4)+'年':'')+mvMd(p.from)+'〜'+mvMd(p.to);
 const mvYmd=x=>{const m=String(x||'').normalize('NFKC').match(/(\d{4})[-\/.年](\d{1,2})[-\/.月](\d{1,2})/);return m?m[1]+'-'+m[2].padStart(2,'0')+'-'+m[3].padStart(2,'0'):'';};
-function mvPhases(r,a){
+/** 答えの区間を、日付と変動率を付けて全部返す（n＝入力欄の何番目か）。動画に使うのは mvPhases */
+function mvPhasesAll(r,a){
   const list=((a||{}).phases||[]).filter(p=>p&&p.from&&p.to&&p.from<p.to).sort((x,y)=>x.from<y.from?-1:1).slice(0,3);if(!list.length)return [];
-  const items=p=>(p.items||[]).filter(x=>String(x.text||'').trim()).map(x=>({text:String(x.text).trim(),date:null}));
+  const no=p=>a.phases.indexOf(p),items=p=>(p.items||[]).filter(x=>String(x.text||'').trim()).map(x=>({text:String(x.text).trim(),date:null}));
   const q=mvPct(r),days=mvDays(r),D=days&&days.filter(d=>(!q.base_date||d.d>=q.base_date)&&(!q.price_date||d.d<=q.price_date));
-  if(!D||D.length<2)return list.map(p=>({from:p.from,to:p.to,dir:p.dir,pct:null,from_price:null,to_price:null,hi:null,lo:null,items:items(p)}));
+  if(!D||D.length<2)return list.map(p=>({n:no(p),from:p.from,to:p.to,dir:p.dir,pct:null,from_price:null,to_price:null,hi:null,lo:null,items:items(p)}));
   const first=D[0].d,last=D[D.length-1].d,gap=(x,y)=>Math.abs(mvDay(x)-mvDay(y))/864e5,win=Math.min(21,Math.max(3,gap(first,last)*.08));
   /** date の前後で、終値がいちばん高い（安い）日 */
   const snap=(date,high,lo,hi)=>{const c=D.filter(d=>d.d>lo&&d.d<hi),w=c.filter(d=>gap(d.d,date)<=win),t=w.filter(d=>d.top===high),n=t.length?t:w;if(!c.length)return '';   // TradingView の点は、高値なら山、安値なら谷を先に選ぶ
@@ -20920,11 +20921,24 @@ function mvPhases(r,a){
     // 同じ向きが続くとき（上昇→上昇）の境目は、次の動きが始まった日（上昇なら安値）。高値に合わせると、次の区間の理由になった日が前の区間に入ってしまう
     const same=nx&&nx.dir===p.dir&&gap(nx.from,p.to)<=win*1.5;
     const to=!nx&&gap(p.to,last)<=win*1.5?last:snap(p.to,same?!up:up,from>mid(p.from,p.to)?from:mid(p.from,p.to),nx?mid(nx.from,nx.to):'9');
-    if(!from||!to||from>=to){out.push({from:p.from,to:p.to,dir:p.dir,pct:null,from_price:null,to_price:null,hi:null,lo:null,items:items(p)});return;}
+    if(!from||!to||from>=to){out.push({n:no(p),from:p.from,to:p.to,dir:p.dir,pct:null,from_price:null,to_price:null,hi:null,lo:null,items:items(p)});return;}
     const a0=at(from),b0=at(to),seg=D.filter(d=>d.d>=from&&d.d<=to);
-    out.push({from,to,dir:p.dir,pct:a0&&b0?(b0/a0-1)*100:null,from_price:a0,to_price:b0,hi:Math.max(...seg.map(d=>d.h)),lo:Math.min(...seg.map(d=>d.l)),items:items(p)});
+    out.push({n:no(p),from,to,dir:p.dir,pct:a0&&b0?(b0/a0-1)*100:null,from_price:a0,to_price:b0,hi:Math.max(...seg.map(d=>d.h)),lo:Math.min(...seg.map(d=>d.l)),items:items(p)});
   });
   return out;
+}
+/** 動画で話す区間：大きな流れだけにする（すみぽん 2026-12-31）。小さな動きは外し、同じ向きが続くところは1つにまとめて理由を2つまで出す。最後の小さな動きは、前の区間を今日まで伸ばして含める */
+function mvPhases(r,a){
+  const size=p=>p.pct!=null&&p.pct>-100?Math.abs(Math.log(1+p.pct/100)):null;let out=mvPhasesAll(r,a).filter(p=>p.items.length).map(p=>({...p,src:[p]}));
+  const calc=(p,q)=>({...p,to:q.to,to_price:q.to_price,pct:p.from_price&&q.to_price?(q.to_price/p.from_price-1)*100:null,hi:p.hi!=null&&q.hi!=null?Math.max(p.hi,q.hi):null,lo:p.lo!=null&&q.lo!=null?Math.min(p.lo,q.lo):null});
+  for(;;){
+    out=out.reduce((o,p)=>{const l=o[o.length-1];if(l&&l.dir===p.dir)o[o.length-1]={...calc(l,p),src:[...l.src,...p.src]};else o.push(p);return o;},[]);
+    // まとめた後の大きさで比べる（まとめる前だと、分かれた上昇が小さく見えて、最初の小さな下落が残る）
+    const max=Math.max(0,...out.map(size)),k=out.findIndex(p=>size(p)!=null&&size(p)<max*.25);if(k<0)break;
+    if(k&&k===out.length-1)out[k-1]=calc(out[k-1],out[k]);out.splice(k,1);
+  }
+  // まとめた区間の理由は、元の区間から1つずつ（日付のある理由を先に選ぶ）
+  return out.map(p=>{const s=p.src,one=x=>x.items.find(i=>/\d+\/\d+|\d+月\d+日/.test(i.text))||x.items[0];return {...p,items:s.length>1?s.slice().sort((x,y)=>(size(y)||0)-(size(x)||0)).slice(0,2).sort((x,y)=>x.from<y.from?-1:1).map(one):s[0].items,src:s.map(x=>x.n)};});
 }
 function mvData(){
   const rows=mvActive(),ana=mvAna();
@@ -20933,7 +20947,7 @@ function mvData(){
       const w=ch&&ch.image&&g&&g.zoom?KessanViz.movers.zoomWindow(ch.dates,p.from,p.to):null,z=w&&g.zoom[ch.dates[w.s]+'|'+ch.dates[w.e]],m=z&&z.meta;
       return m?{...p,zoom:{url:z.url,left:m.left,right:m.right,hi:m.hi,lo:m.lo,top:m.top,low:m.low,base:m.base,end:ch.dates[w.e]}}:p;});
     // 区間があるときは、下落・上昇の理由を区間から作る（記事・投稿文の材料。期間も付く）
-    const by=k=>ph.filter(p=>p.dir===k).flatMap(p=>p.items.map(x=>({text:x.text,date:mvRange(p)})));
+    const all=mvPhasesAll(r,a),by=k=>all.filter(p=>p.dir===k).flatMap(p=>p.items.map(x=>({text:x.text,date:mvRange(p)})));
     return {code:r.code,name:r.name||r.code,currency:rkMarket(r.code)==='us'?'USD':'JPY',pct:q.pct,basis:mvBasis(r,q),base_price:q.base,base_date:q.base_date,price:q.price,price_date:q.price_date,chart:ch,facts:mvFacts(r,q),
       phases:ph,down:ph.length?by('down'):items(a.down),up:ph.length?by('up'):items(a.up),watch:items(a.watch),short:String(a.short||'').trim()||null,sources:(a.sources||[]).map(s=>typeof s==='string'?s:s&&s.name).filter(Boolean).slice(0,3)};});
   const ds=[...new Set(stocks.map(s=>s.price_date).filter(Boolean))].sort(),md=mvMd;
@@ -21223,14 +21237,17 @@ function mvPhaseEdit(code,i,k,v){
   else ph[i][k]=v;
   rkSetJson('mv-ana',n);if(k==='add'||k==='del')mvRenderAna();else mvPhaseNotes(code);mvChanged();
 }
-const mvPhaseNote=(raw,list)=>{const p=list.find(x=>x.src===raw);return p?mvRange(p)+(p.pct!=null?'　'+(p.pct>0?'+':'')+p.pct.toFixed(1)+'%':'　変動率は「📈 チャート」で TradingView を撮ると入ります'):'始まりと終わりの日を確かめてください';};
-/** 画面に出す区間（元の欄との対応つき） */
-function mvPhaseView(r,a){const l=((a||{}).phases||[]).filter(p=>p&&p.from&&p.to&&p.from<p.to).sort((x,y)=>x.from<y.from?-1:1).slice(0,3);return mvPhases(r,a).map((p,i)=>({...p,src:l[i]}));}
-function mvPhaseNotes(code){const r=mvActive().find(x=>x.code===code),a=mvAna()[code];if(!r||!a)return;const v=mvPhaseView(r,a);(a.phases||[]).forEach((p,i)=>{const el=document.querySelector(`#mv-ana-view [data-ph="${code}:${i}"]`);if(el)el.textContent=mvPhaseNote(p,v);});}
+/** 区間の欄の下に出す案内。動画で使う日付と変動率。まとめた・外した区間は、そのことを書く */
+const mvPhaseNote=(i,v)=>{const p=v.all.find(x=>x.n===i);if(!p)return '始まりと終わりの日を確かめてください';
+  const tx=x=>mvRange(x)+(x.pct!=null?'　'+(x.pct>0?'+':'')+x.pct.toFixed(1)+'%':'　変動率は「📈 チャート」で TradingView を撮ると入ります'),u=v.used.find(x=>x.src.includes(i));
+  if(!u)return tx(p)+(p.items.length?'　動きが小さいので、動画では話しません':'');
+  return u.src.length>1?'動画では区間'+u.src.map(n=>n+1).join('・')+'を1つにまとめます：'+tx(u):tx(u);};
+const mvPhaseView=(r,a)=>({all:mvPhasesAll(r,a),used:mvPhases(r,a)});
+function mvPhaseNotes(code){const r=mvActive().find(x=>x.code===code),a=mvAna()[code];if(!r||!a)return;const v=mvPhaseView(r,a);(a.phases||[]).forEach((p,i)=>{const el=document.querySelector(`#mv-ana-view [data-ph="${code}:${i}"]`);if(el)el.textContent=mvPhaseNote(i,v);});}
 function mvPhaseHtml(r,a){
   const c=esc(r.code),ph=a.phases||[],v=mvPhaseView(r,a),st='font-size:11px;padding:3px;';
   return ph.map((p,i)=>`<div style="border-left:4px solid ${p.dir==='up'?'#16a34a':'#dc2626'};padding-left:6px;display:flex;flex-direction:column;gap:3px;"><div style="display:flex;gap:4px;align-items:center;flex-wrap:wrap;"><b style="font-size:11px;">区間${i+1}</b><input type="date" value="${esc(p.from)}" style="${st}" onchange="mvPhaseEdit('${c}',${i},'from',this.value)"><span>〜</span><input type="date" value="${esc(p.to)}" style="${st}" onchange="mvPhaseEdit('${c}',${i},'to',this.value)"><select style="${st}" onchange="mvPhaseEdit('${c}',${i},'dir',this.value);mvRenderAna()"><option value="up"${p.dir==='up'?' selected':''}>上昇</option><option value="down"${p.dir==='down'?' selected':''}>下落</option></select><button class="btn-sm" title="この区間を消す" onclick="mvPhaseEdit('${c}',${i},'del')">×</button></div>
-<div data-ph="${c}:${i}" style="font-size:11px;color:var(--text-sub);" title="動画に出る日付と変動率。日付は、近くの高値・安値（終値）の日に合わせます">${esc(mvPhaseNote(p,v))}</div><textarea rows="2" style="font-size:12px;resize:vertical;" placeholder="この区間の理由（1行に1つ・2つまでがおすすめ）" oninput="mvPhaseEdit('${c}',${i},'items',this.value)">${esc((p.items||[]).map(x=>x.text).join('\n'))}</textarea></div>`).join('')
+<div data-ph="${c}:${i}" style="font-size:11px;color:var(--text-sub);" title="動画に出る日付と変動率。日付は、近くの高値・安値（終値）の日に合わせます">${esc(mvPhaseNote(i,v))}</div><textarea rows="2" style="font-size:12px;resize:vertical;" placeholder="この区間の理由（1行に1つ・2つまでがおすすめ）" oninput="mvPhaseEdit('${c}',${i},'items',this.value)">${esc((p.items||[]).map(x=>x.text).join('\n'))}</textarea></div>`).join('')
     +(ph.length<3?`<button class="btn-sm" style="align-self:flex-start;" title="値動きの区間を足します。区間があると、動画はチャートを区間ごとに拡大して理由を出します" onclick="mvPhaseEdit('${c}',0,'add')">＋ 区間を足す</button>`:'');
 }
 const mvAnaHead=r=>{const a=mvAna()[r.code];return esc(r.name||r.code)+(a?' <span style="color:#16a34a;">✓</span>':' <span style="color:var(--text-sub);">まだ</span>');};
@@ -21290,7 +21307,7 @@ function mvTvOpen(code,auto){
 function mvZooms(r){
   const sp=mvSpec(r),g=_mvTv[r.code],c=sp&&g&&g.sig===sp.sig?mvChart(r):null;if(!c||!(window.KessanViz&&KessanViz.movers&&KessanViz.movers.zoomWindow))return [];
   const out=[];
-  for(const p of mvPhases(r,mvAna()[r.code])){if(!p.items.length)continue;const w=KessanViz.movers.zoomWindow(c.dates,p.from,p.to);if(!w)continue;
+  for(const p of mvPhases(r,mvAna()[r.code])){if(!p.items.length)continue;const w=KessanViz.movers.zoomWindow(c.dates,p.from,p.to);if(!w||w.e-w.s+1>=c.dates.length*.85)continue;   // ほとんど全体の範囲は、全体の画像を切り出せば足りる
     const e=c.dates[w.e],end=sp.ashi==='D'?e:[mvIso(mvDay(e)+6*864e5),sp.asof].sort()[0],key=c.dates[w.s]+'|'+e;if(!out.some(z=>z.key===key))out.push({key,end,bars:w.e-w.s+1});}
   return out;
 }
@@ -21311,7 +21328,7 @@ async function mvTvShot(m,done){
   if(window._ktKind!=='movers'||!r||m.code!==code||(m.pj?m.pj!==KTStore.cur.movers:m.tok!==_mvTok)||window._ktSwitching){done(false,'ツールで別のPJを開いています。元のPJを開いてください');return;}
   const next=()=>{if(!_mvQueue)return;const on=mvActive().map(r=>r.code);_mvQueue=_mvQueue.filter(c=>c!==code&&on.includes(c));const t=_mvQueue[0];if(t)setTimeout(()=>{if(_mvQueue&&seq===_mvSeq)mvTvOpen(t,true);},900);else{_mvQueue=null;mvSay('✓ 全部の銘柄を撮りました');}};
   if(m.end){   // 区間の画像まで届いた
-    done(true);const no=mvZoomLack(r).length;mvSay('✓ '+(r.name||code)+(no?'：入れました。拡大した画像が'+no+'枚撮れなかったので、その区間は拡大せずに見せます':'：画像・変動率・基本情報・区間の拡大を入れました'));mvRenderInfo();mvRenderCheck();mvMount();next();return;
+    done(true);const no=mvZoomLack(r).length;mvSay('✓ '+(r.name||code)+(no?'：入れました。拡大した画像が'+no+'枚撮れなかったので、その区間は全体の画像から切り出して拡大します':'：画像・変動率・基本情報・区間の拡大を入れました'));mvRenderInfo();mvRenderCheck();mvMount();next();return;
   }
   if(m.meta&&m.meta.zoom){   // 区間だけの画像。全体の画像と同じ条件のときだけ足す
     try{const g=_mvTv[code],sp=mvSpec(r);if(!g||!sp||g.sig!==sp.sig||!mvZooms(r).some(z=>z.key===m.meta.zoom))throw new Error('区間が変わっています');
