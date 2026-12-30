@@ -20853,9 +20853,11 @@ function mvPct(r){
   const m=mvNum(r.pct);
   return m==null?{...auto,auto:auto.pct}:{...auto,pct:m,src:'手入力',auto:auto.pct};
 }
+/** 日付は「1月29日」の形で出す（すみぽん 2026-12-31） */
+const mvMd=d=>(+d.slice(5,7))+'月'+(+d.slice(8,10))+'日';
 function mvBasis(r,q){
-  const p=r.period||'1m',d=q.base_date||'',y=d&&q.price_date&&d.slice(0,4)!==q.price_date.slice(0,4)?+d.slice(0,4)+'/':'',md=d?'（'+y+(+d.slice(5,7))+'/'+(+d.slice(8,10))+'）':'';
-  if(p==='date')return d?y+(+d.slice(5,7))+'/'+(+d.slice(8,10))+' から':'';
+  const p=r.period||'1m',d=q.base_date||'',day=d?(q.price_date&&d.slice(0,4)!==q.price_date.slice(0,4)?+d.slice(0,4)+'年':'')+mvMd(d):'',md=d?'（'+day+'）':'';
+  if(p==='date')return d?day+'から':'';
   return ({prev:'前日','1w':'1週間前','1m':'1か月前','3m':'3か月前','6m':'6か月前','1y':'1年前',ytd:'昨年末',high:'高値',low:'安値'}[p]||'')+md+'から';
 }
 /** 足の日付：日足は撮ったときの日付、週足は右端の週から1週ずつ戻す */
@@ -20876,11 +20878,11 @@ function mvAutoTitle(rows){
 }
 function mvData(){
   const rows=mvActive(),ana=mvAna();
-  const items=a=>(Array.isArray(a)?a:[]).map(x=>typeof x==='string'?{text:x}:x).filter(x=>x&&String(x.text||'').trim()).map(x=>({text:String(x.text).trim(),date:String(x.date||'').trim()||null}));
+  const items=a=>(Array.isArray(a)?a:[]).map(x=>typeof x==='string'?{text:x}:x).filter(x=>x&&String(x.text||'').trim()).map(x=>({text:String(x.text).trim(),date:String(x.date||'').trim().replace(/^(\d{1,2})\/(\d{1,2})$/,'$1月$2日')||null}));
   const stocks=rows.map(r=>{const q=mvPct(r),a=ana[r.code]||{};
-    return {code:r.code,name:r.name||r.code,currency:rkMarket(r.code)==='us'?'USD':'JPY',pct:q.pct,basis:mvBasis(r,q),base_price:q.base,base_date:q.base_date,price:q.price,price_date:q.price_date,chart:mvChart(r),
+    return {code:r.code,name:r.name||r.code,currency:rkMarket(r.code)==='us'?'USD':'JPY',pct:q.pct,basis:mvBasis(r,q),base_price:q.base,base_date:q.base_date,price:q.price,price_date:q.price_date,chart:mvChart(r),facts:(mvInfo(r)||{}).facts||null,
       down:items(a.down),up:items(a.up),watch:items(a.watch),short:String(a.short||'').trim()||null,sources:(a.sources||[]).map(s=>typeof s==='string'?s:s&&s.name).filter(Boolean).slice(0,3)};});
-  const ds=[...new Set(stocks.map(s=>s.price_date).filter(Boolean))].sort(),md=d=>(+d.slice(5,7))+'/'+(+d.slice(8,10));
+  const ds=[...new Set(stocks.map(s=>s.price_date).filter(Boolean))].sort(),md=mvMd;
   return {title:rkV('mv-title').trim()||mvAutoTitle(rows),date_label:!ds.length?null:ds.length===1?jpDateRk(ds[0])+'時点':md(ds[0])+'〜'+md(ds[ds.length-1])+' 時点の株価',stocks};
 }
 
@@ -20984,11 +20986,18 @@ function mvRenderAll(){mvRenderPick();mvRenderList();mvRenderAna();mvRenderCheck
 
 // ---- 株価（株探）：社名・いまの株価・基準の日の株価 ----
 async function mvGet(q){const res=await fetch('/api/fetch-stock?'+new URLSearchParams(q));if(!res.ok&&res.status!==400)throw new Error('HTTP '+res.status);const j=await res.json();if(!j||!j.ok)throw new Error((j&&j.reason)||'取得できませんでした');return j;}
+/** 基本情報（株価分析の「現状整理」と同じ5つ）。PER は、日本株は予想・米国株は実績。株探に値が無いものは「—」 */
+function mvFacts(d,market){
+  const v=x=>{const t=String(x||'').normalize('NFKC').replace(/\s/g,'');return /\d/.test(t)?t:'—';},w=d.w52||{},day=((d.recent||'').split(';')[0]||'').split(',');
+  // 株探の52週高値・安値は当日の更新を含まないことがあるので、いちばん新しい日の高値・安値も見る
+  const pick=(x,i,fn)=>{const a=[mvNum(x&&x.price),mvNum(day[i])].filter(v=>v>0);return mvNum(x&&x.price)>0?fn(...a).toLocaleString('ja-JP',{maximumFractionDigits:2}):'';},lo=pick(w.low,3,Math.min),hi=pick(w.high,2,Math.max);
+  return [[market==='us'?'実績PER':'予想PER',v(d.per)],['実績PBR',v(d.pbr)],['配当利回り',v(d.yield)],['時価総額',v(d.marketCap).replace(/(億)[\d,]+万/,'$1')],['52週レンジ',lo&&hi?lo+'〜'+hi:'—']].map(([label,value])=>({label,value}));
+}
 async function mvFetchOne(r){
   const market=rkMarket(r.code),p=r.period||'1m',hl=p==='high'||p==='low',code=r.code;
   const d=await mvGet({code,market,lite:hl?'1':'2'}),cur=d.current;
   if(!cur||!cur.date||!mvNum(cur.close))throw new Error('いまの株価を読めませんでした');
-  const inf={key:mvKey(r),asof:cur.date,close:mvNum(cur.close),base:null};
+  const inf={key:mvKey(r),asof:cur.date,close:mvNum(cur.close),base:null,facts:mvFacts(d,market)};
   if(hl){
     // 52週の高値（安値）。それより前にもっと高い（安い）月があれば、その日を探す（株価分析の saResolveBase と同じ）
     let hit=d[p]&&d[p].date?d[p]:null;const beats=(a,b)=>p==='high'?mvNum(a)>mvNum(b):mvNum(a)<mvNum(b);
