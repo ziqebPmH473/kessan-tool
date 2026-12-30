@@ -20878,9 +20878,10 @@ function mvPct(r){
 }
 /** 日付は「1月29日」の形で出す（すみぽん 2026-12-31） */
 const mvMd=d=>(+d.slice(5,7))+'月'+(+d.slice(8,10))+'日';
-function mvBasis(r,q){
+function mvBasis(r,q,ai){   // ai＝AI に渡す材料。起点の日が分かるように、年初来も日付つきにする
   const p=r.period||'1m',d=q.base_date||'',day=d?(q.price_date&&d.slice(0,4)!==q.price_date.slice(0,4)?+d.slice(0,4)+'年':'')+mvMd(d):'',md=d?'（'+day+'）':'';
   if(p==='date')return d?day+'から':'';
+  if(p==='ytd'&&!ai)return '年初来';
   return ({prev:'前日','1w':'1週間前','1m':'1か月前','3m':'3か月前','6m':'6か月前','1y':'1年前',ytd:'昨年末',high:'高値',low:'安値'}[p]||'')+md+'から';
 }
 /** 足の日付：日足は撮ったときの日付、週足は右端の週から1週ずつ戻す */
@@ -20959,7 +20960,7 @@ function mvData(){
       return m?{...p,zoom:{url:z.url,left:m.left,right:m.right,hi:m.hi,lo:m.lo,top:m.top,low:m.low,base:m.base,end:ch.dates[w.e]}}:p;});
     // 区間があるときは、下落・上昇の理由を区間から作る（記事・投稿文の材料。期間も付く）
     const all=mvPhasesAll(r,a),by=k=>all.filter(p=>p.dir===k).flatMap(p=>p.items.map(x=>({text:x.text,date:mvRange(p)})));
-    return {code:r.code,name:r.name||r.code,currency:rkMarket(r.code)==='us'?'USD':'JPY',pct:q.pct,basis:mvBasis(r,q),base_price:q.base,base_date:q.base_date,price:q.price,price_date:q.price_date,chart:ch,facts:mvFacts(r,q),
+    return {code:r.code,name:r.name||r.code,currency:rkMarket(r.code)==='us'?'USD':'JPY',pct:q.pct,basis:mvBasis(r,q),basis_ai:mvBasis(r,q,true),base_price:q.base,base_date:q.base_date,price:q.price,price_date:q.price_date,chart:ch,facts:mvFacts(r,q),
       phases:ph,down:ph.length?by('down'):items(a.down),up:ph.length?by('up'):items(a.up),watch:items(a.watch),short:String(a.short||'').trim()||null,sources:(a.sources||[]).map(s=>typeof s==='string'?s:s&&s.name).filter(Boolean).slice(0,3)};});
   const ds=[...new Set(stocks.map(s=>s.price_date).filter(Boolean))].sort(),md=mvMd;
   return {title:rkV('mv-title').trim()||mvAutoTitle(rows),date_label:!ds.length?null:ds.length===1?jpDateRk(ds[0])+'時点':md(ds[0])+'〜'+md(ds[ds.length-1])+' 時点の株価',stocks};
@@ -21143,7 +21144,7 @@ const mvAnaRules=pick=>`## 調べ方
 - 引用の印・脚注・リンクを文の中に入れない。`;
 function mvAnaPrompt(){
   const rows=mvActive();
-  const list=rows.map((r,i)=>{const q=mvPct(r);return `${i+1}. ${r.name||''}（${r.code}・${rkMarket(r.code)==='us'?'米国株':'日本株'}）：${mvBasis(r,q)||''}${q.price_date?' '+q.price_date+' まで':''}${q.pct!=null?' '+(q.pct>0?'+':'')+q.pct.toFixed(1)+'%':''}`;}).join('\n');
+  const list=rows.map((r,i)=>{const q=mvPct(r);return `${i+1}. ${r.name||''}（${r.code}・${rkMarket(r.code)==='us'?'米国株':'日本株'}）：${mvBasis(r,q,true)||''}${q.price_date?' '+q.price_date+' まで':''}${q.pct!=null?' '+(q.pct>0?'+':'')+q.pct.toFixed(1)+'%':''}`;}).join('\n');
   return `次の${rows.length}銘柄について、株価が動いた理由と今後の注目点を Web で調べてください。投資家向けの動画と画像投稿（1銘柄1枚のスライド）に使います。
 
 ## 銘柄と期間（変動率は計算済み。直さないでください）
@@ -21496,7 +21497,7 @@ async function mvMount(){
 async function mvScriptPrompt(){
   const KV=await evVizLoad(),d=mvData(),sc=KV.movers.scenes(d);
   const L=(t,a)=>a.length?'\n  - '+t+'：'+a.map(x=>(x.date?x.date+' ':'')+x.text).join('／'):'';
-  const mat=d.stocks.map(s=>`- ${s.name}（${s.code}）：${s.basis} ${KV.movers.pctText(s.pct)}${(s.phases||[]).length?s.phases.map((p,i)=>`\n  - 区間${i+1}：${mvRange(p)} ${KV.movers.pctText(p.pct)||(p.dir==='up'?'上昇':'下落')}　理由：${p.items.map(x=>x.text).join('／')}`).join(''):L('下落の理由',s.down)+L('上昇の理由',s.up)}${L('今後の注目点',s.watch)}`).join('\n');
+  const mat=d.stocks.map(s=>`- ${s.name}（${s.code}）：${s.basis_ai||s.basis} ${KV.movers.pctText(s.pct)}${(s.phases||[]).length?s.phases.map((p,i)=>`\n  - 区間${i+1}：${mvRange(p)} ${KV.movers.pctText(p.pct)||(p.dir==='up'?'上昇':'下落')}　理由：${p.items.map(x=>x.text).join('／')}`).join(''):L('下落の理由',s.down)+L('上昇の理由',s.up)}${L('今後の注目点',s.watch)}`).join('\n');
   return `株価が大きく動いた${d.stocks.length}銘柄について、理由と今後の注目点を紹介する動画の台本と、投稿文を作ってください。
 
 ## 材料（画面にも同じ内容が出ます）
@@ -21569,7 +21570,7 @@ async function mvArtPrompt(){
   const cur=(s,v)=>v?(s.currency==='USD'?v+'ドル':Number(v).toLocaleString('ja-JP')+'円'):'';
   const L=(t,a)=>a.length?'\n- '+t+'\n'+a.map(x=>'  - '+(x.date?x.date+' ':'')+x.text).join('\n'):'';
   const mat=d.stocks.map(s=>{const a=ana[s.code]||{},src=(a.sources||[]).map(x=>[x.name,x.date,x.url].filter(Boolean).join(' '));
-    return `### ${s.name}（${s.code}）\n- 値動き：${s.basis} ${KV.movers.pctText(s.pct)}${s.base_price&&s.price?`（${cur(s,s.base_price)} → ${cur(s,s.price)}${s.price_date?'・'+s.price_date:''}）`:''}${a.pick?'\n- 面白い点：'+a.pick:''}${L('下落の理由',s.down)}${L('上昇の理由',s.up)}${L('今後の注目点',s.watch)}${src.length?'\n- 出典\n'+src.map(x=>'  - '+x).join('\n'):''}`;}).join('\n\n');
+    return `### ${s.name}（${s.code}）\n- 値動き：${s.basis_ai||s.basis} ${KV.movers.pctText(s.pct)}${s.base_price&&s.price?`（${cur(s,s.base_price)} → ${cur(s,s.price)}${s.price_date?'・'+s.price_date:''}）`:''}${a.pick?'\n- 面白い点：'+a.pick:''}${L('下落の理由',s.down)}${L('上昇の理由',s.up)}${L('今後の注目点',s.watch)}${src.length?'\n- 出典\n'+src.map(x=>'  - '+x).join('\n'):''}`;}).join('\n\n');
   return `次の材料をもとに、ブログと note に載せる記事を書いてください。${w}の中から、特に注目したい${n}銘柄を個人投資家に紹介する記事です。
 
 ## 材料
