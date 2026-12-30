@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "決算ツール：TradingView の画像",
-  "version": "1.9",
+  "version": "2.0",
   "description": "決算ツールの株価分析・決算分析・個別分析まとめから TradingView を開き、緑のボタンを押すと、撮った画像がツールに入る。撮るのはボタンを押したときだけ",
   "permissions": ["storage", "scripting"],
   "host_permissions": ["https://*.tradingview.com/*", "https://kessan-tool-n9bqr59wv383lwpcyki3cnqhiktjzf0u6nxkcjlyq4kz8x.pages.dev/*", "http://localhost/*"],

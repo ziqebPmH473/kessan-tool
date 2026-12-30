@@ -7786,6 +7786,7 @@ function parseBankyo(d){
   if(lines[0]){const p=lines[0].split('|');info.name=p[0]||'';info.code=p[1]||'';info.price=p[2]||'';info.basis=p[3]||'';info.change=p[4]||'';}
   info.desc=lines[1]||'';
   if(lines[2]){lines[2].split('|').forEach(kv=>{const i=kv.indexOf(':');if(i>=0)info[kv.slice(0,i).trim()]=kv.slice(i+1).trim();});}
+  const e=tvcEps(info,String(info.code||'').trim().toUpperCase()),p=parseFloat(String(info.price||'').replace(/[,\s]/g,''));if(e.length)info.PER=+e[1]>0&&p>0?(p/+e[1]).toFixed(1)+'倍':'—';   // 画像（スクリプト）と同じ計算
   return info;
 }
 
@@ -8723,7 +8724,12 @@ function tvcLine(){
   // 高値・安値の線に使う日。欄が空なら「2026年6月23日 高値比」から読む
   const bm=String(I.basis||'').match(/(\d{4})[年\/.-](\d{1,2})[月\/.-](\d{1,2})/),bd=(document.getElementById('inp-base-date')||{}).value||(bm?bm[1]+'-'+bm[2].padStart(2,'0')+'-'+bm[3].padStart(2,'0'):'');
   const down=!String(st.direction).includes('上昇'),p0=nums(st.p0)[0]||nums(I.price)[0]||'',tgt=cons[0]?nums(cons[0].val)[0]||'':'';
-  return [code,p0,tgt,down?'短期的な下値':'短期的な上値',...three.map(c=>range(st.scenarios,c)),...three.map(c=>range(r12,c)),cl(cleanPct(I.change)),cl(I.basis),bd,nums((document.getElementById('inp-base-price')||{}).value)[0]||'',(document.getElementById('inp-cur-date')||{}).value||''].join(';');
+  return [code,p0,tgt,down?'短期的な下値':'短期的な上値',...three.map(c=>range(st.scenarios,c)),...three.map(c=>range(r12,c)),cl(cleanPct(I.change)),cl(I.basis),bd,nums((document.getElementById('inp-base-price')||{}).value)[0]||'',(document.getElementById('inp-cur-date')||{}).value||'',...tvcEps(I,code)].join(';');
+}
+/** 会社予想の1株利益（[銘柄情報] の「予想EPS」）。日本株だけ。会社の予想が無ければ「-」（PER は「—」）。項目が無いデータでは何も足さない（実績PERのまま） */
+function tvcEps(I,code){
+  if(I['予想EPS']==null||/^[A-Z.\-]+$/.test(code))return [];
+  const m=String(I['予想EPS']).normalize('NFKC').replace(/[,\s]/g,'').replace(/[▲△−]/g,'-').match(/-?\d+(?:\.\d+)?/);return ['',m?m[0]:'-'];
 }
 function tvcSay(m){_tvcMsg=m||'';tvcRender();}
 async function tvcCopy(what){
@@ -20847,7 +20853,7 @@ function mvSpec(r){
 const mvNum=s=>{const n=parseFloat(String(s==null?'':s).normalize('NFKC').replace(/[,\s円$%]/g,'').replace(/[−－–]/g,'-'));return isFinite(n)?n:null;};
 /** 変動率と、その元の株価 */
 function mvPct(r){
-  const inf=mvInfo(r),sp=mvSpec(r),tv=r.tv&&sp&&r.tv.sig===sp.sig&&r.tv.now_date===sp.asof?r.tv:null,b=inf&&inf.base;   // 株価の日が違う値は使わない（途中の足の値を読んだもの。キオクシアが +940.7% になった。2026-12-31）
+  const inf=mvInfo(r),sp=mvSpec(r),tv=mvTvOk(r),b=inf&&inf.base;   // 株価の日が違う値は使わない（途中の足の値を読んだもの。キオクシアが +940.7% になった。2026-12-31）
   const auto=tv?{pct:tv.pct,src:'TradingView',base:tv.base,base_date:tv.base_date,price:tv.now,price_date:tv.now_date}
     :b&&b.price>0&&inf.close>0?{pct:(inf.close/b.price-1)*100,src:'株探',base:b.price,base_date:b.date,price:inf.close,price_date:inf.asof}
     :{pct:null,src:'',base:null,base_date:(sp&&sp.base)||null,price:inf?inf.close:null,price_date:inf?inf.asof:null};
@@ -20881,7 +20887,15 @@ function mvAutoTitle(rows){
 }
 // ---- 値動きの区間：AI が答えた日付を、実際の高値・安値（終値）の日に合わせ、変動率を計算する ----
 const mvDayKey=r=>{const inf=mvInfo(r);return inf&&inf.asof?[(inf.base||{}).date||'',inf.asof].join('|'):'';};
-const mvDays=r=>{const g=_mvDay[r.code];return g&&g.key===mvDayKey(r)?g.days:null;};
+/** いまの条件（期間・足・株価の日）で撮った TradingView の値。株価の日が違うものは使わない */
+const mvTvOk=r=>{const sp=mvSpec(r);return r.tv&&sp&&r.tv.sig===sp.sig&&r.tv.now_date===sp.asof?r.tv:null;};
+/** 区間の計算に使う株価：TradingView の大きな高値・安値（撮ったときに届く）。無ければ、スマホ用のボタンで取った株探の日足 */
+const mvDays=r=>{
+  const t=mvTvOk(r),g=_mvDay[r.code];
+  if(t&&t.pts){const a=[[t.base_date,t.base],...t.pts,[t.now_date,t.now]].filter(p=>p[0]&&p[1]>0);
+    return a.map((p,i)=>({d:p[0],h:p[1],l:p[1],c:p[1],top:p[1]>=(a[i-1]||a[i+1]||p)[1]}));}
+  return g&&g.key===mvDayKey(r)?g.days:null;
+};
 /** 区間の書き方。年をまたぐときは、始まりに年を付ける（1年の区間が「12月30日〜12月30日」になるため） */
 const mvRange=p=>(p.from.slice(0,4)!==p.to.slice(0,4)?+p.from.slice(0,4)+'年':'')+mvMd(p.from)+'〜'+mvMd(p.to);
 const mvYmd=x=>{const m=String(x||'').normalize('NFKC').match(/(\d{4})[-\/.年](\d{1,2})[-\/.月](\d{1,2})/);return m?m[1]+'-'+m[2].padStart(2,'0')+'-'+m[3].padStart(2,'0'):'';};
@@ -20892,7 +20906,7 @@ function mvPhases(r,a){
   if(!D||D.length<2)return list.map(p=>({from:p.from,to:p.to,dir:p.dir,pct:null,from_price:null,to_price:null,hi:null,lo:null,items:items(p)}));
   const first=D[0].d,last=D[D.length-1].d,gap=(x,y)=>Math.abs(mvDay(x)-mvDay(y))/864e5,win=Math.min(21,Math.max(3,gap(first,last)*.08));
   /** date の前後で、終値がいちばん高い（安い）日 */
-  const snap=(date,high,lo,hi)=>{const c=D.filter(d=>d.d>lo&&d.d<hi),n=c.filter(d=>gap(d.d,date)<=win);if(!c.length)return '';
+  const snap=(date,high,lo,hi)=>{const c=D.filter(d=>d.d>lo&&d.d<hi),w=c.filter(d=>gap(d.d,date)<=win),t=w.filter(d=>d.top===high),n=t.length?t:w;if(!c.length)return '';   // TradingView の点は、高値なら山、安値なら谷を先に選ぶ
     if(!n.length)return c.reduce((m,d)=>gap(d.d,date)<gap(m.d,date)?d:m).d;return n.reduce((m,d)=>(high?d.c>m.c:d.c<m.c)?d:m).d;};
   const at=d=>d===q.base_date&&q.base>0?q.base:d===q.price_date&&q.price>0?q.price:(D.find(x=>x.d===d)||{}).c||null,mid=(x,y)=>mvIso((mvDay(x)+mvDay(y))/2),out=[];
   list.forEach((p,i)=>{
@@ -20905,32 +20919,13 @@ function mvPhases(r,a){
   });
   return out;
 }
-/** 区間の計算に使う日足が、まだ無い銘柄 */
-const mvDayTodo=()=>{const a=mvAna();return mvActive().filter(r=>((a[r.code]||{}).phases||[]).length&&mvDayKey(r)&&!mvDays(r));};
-async function mvDayRun(btn){
-  const list=mvDayTodo(),seq=_mvSeq;if(!list.length){mvStatus('区間の株価はそろっています','ok');return;}
-  if(!confirm('値動きの区間の日付と変動率を計算するため、株探から'+list.length+'銘柄の株価の履歴を取ります。よろしいですか？'))return;
-  const errs=[];rkBusy(btn,true,'取得中');
-  try{for(const [n,r] of list.entries()){
-    mvStatus((n+1)+'/'+list.length+' '+(r.name||r.code)+' の株価の履歴を取っています…','info');
-    try{
-      const key=mvDayKey(r),[base,asof]=key.split('|'),mk=rkMarket(r.code),need=Math.min(mk==='us'?720:290,Math.ceil((base?(mvDay(asof)-mvDay(base))/864e5:30)*.69)+12);
-      const days=(await histRows(r.code,mk,need,asof)).map(l=>{const [d,o,h,lo,c]=l.split(',');return {d,o:+o,h:+h,l:+lo,c:+c};}).filter(b=>b.d&&(!base||b.d>=base)&&[b.o,b.h,b.l,b.c].every(x=>x>0)).sort((a,b)=>a.d<b.d?-1:1);
-      if(seq!==_mvSeq)return;
-      _mvDay[r.code]={key,days,t:Date.now()};await KT_FILES.put('mv:day:'+r.code,_mvDay[r.code]);
-    }catch(e){errs.push((r.name||r.code)+'：'+((e&&e.message)||e));}
-    if(seq!==_mvSeq)return;}
-    mvTouch();mvStatus(errs.length?errs.join('\n'):'区間の日付と変動率を入れました',errs.length?'error':'ok');
-  }finally{rkBusy(btn,false);}
-  mvRenderAll();mvMount();
-}
 function mvData(){
   const rows=mvActive(),ana=mvAna();
   const items=a=>(Array.isArray(a)?a:[]).map(x=>typeof x==='string'?{text:x}:x).filter(x=>x&&String(x.text||'').trim()).map(x=>({text:String(x.text).trim(),date:String(x.date||'').trim().replace(/^(\d{1,2})\/(\d{1,2})$/,'$1月$2日')||null}));
   const stocks=rows.map(r=>{const q=mvPct(r),a=ana[r.code]||{},ph=mvPhases(r,a);
     // 区間があるときは、下落・上昇の理由を区間から作る（記事・投稿文の材料。期間も付く）
     const by=k=>ph.filter(p=>p.dir===k).flatMap(p=>p.items.map(x=>({text:x.text,date:mvRange(p)})));
-    return {code:r.code,name:r.name||r.code,currency:rkMarket(r.code)==='us'?'USD':'JPY',pct:q.pct,basis:mvBasis(r,q),base_price:q.base,base_date:q.base_date,price:q.price,price_date:q.price_date,chart:mvChart(r),facts:(mvInfo(r)||{}).facts||null,
+    return {code:r.code,name:r.name||r.code,currency:rkMarket(r.code)==='us'?'USD':'JPY',pct:q.pct,basis:mvBasis(r,q),base_price:q.base,base_date:q.base_date,price:q.price,price_date:q.price_date,chart:mvChart(r),facts:mvFacts(r,q),
       phases:ph,down:ph.length?by('down'):items(a.down),up:ph.length?by('up'):items(a.up),watch:items(a.watch),short:String(a.short||'').trim()||null,sources:(a.sources||[]).map(s=>typeof s==='string'?s:s&&s.name).filter(Boolean).slice(0,3)};});
   const ds=[...new Set(stocks.map(s=>s.price_date).filter(Boolean))].sort(),md=mvMd;
   return {title:rkV('mv-title').trim()||mvAutoTitle(rows),date_label:!ds.length?null:ds.length===1?jpDateRk(ds[0])+'時点':md(ds[0])+'〜'+md(ds[ds.length-1])+' 時点の株価',stocks};
@@ -21029,25 +21024,28 @@ function mvRenderCheck(){
   const el=document.getElementById('mv-check');if(!el)return;
   if(!mvActive().length||!window.KessanViz||!KessanViz.movers){el.innerHTML='';return;}
   const w=KessanViz.movers.warnings(mvData(),KessanViz.movers.ensureSettings(rkJson('mv-settings',null)));
-  for(const r of mvActive()){const q=mvPct(r);if(q.src==='手入力'&&q.auto!=null&&Math.abs(q.auto-q.pct)>.5)w.push((r.name||r.code)+'：手入力の変動率（'+q.pct+'%）が、株価から計算した '+q.auto.toFixed(1)+'% と違います');}
+  for(const r of mvActive()){const q=mvPct(r);if(q.src==='手入力'&&q.auto!=null&&Math.abs(q.auto-q.pct)>.5)w.push((r.name||r.code)+'：手入力の変動率（'+q.pct+'%）が、株価から計算した '+q.auto.toFixed(1)+'% と違います');
+    const e=(mvAna()[r.code]||{}).eps;if(mvEpsOld(e,q.price_date))w.push((r.name||r.code)+'：1株利益（'+e.term+'）は、終わった期の予想かもしれません');}
   el.innerHTML=w.length?'<div style="padding:6px 8px;background:#fff7ed;border:1px solid #fed7aa;border-radius:6px;color:#9a3412;"><b>確かめること</b><ul style="margin:4px 0 0;padding-left:18px;">'+w.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul></div>':'<div style="color:#16a34a;">✔ 足りないデータはありません</div>';
 }
 function mvRenderAll(){ktDocTitle();mvRenderPick();mvRenderList();mvRenderAna();mvRenderCheck();gtAuto('mv');}
 
 // ---- 株価（株探）：社名・いまの株価・基準の日の株価 ----
 async function mvGet(q){const res=await fetch('/api/fetch-stock?'+new URLSearchParams(q));if(!res.ok&&res.status!==400)throw new Error('HTTP '+res.status);const j=await res.json();if(!j||!j.ok)throw new Error((j&&j.reason)||'取得できませんでした');return j;}
-/** 基本情報（株価分析の「現状整理」と同じ5つ）。PER は、日本株は予想・米国株は実績。株探に値が無いものは「—」 */
-function mvFacts(d,market){
-  const v=x=>{const t=String(x||'').normalize('NFKC').replace(/\s/g,'');return /\d/.test(t)?t:'—';},w=d.w52||{},day=((d.recent||'').split(';')[0]||'').split(',');
-  // 株探の52週高値・安値は当日の更新を含まないことがあるので、いちばん新しい日の高値・安値も見る
-  const pick=(x,i,fn)=>{const a=[mvNum(x&&x.price),mvNum(day[i])].filter(v=>v>0);return mvNum(x&&x.price)>0?fn(...a).toLocaleString('ja-JP',{maximumFractionDigits:2}):'';},lo=pick(w.low,3,Math.min),hi=pick(w.high,2,Math.max);
-  return [[market==='us'?'実績PER':'予想PER',v(d.per)],['実績PBR',v(d.pbr)],['配当利回り',v(d.yield)],['時価総額',v(d.marketCap).replace(/(億)[\d,]+万/,'$1')],['52週レンジ',lo&&hi?lo+'〜'+hi:'—']].map(([label,value])=>({label,value}));
+/** 基本情報（株価分析の「現状整理」と同じ5つ）。TradingView のスクリプトの値（撮ったときに届く）。株探の値は使わない。
+    PER は、日本株は予想だけ：AI が会社の発表から調べた予想1株利益で、株価を割る。予想が無い・赤字の予想なら「—」（実績で代わりにしない）。米国株は実績（すみぽん 2026-12-31） */
+function mvFacts(r,q){
+  const t=mvTvOk(r),f=t&&t.facts;if(!f)return null;
+  const us=rkMarket(r.code)==='us',n=(v,d,u)=>v!=null&&isFinite(v)?v.toLocaleString('ja-JP',{minimumFractionDigits:d,maximumFractionDigits:d})+u:'—',px=v=>v.toLocaleString('ja-JP',{maximumFractionDigits:2});
+  const e=((mvAna()[r.code]||{}).eps||{}).value,per=us?f.per:e>0&&q.price>0?q.price/e:null,cap=f.cap>0?Math.round(f.cap):0,cho=Math.floor(cap/1e4),oku=cap%1e4;
+  return [[us?'実績PER':'予想PER',n(per>0?per:null,1,'倍')],['実績PBR',n(f.pbr>0?f.pbr:null,2,'倍')],['配当利回り',n(f.div,2,'%')],
+    ['時価総額',cap?(cho?cho.toLocaleString('ja-JP')+'兆':'')+(oku||!cho?oku.toLocaleString('ja-JP')+'億':'')+(us?'ドル':'円'):'—'],['52週レンジ',f.lo>0&&f.hi>0?px(f.lo)+'〜'+px(f.hi):'—']].map(([label,value])=>({label,value}));
 }
 async function mvFetchOne(r){
   const market=rkMarket(r.code),p=r.period||'1m',hl=p==='high'||p==='low',code=r.code;
   const d=await mvGet({code,market,lite:hl?'1':'2'}),cur=d.current;
   if(!cur||!cur.date||!mvNum(cur.close))throw new Error('いまの株価を読めませんでした');
-  const inf={key:mvKey(r),asof:cur.date,close:mvNum(cur.close),base:null,facts:mvFacts(d,market)};
+  const inf={key:mvKey(r),asof:cur.date,close:mvNum(cur.close),base:null};
   if(hl){
     // 52週の高値（安値）。それより前にもっと高い（安い）月があれば、その日を探す（株価分析の saResolveBase と同じ）
     let hit=d[p]&&d[p].date?d[p]:null;const beats=(a,b)=>p==='high'?mvNum(a)>mvNum(b):mvNum(a)<mvNum(b);
@@ -21088,7 +21086,6 @@ async function mvFetchAll(btn){
     mvTouch();mvStatus(errs.length?errs.join('\n'):'株価を入れました',errs.length?'error':'ok');
     mvRenderAll();mvMount();
   }finally{rkBusy(btn,false);}
-  if(seq===_mvSeq&&mvDayTodo().length)await mvDayRun(btn);
 }
 
 // ---- 理由と注目点（外の AI に Web で調べてもらい、答えを貼る） ----
@@ -21102,6 +21099,7 @@ const mvAnaRules=pick=>`## 調べ方
 - phases：期間の始めから終わりまでの値動きを、大きく上がった区間と下がった区間に分ける（1〜3個、古い順）。区間ごとに、始まりの日、終わりの日、上昇か下落か、その理由を1〜2個。
 - watch：今後の注目点を2〜3個。決算発表・新製品・制度の変更など、これから株価を動かしそうなことと、何を見るか。日付がわかる予定は date に入れる。${pick?'下落した銘柄は株価が戻るきっかけになること、上昇した銘柄はさらに伸びるために必要なことを入れる。':''}
 - short：動いた向きのいちばんの理由を、名詞で終わる短い言葉で（18字以内）。
+- eps_forecast：日本株だけ。会社の決算短信・適時開示にある、通期の予想1株利益。本決算がまだ発表されていない、いちばん近い期のものを取る。いちばん新しい発表の数字を、今の株数（株式分割後）に直して書く。会社が出していなければ null。
 - sources：使った資料・記事の名前・日付・URL。
 
 ## 書き方
@@ -21122,7 +21120,7 @@ ${mvAnaRules()}
 ## 出力
 説明のあと、最後に次の形の JSON を、\`\`\`json 〜 \`\`\` のコードブロックに入れて出してください（銘柄は上の順のまま、${rows.length}銘柄すべて。code は上のとおり）。
 \`\`\`json
-{"stocks":[{"code":"${rows[0]?rows[0].code:'コード'}","phases":[{"from":"YYYY-MM-DD","to":"YYYY-MM-DD","dir":"up か down","reasons":[{"text":"理由"}]}],"watch":[{"date":"M/D か M月","text":"注目点"}],"short":"いちばんの理由","sources":[{"name":"資料・記事の名前","date":"YYYY-MM-DD","url":"https://…"}]}]}
+{"stocks":[{"code":"${rows[0]?rows[0].code:'コード'}","phases":[{"from":"YYYY-MM-DD","to":"YYYY-MM-DD","dir":"up か down","reasons":[{"text":"理由"}]}],"watch":[{"date":"M/D か M月","text":"注目点"}],"short":"いちばんの理由","eps_forecast":{"value":123.4,"term":"2027年3月期","date":"発表日 YYYY-MM-DD","source":"資料の名前"},"sources":[{"name":"資料・記事の名前","date":"YYYY-MM-DD","url":"https://…"}]}]}
 \`\`\``;
 }
 /** 期間の言い方。head＝文の頭、span＝候補の見出し */
@@ -21150,7 +21148,7 @@ ${mvAnaRules(true)}
 ## 出力
 説明のあと、最後に次の形の JSON を、\`\`\`json 〜 \`\`\` のコードブロックに入れて出してください（選んだ銘柄すべて。code は候補のとおり）。
 \`\`\`json
-{"pick":"${g.period}","stocks":[{"code":"コード","pick_reason":"面白い点","phases":[{"from":"YYYY-MM-DD","to":"YYYY-MM-DD","dir":"up か down","reasons":[{"text":"理由"}]}],"watch":[{"date":"M/D か M月","text":"注目点"}],"short":"いちばんの理由","sources":[{"name":"資料・記事の名前","date":"YYYY-MM-DD","url":"https://…"}]}]}
+{"pick":"${g.period}","stocks":[{"code":"コード","pick_reason":"面白い点","phases":[{"from":"YYYY-MM-DD","to":"YYYY-MM-DD","dir":"up か down","reasons":[{"text":"理由"}]}],"watch":[{"date":"M/D か M月","text":"注目点"}],"short":"いちばんの理由","eps_forecast":{"value":123.4,"term":"2027年3月期","date":"発表日 YYYY-MM-DD","source":"資料の名前"},"sources":[{"name":"資料・記事の名前","date":"YYYY-MM-DD","url":"https://…"}]}]}
 \`\`\``;
 }
 function mvCopyAna(btn,pick){
@@ -21159,6 +21157,14 @@ function mvCopyAna(btn,pick){
 }
 function mvFcAna(btn){const r=rkV('mv-ana-paste').trim();if(!r){alert('分析の答えを貼り付けてください');return;}copyText(rkFcPrompt((/"pick"\s*:/.test(r)&&mvPickPrompt())||mvAnaPrompt(),r),btn);}   // ランキングから選んだ答えは、そのときの指示で確かめる
 let _mvAnaLast='';
+/** 会社予想の1株利益（値・どの期か・発表日・資料）。無ければ null */
+function mvEps(e){const o=e&&typeof e==='object'?e:{value:e},v=mvNum(o.value);return v==null?null:{value:v,term:String(o.term||'').trim(),date:mvYmd(o.date),source:String(o.source||'').trim()};}
+/** 期末から2か月以上たった期の予想は、もう本決算が出ているはず＝終わった期の予想かもしれない */
+function mvEpsOld(e,asof){const m=String((e||{}).term||'').normalize('NFKC').match(/(\d{4})年(\d{1,2})月/);return !!(m&&asof&&mvDay(asof)>Date.UTC(+m[1],+m[2]+2,0));}
+function mvEpsEdit(code,k,v){
+  const n=mvAna(),a=n[code]||(n[code]={down:[],up:[],watch:[],short:'',sources:[]}),e={...(a.eps||{term:'',date:'',source:''})};
+  if(k==='value')e.value=mvNum(v);else e[k]=v.trim();a.eps=e.value==null&&!e.term?null:e;rkSetJson('mv-ana',n);mvChanged();
+}
 function mvApplyAna(text){
   if(!String(text||'').trim())return;
   const j=rkParseJson(text),list=j&&(Array.isArray(j.stocks)?j.stocks:null);
@@ -21168,7 +21174,7 @@ function mvApplyAna(text){
   const items=a=>(Array.isArray(a)?a:a?[a]:[]).map(x=>typeof x==='string'?{text:x}:x||{}).map(x=>({text:String(x.text||'').replace(/【[^】]*†[^】]*】|\s*\[\d+\]/g,'').replace(/[。\s]+$/,'').trim(),date:String(x.date||'').trim()})).filter(x=>x.text).slice(0,3);
   for(const s of list){const c=mvNorm(s&&s.code);if(!codes.has(c)){other.push(String((s&&s.code)||'コードなし'));continue;}
     const phases=(Array.isArray(s.phases)?s.phases:[]).map(p=>({from:mvYmd(p&&p.from),to:mvYmd(p&&p.to),dir:/down|下落/i.test((p&&p.dir)||'')?'down':'up',items:items(p&&(p.reasons||p.items)).slice(0,2).map(x=>({text:x.text}))})).filter(p=>p.from&&p.to&&p.from<p.to&&p.items.length).slice(0,3);
-    ana[c]={phases,down:items(s.down),up:items(s.up),watch:items(s.watch),short:String(s.short||'').trim(),sources:(Array.isArray(s.sources)?s.sources:[]).map(x=>typeof x==='string'?{name:x}:{name:String((x&&x.name)||'').trim(),date:String((x&&x.date)||'').trim(),url:/^https?:\/\//.test((x&&x.url)||'')?x.url:''}).filter(x=>x.name),pick:String(s.pick_reason||'').trim()};got.push(c);}
+    ana[c]={phases,down:items(s.down),up:items(s.up),watch:items(s.watch),short:String(s.short||'').trim(),eps:mvEps(s.eps_forecast),sources:(Array.isArray(s.sources)?s.sources:[]).map(x=>typeof x==='string'?{name:x}:{name:String((x&&x.name)||'').trim(),date:String((x&&x.date)||'').trim(),url:/^https?:\/\//.test((x&&x.url)||'')?x.url:''}).filter(x=>x.name),pick:String(s.pick_reason||'').trim()};got.push(c);}
   if(!got.length){mvStatus('❌ いまの銘柄と合うコードがありません（答え：'+other.join('・')+'）','error');return;}
   rkSetJson('mv-ana',ana);
   mvTitleOld();mvTouch();
@@ -21176,8 +21182,8 @@ function mvApplyAna(text){
   mvStatus(got.length+'銘柄の理由と注目点を入れました'+(miss.length?'\n⚠ 答えに無い銘柄：'+miss.join('・'):'')+(other.length?'\n⚠ 使わなかった銘柄：'+other.join('・'):''),miss.length?'error':'ok');
   mvRenderAll();mvMount();
   const fb=document.querySelector('#mv-pane-stocks [onclick^="mvFetchAll"]');
-  if(picked&&mvActive().some(r=>!mvInfo(r)))mvFetchAll(fb);   // 選ばれた銘柄の株価と社名まで続けて入れる（そのあと区間の株価も）
-  else if(mvDayTodo().length)mvDayRun(fb);
+  if(picked&&mvActive().some(r=>!mvInfo(r)))mvFetchAll(fb);   // 選ばれた銘柄の株価と社名まで続けて入れる
+
 }
 /** AI が付けていた前の題（手で直していないもの）は空にして、ツールの題にする */
 function mvTitleOld(){const o=rkV('mv-title-auto');if(o&&rkV('mv-title')===o)rkSet('mv-title','');if(o)rkSet('mv-title-auto','');}
@@ -21208,7 +21214,7 @@ function mvPhaseEdit(code,i,k,v){
   else ph[i][k]=v;
   rkSetJson('mv-ana',n);if(k==='add'||k==='del')mvRenderAna();else mvPhaseNotes(code);mvChanged();
 }
-const mvPhaseNote=(raw,list)=>{const p=list.find(x=>x.src===raw);return p?mvRange(p)+(p.pct!=null?'　'+(p.pct>0?'+':'')+p.pct.toFixed(1)+'%':'　変動率は「📈 区間の株価を取る」で入ります'):'始まりと終わりの日を確かめてください';};
+const mvPhaseNote=(raw,list)=>{const p=list.find(x=>x.src===raw);return p?mvRange(p)+(p.pct!=null?'　'+(p.pct>0?'+':'')+p.pct.toFixed(1)+'%':'　変動率は「📈 チャート」で TradingView を撮ると入ります'):'始まりと終わりの日を確かめてください';};
 /** 画面に出す区間（元の欄との対応つき） */
 function mvPhaseView(r,a){const l=((a||{}).phases||[]).filter(p=>p&&p.from&&p.to&&p.from<p.to).sort((x,y)=>x.from<y.from?-1:1).slice(0,3);return mvPhases(r,a).map((p,i)=>({...p,src:l[i]}));}
 function mvPhaseNotes(code){const r=mvActive().find(x=>x.code===code),a=mvAna()[code];if(!r||!a)return;const v=mvPhaseView(r,a);(a.phases||[]).forEach((p,i)=>{const el=document.querySelector(`#mv-ana-view [data-ph="${code}:${i}"]`);if(el)el.textContent=mvPhaseNote(p,v);});}
@@ -21227,9 +21233,9 @@ function mvRenderAna(){
     return `<details${_mvOpen[r.code]?' open':''} ontoggle="_mvOpen['${c}']=this.open" style="border:1px solid var(--border);border-radius:6px;padding:4px 6px;"><summary data-code="${c}" style="cursor:pointer;font-size:12px;font-weight:700;">${mvAnaHead(r)}</summary><div style="display:flex;flex-direction:column;gap:3px;margin-top:4px;">`
       +'<label style="font-size:11px;color:#555;font-weight:bold;">値動きの区間と理由</label>'+mvPhaseHtml(r,a)+((a.phases||[]).some(p=>(p.items||[]).length)?'':ta(c,'down','下落の理由（1行に1つ・3つまで）',mvLines(a.down),'')+ta(c,'up','上昇の理由（1行に1つ・3つまで）',mvLines(a.up),''))+ta(c,'watch','今後の注目点（「2/5｜文」で日付つき）',mvLines(a.watch),'日付は「｜」の前に書きます')
       +`<label style="font-size:11px;color:#555;font-weight:bold;">まとめに出すひとこと</label><input type="text" value="${esc(a.short||'')}" style="font-size:12px;" oninput="mvAnaEdit('${c}','short',this.value)">`
+      +(rkMarket(r.code)==='us'?'':`<label style="font-size:11px;color:#555;font-weight:bold;" title="予想PERの計算に使います。会社の予想が無ければ空のまま（PER は「—」になります）">会社予想の1株利益</label><div style="display:flex;gap:4px;align-items:center;font-size:11px;"><input type="text" inputmode="decimal" value="${a.eps&&a.eps.value!=null?esc(String(a.eps.value)):''}" placeholder="なし" style="width:5.5em;font-size:12px;" oninput="mvEpsEdit('${c}','value',this.value)">円<input type="text" value="${esc((a.eps||{}).term||'')}" placeholder="どの期か（例：2027年3月期）" style="flex:1;min-width:0;font-size:12px;" oninput="mvEpsEdit('${c}','term',this.value)"></div>`+(a.eps&&(a.eps.date||a.eps.source)?'<div style="font-size:11px;color:var(--text-sub);">'+esc([a.eps.date&&jpDateRk(a.eps.date)+'発表',a.eps.source].filter(Boolean).join('・'))+'</div>':''))
       +(a.pick?'<div style="font-size:11px;">選んだ理由：'+esc(a.pick)+'</div>':'')
-      +((a.sources||[]).length?'<div style="font-size:11px;">出典：'+a.sources.map(s=>s.url?`<a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.name)}</a>`:esc(s.name||s)).join('、')+'</div>':'')+'</div></details>';}).join('')
-    +(mvDayTodo().length?'<button class="btn-sub" style="background:#0891b2;color:#fff;" title="株探から株価の履歴を取り、区間の日付を高値・安値の日に合わせて、変動率を計算します" onclick="mvDayRun(this)">📈 区間の株価を取る</button>':'');
+      +((a.sources||[]).length?'<div style="font-size:11px;">出典：'+a.sources.map(s=>s.url?`<a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.name)}</a>`:esc(s.name||s)).join('、')+'</div>':'')+'</div></details>';}).join('');
 }
 
 // ---- チャート：TradingView（拡張。撮るのは緑のボタンを押したときだけ）／株探の履歴 ----
@@ -21251,7 +21257,7 @@ function mvRenderCharts(){
   el.innerHTML=mvActive().map((r,n)=>{const i=all.findIndex(x=>x.code===r.code),[t,c]=mvChartState(r),sp=mvSpec(r),q=mvPct({...r,pct:''});
     return `<div style="border:1px solid var(--border);border-radius:6px;padding:4px 6px;display:flex;flex-direction:column;gap:3px;font-size:11px;">
 <div style="display:flex;gap:4px;align-items:center;"><b style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(r.name||r.code)}</b><span data-st="${n}" style="flex:none;color:${c};">${t}</span></div>
-<div style="display:flex;gap:4px;align-items:center;flex-wrap:wrap;"><button class="btn-sm" style="flex:none;background:#0891b2;color:#fff;" onclick="mvTvOpen('${esc(r.code)}')" title="この銘柄の TradingView を開きます。緑のボタンを押すと、画像と変動率が入ります">開く</button><button class="btn-sm" style="flex:none;" onclick="mvKabu('${esc(r.code)}',this)" title="株探から株価の履歴を取って、ツールがチャートを描きます（スマホなど、TradingView を撮れないとき用）">株探で描く</button><select style="flex:none;font-size:11px;padding:3px;" title="チャートの足。自動は、期間が3か月までなら日足、それより長ければ週足" onchange="mvEdit(${i},'ashi',this.value)"><option value="">自動${sp?'（'+(sp.ashi==='D'?'日足':'週足')+'）':''}</option><option value="D"${r.ashi==='D'?' selected':''}>日足</option><option value="W"${r.ashi==='W'?' selected':''}>週足</option></select>
+<div style="display:flex;gap:4px;align-items:center;flex-wrap:wrap;"><button class="btn-sm" style="flex:none;background:#0891b2;color:#fff;" onclick="mvTvOpen('${esc(r.code)}')" title="この銘柄の TradingView を開きます。緑のボタンを押すと、画像・変動率・基本情報・区間の高値と安値の日が入ります">開く</button><button class="btn-sm" style="flex:none;" onclick="mvKabu('${esc(r.code)}',this)" title="株探から株価の履歴を取って、ツールがチャートを描きます（スマホなど、TradingView を撮れないとき用）">株探で描く</button><select style="flex:none;font-size:11px;padding:3px;" title="チャートの足。自動は、期間が3か月までなら日足、それより長ければ週足" onchange="mvEdit(${i},'ashi',this.value)"><option value="">自動${sp?'（'+(sp.ashi==='D'?'日足':'週足')+'）':''}</option><option value="D"${r.ashi==='D'?' selected':''}>日足</option><option value="W"${r.ashi==='W'?' selected':''}>週足</option></select>
 <label style="flex:none;" title="入れると、計算した値より優先します。空にすると計算した値に戻ります">変動率 <input type="text" inputmode="decimal" value="${esc(r.pct||'')}" placeholder="${q.pct!=null?q.pct.toFixed(1):'手入力'}" style="width:4.6em;font-size:11px;padding:3px 5px;" oninput="mvEdit(${i},'pct',this.value)">％</label></div></div>`;}).join('');
 }
 /** TradingView のスクリプトに渡す1行（0 コード・12 基準の日・14 株価の日・15 基準の決め方。並びは pine/株価分析スライド用.pine） */
@@ -21296,12 +21302,12 @@ async function mvTvShot(m,done){
     if(v&&v.now_date!==sp.asof){console.warn('[mv] 株価の日が違うので使わない',code,v,sp.asof);v=null;}   // 凡例は、カーソルが乗っている足の値になる
     // 凡例の変化率は小数2桁なので、そのまま小数1桁にすると丸めが重なってずれる（-51.653 → -51.65 → -51.6）。一緒に届く株価から出し直す
     if(v&&v.base>0&&v.now>0){const q=(v.now/v.base-1)*100;if(Math.abs(q-v.pct)<.02)v={...v,pct:q};}
-    if(v&&isFinite(v.pct)&&v.base>0&&v.now>0)x.tv={sig:sp.sig,pct:v.pct,base:v.base,base_date:v.base_date,now:v.now,now_date:v.now_date};else delete x.tv;
+    if(v&&isFinite(v.pct)&&v.base>0&&v.now>0)x.tv={sig:sp.sig,pct:v.pct,base:v.base,base_date:v.base_date,now:v.now,now_date:v.now_date,...(v.facts&&(v.facts.hi>0||v.facts.cap>0)?{facts:v.facts,pts:(v.pts||[]).filter(p=>p[0]>v.base_date&&p[0]<v.now_date)}:{})};else delete x.tv;
     mvSetRows(a);mvTouch();
     try{await KT_FILES.put('mv:tv:'+code,g);}catch(e){console.warn('[mv] 保存',e);mvStatus('画像を保存できませんでした','error');}
     done(true);
     if(seq!==_mvSeq)return;
-    mvSay('✓ '+(x.name||code)+(x.tv?'：画像と変動率（'+(v.pct>0?'+':'')+v.pct.toFixed(1)+'%）を入れました':'：画像を入れました。変動率は TradingView から読めなかったので、株探の値を使います'));
+    mvSay('✓ '+(x.name||code)+(x.tv?'：画像と変動率（'+(v.pct>0?'+':'')+v.pct.toFixed(1)+'%）'+(x.tv.facts?'・基本情報を入れました':'を入れました。基本情報と区間は、TradingView のスクリプトを新しいものに貼り替えると入ります'):'：画像を入れました。変動率は TradingView から読めなかったので、株探の値を使います'));
     mvRenderInfo();mvRenderCheck();mvMount();
     if(_mvQueue){const on=mvActive().map(r=>r.code);_mvQueue=_mvQueue.filter(c=>c!==code&&on.includes(c));const t=_mvQueue[0];if(t)setTimeout(()=>{if(_mvQueue&&seq===_mvSeq)mvTvOpen(t,true);},900);else{_mvQueue=null;mvSay('✓ 全部の銘柄を撮りました');}}
   }catch(e){done(false,(e&&e.message)||String(e));}
@@ -21325,11 +21331,12 @@ function mvBars(rows,ashi,n){
 async function mvKabuGet(code){
   const r=mvActive().find(x=>x.code===code),sp=r&&mvSpec(r),seq=_mvSeq;if(!sp)throw new Error('先に「📥 株価を取得」を押してください');
   const market=rkMarket(code),need=Math.min(market==='us'?720:290,sp.ashi==='D'?sp.bars:sp.bars*5);
-  const bars=mvBars(await histRows(code,market,need,sp.asof),sp.ashi,sp.bars);
+  const rows=await histRows(code,market,need,sp.asof),bars=mvBars(rows,sp.ashi,sp.bars),key=mvDayKey(r),from=key.split('|')[0];
   if(seq!==_mvSeq)return false;
   if(bars.length<5)throw new Error('株価の履歴が足りません');
   const now=mvActive().find(x=>x.code===code);if(!now||(mvSpec(now)||{}).sig!==sp.sig)return false;
   _mvKabu[code]={sig:sp.sig,bars,t:Date.now()};await KT_FILES.put('mv:kabu:'+code,_mvKabu[code]);
+  _mvDay[code]={key,days:mvBars(rows,'D',1e4).filter(b=>!from||b.d>=from),t:Date.now()};await KT_FILES.put('mv:day:'+code,_mvDay[code]);   // 区間の日付と変動率も、同じ履歴から計算する
   return true;
 }
 async function mvKabuRun(codes,btn){

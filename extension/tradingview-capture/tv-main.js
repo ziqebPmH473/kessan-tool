@@ -89,7 +89,10 @@
   function legend() {
     const get = t => { const e = [...document.querySelectorAll('[data-qa-id="legend"] [title], [data-name="legend"] [title], [class*="valueValue"][title]')].find(x => x.title === t); const s = e ? e.textContent.replace(/[,\s]/g, '').replace(/[−–]/g, '-') : ''; return /^-?\d+(\.\d+)?$/.test(s) ? +s : null; };
     const day = n => (n ? String(n).replace(/^(\d{4})(\d{2})(\d{2})$/, '$1-$2-$3') : '');
-    const v = { pct: get('まとめの変化率'), base: get('まとめの基準の株価'), base_date: day(get('まとめの基準の日')), now: get('まとめの株価'), now_date: day(get('まとめの株価の日')) };
+    const v = { pct: get('まとめの変化率'), base: get('まとめの基準の株価'), base_date: day(get('まとめの基準の日')), now: get('まとめの株価'), now_date: day(get('まとめの株価の日')),
+      // 基本情報と、区間の高値・安値の日（スクリプトの版が古いと null・空）
+      facts: { per: get('まとめの実績PER'), pbr: get('まとめの実績PBR'), div: get('まとめの配当利回り'), cap: get('まとめの時価総額（億）'), hi: get('まとめの52週高値'), lo: get('まとめの52週安値') },
+      pts: Array.from({ length: 10 }, (_, i) => [day(get('まとめの山谷の日' + (i + 1))), get('まとめの山谷の株価' + (i + 1))]).filter(p => p[0] && p[1] > 0) };
     return v.pct != null && v.base > 0 && v.now > 0 ? v : null;
   }
   async function shot() {

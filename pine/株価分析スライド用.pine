@@ -52,6 +52,7 @@ bool isV  = mode == MV1 or mode == MV2 or isE or isM    // 動画用：ローソ
 // ===== データの読み取り =====
 // 1行：コード;現在株価;アナリスト目標;短期の見出し;短期の弱気;ベース;強気;12か月後の弱気;ベース;強気;変化率;変化の基準;基準の日;基準の株価;分析した日
 // 個別分析まとめは 0・12・14 と、16番目に「基準の決め方」（close＝その日の終値。休みの日ならその前の営業日／high＝その日の高値／low＝その日の安値／prev＝1つ前の営業日の終値）
+// 株価分析は17番目に、会社予想の1株利益（予想PERを出す。会社の予想が無いときは「-」。空なら実績PER）
 // 例 ：6723;2659.5;4665;短期的な下値;1955,2185;2327.5,2450;2500,2625;1530,1900;3000,3510;4350,4960;-49.7%;2026年6月23日 高値比;2026-06-23;5284;2026-12-22
 f_field(array<string> a, int i) =>
     i < array.size(a) ? str.trim(array.get(a, i)) : ""
@@ -66,6 +67,7 @@ var float  dTgt   = str.tonumber(f_field(F, 2))
 var string dHead  = f_field(F, 3)
 var string dPct  = f_field(F, 10)
 var string dBase = f_field(F, 11)
+var string dEps  = f_field(F, 16)
 // 変化率の基準にした日と株価（高値・安値の線に使う）
 var array<string> bd = str.split(f_field(F, 12), "-")
 var float bPrice = str.tonumber(f_field(F, 13))
@@ -112,6 +114,9 @@ var float mPrev = na    // 1つ前の営業日の終値
 var int   mPrevT = na
 var float mLast = na
 var int   mLastT = na
+// 基準の日より後の終値（区間の高値・安値の日を選ぶため）
+var array<float> pP = array.new<float>()
+var array<int>   pT = array.new<int>()
 if isM and codeOk and okT and array.size(dT) > 0
     for i = 0 to array.size(dT) - 1
         int t = array.get(dT, i)
@@ -120,9 +125,13 @@ if isM and codeOk and okT and array.size(dT) > 0
             mPrevT := mLastT
             mLast := array.get(dC, i)
             mLastT := t
+            array.push(pP, mLast)
+            array.push(pT, t)
             if bHow != "prev" and not na(bTime) and t <= bTime
                 mBase := bHow == "high" ? array.get(dH, i) : bHow == "low" ? array.get(dL, i) : array.get(dC, i)
                 mBaseT := t
+                array.clear(pP)
+                array.clear(pT)
 float mB  = bHow == "prev" ? mPrev : mBase
 int   mBT = bHow == "prev" ? mPrevT : mBaseT
 bool  mOk = isM and codeOk and not na(mB) and not na(mLast) and mB > 0
@@ -133,6 +142,79 @@ plot(mOk ? mB : na, "まとめの基準の株価", display = display.status_line
 plot(mOk ? f_ymd(mBT) : na, "まとめの基準の日", display = display.status_line + display.data_window, format = format.price, precision = 0)
 plot(mOk ? mLast : na, "まとめの株価", display = display.status_line + display.data_window, format = format.price, precision = 4)
 plot(mOk ? f_ymd(mLastT) : na, "まとめの株価の日", display = display.status_line + display.data_window, format = format.price, precision = 0)
+
+// 区間：基準の日から株価の日までの、大きな高値・安値（終値）を10個まで、古い順に渡す（AI が答えた区間の日付を、ツールがこの日に合わせる）
+int PV = 10
+var array<float> zP = array.new<float>()
+var array<int>   zT = array.new<int>()
+if mOk and isEnd and array.size(pP) > 2 and array.size(zP) == 0
+    array.push(zP, mB)
+    array.push(zT, mBT)
+    // 向きが変わる所だけを残す（長い期間は、計算が重くならないよう4％より小さい戻りを初めから飛ばす）
+    float skip = array.size(pP) > 300 ? 0.04 : 0.0
+    for i = 0 to array.size(pP) - 1
+        float v = array.get(pP, i)
+        int   n = array.size(zP)
+        bool go = n > 1 and (v - array.get(zP, n - 1)) * (array.get(zP, n - 1) - array.get(zP, n - 2)) >= 0
+        if go
+            array.set(zP, n - 1, v)
+            array.set(zT, n - 1, array.get(pT, i))
+        else if n == 1 or math.abs(v / array.get(zP, n - 1) - 1) >= skip
+            array.push(zP, v)
+            array.push(zT, array.get(pT, i))
+    if array.get(zT, array.size(zT) - 1) != mLastT
+        array.push(zP, mLast)
+        array.push(zT, mLastT)
+    // 小さい動きから順に消す
+    while array.size(zP) > PV + 2
+        int   n = array.size(zP)
+        int   k = 0
+        float m = na
+        for i = 0 to n - 2
+            float d = math.abs(array.get(zP, i + 1) / array.get(zP, i) - 1)
+            if na(m) or d < m
+                m := d
+                k := i
+        if k == 0
+            array.remove(zP, 1)
+            array.remove(zT, 1)
+        else if k == n - 2
+            array.remove(zP, n - 2)
+            array.remove(zT, n - 2)
+        else
+            array.remove(zP, k + 1)
+            array.remove(zT, k + 1)
+            array.remove(zP, k)
+            array.remove(zT, k)
+    // 両端（基準の日と株価の日）は別に渡しているので外す
+    array.shift(zP)
+    array.shift(zT)
+    array.pop(zP)
+    array.pop(zT)
+f_zP(int i) =>
+    i < array.size(zP) ? array.get(zP, i) : float(na)
+f_zT(int i) =>
+    i < array.size(zT) ? f_ymd(array.get(zT, i)) : float(na)
+plot(f_zT(0), "まとめの山谷の日1", display = display.status_line + display.data_window, format = format.price, precision = 0)
+plot(f_zP(0), "まとめの山谷の株価1", display = display.status_line + display.data_window, format = format.price, precision = 4)
+plot(f_zT(1), "まとめの山谷の日2", display = display.status_line + display.data_window, format = format.price, precision = 0)
+plot(f_zP(1), "まとめの山谷の株価2", display = display.status_line + display.data_window, format = format.price, precision = 4)
+plot(f_zT(2), "まとめの山谷の日3", display = display.status_line + display.data_window, format = format.price, precision = 0)
+plot(f_zP(2), "まとめの山谷の株価3", display = display.status_line + display.data_window, format = format.price, precision = 4)
+plot(f_zT(3), "まとめの山谷の日4", display = display.status_line + display.data_window, format = format.price, precision = 0)
+plot(f_zP(3), "まとめの山谷の株価4", display = display.status_line + display.data_window, format = format.price, precision = 4)
+plot(f_zT(4), "まとめの山谷の日5", display = display.status_line + display.data_window, format = format.price, precision = 0)
+plot(f_zP(4), "まとめの山谷の株価5", display = display.status_line + display.data_window, format = format.price, precision = 4)
+plot(f_zT(5), "まとめの山谷の日6", display = display.status_line + display.data_window, format = format.price, precision = 0)
+plot(f_zP(5), "まとめの山谷の株価6", display = display.status_line + display.data_window, format = format.price, precision = 4)
+plot(f_zT(6), "まとめの山谷の日7", display = display.status_line + display.data_window, format = format.price, precision = 0)
+plot(f_zP(6), "まとめの山谷の株価7", display = display.status_line + display.data_window, format = format.price, precision = 4)
+plot(f_zT(7), "まとめの山谷の日8", display = display.status_line + display.data_window, format = format.price, precision = 0)
+plot(f_zP(7), "まとめの山谷の株価8", display = display.status_line + display.data_window, format = format.price, precision = 4)
+plot(f_zT(8), "まとめの山谷の日9", display = display.status_line + display.data_window, format = format.price, precision = 0)
+plot(f_zP(8), "まとめの山谷の株価9", display = display.status_line + display.data_window, format = format.price, precision = 4)
+plot(f_zT(9), "まとめの山谷の日10", display = display.status_line + display.data_window, format = format.price, precision = 0)
+plot(f_zP(9), "まとめの山谷の株価10", display = display.status_line + display.data_window, format = format.price, precision = 4)
 
 // ===== 直近だけのローソク足 =====
 bool inWin = okT and (isE ? bar_index > last_bar_index - weeks : time > tEnd - weeks * WEEK)
@@ -227,9 +309,32 @@ float bps  = f_pub(request.financial(syminfo.tickerid, "BOOK_VALUE_PER_SHARE", "
 float dps  = f_pub(request.financial(syminfo.tickerid, "DPS_COMMON_STOCK_PRIM_ISSUE", "FY", ignore_invalid_symbol = true))
 float dyl  = request.financial(syminfo.tickerid, "DIVIDENDS_YIELD", "FY", ignore_invalid_symbol = true)
 float tso  = f_pub(request.financial(syminfo.tickerid, "TOTAL_SHARES_OUTSTANDING", "FQ", ignore_invalid_symbol = true))
-float w52Hi = ta.highest(qH, 52)
-float w52Lo = ta.lowest(qL, 52)
+int   n52   = timeframe.isdaily ? 245 : 52    // 日足（個別分析まとめ）は、1年の営業日の数
+float w52Hi = ta.highest(qH, n52)
+float w52Lo = ta.lowest(qL, n52)
 bool  isUsd = syminfo.currency == "USD"
+
+// 個別分析まとめ：基本情報の値（文字はツールが書く。01 の表と同じ計算）
+bool  fOk = mOk and isEnd
+var float fPer = na
+var float fPbr = na
+var float fDiv = na
+var float fCap = na
+var float fHi  = na
+var float fLo  = na
+if fOk
+    fPer := eTtm > 0 ? mLast / eTtm : na
+    fPbr := bps > 0 ? mLast / bps : na
+    fDiv := dps / mLast * 100
+    fCap := tso * mLast / 100000000
+    fHi  := w52Hi
+    fLo  := w52Lo
+plot(fPer, "まとめの実績PER", display = display.status_line + display.data_window, format = format.price, precision = 2)
+plot(fPbr, "まとめの実績PBR", display = display.status_line + display.data_window, format = format.price, precision = 3)
+plot(fDiv, "まとめの配当利回り", display = display.status_line + display.data_window, format = format.price, precision = 3)
+plot(fCap, "まとめの時価総額（億）", display = display.status_line + display.data_window, format = format.price, precision = 0)
+plot(fHi, "まとめの52週高値", display = display.status_line + display.data_window, format = format.price, precision = 4)
+plot(fLo, "まとめの52週安値", display = display.status_line + display.data_window, format = format.price, precision = 4)
 
 f_num(float v, string fmt) =>
     na(v) ? "—" : str.tostring(v, fmt)
@@ -354,7 +459,9 @@ if isEnd
 
     if is01
         // 上から、現在株価・いつから何％か・指標。高さは合わせて約97％
-        float eps = perKind == "予想PER" ? eEst : eTtm
+        // 日本株は会社予想の1株利益（ツールが渡す）で予想PER。渡されていないとき（米国株など）は実績PER
+        bool  fc  = dEps != "" and codeOk
+        float eps = fc ? str.tonumber(dEps) : perKind == "予想PER" ? eEst : eTtm
         color pc = str.startswith(dPct, "-") ? cBear : cGood
         string ptx = f_price(now) + (isUsd ? "ドル" : "円")
         // 桁が多いときは、枠に入るように少し小さくする
@@ -368,7 +475,7 @@ if isEnd
             table.cell(tb, 0, 2, "", width = tableW * 0.5, height = 0.4, text_size = 1, bgcolor = cLine)
             table.cell(tb, 1, 2, "", width = tableW * 0.5, height = 0.4, text_size = 1, bgcolor = cLine)
             f_base(tb, 3, from, dPct, tableW, 14.4, 0.6, rs, int(fs * 1.4), pc)
-        f_row(tb, 6, perKind, na(eps) or eps <= 0 ? "—" : f_num(now / eps, "#,##0.0") + "倍", tableW, 12, rs)
+        f_row(tb, 6, fc ? "予想PER" : perKind, na(eps) or eps <= 0 ? "—" : f_num(now / eps, "#,##0.0") + "倍", tableW, 12, rs)
         f_row(tb, 8, "実績PBR", na(bps) or bps <= 0 ? "—" : f_num(now / bps, "#,##0.00") + "倍", tableW, 12, rs)
         f_row(tb, 10, "配当利回り", na(dps) ? "—" : f_num(dps / now * 100, "0.00") + "%", tableW, 12, rs)
         f_row(tb, 12, "時価総額", f_cap(tso * now), tableW, 12, rs)
