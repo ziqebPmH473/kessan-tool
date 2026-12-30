@@ -20967,7 +20967,7 @@ function mvData(){
     // 区間があるときは、下落・上昇の理由を区間から作る（記事・投稿文の材料。期間も付く）
     const all=mvPhasesAll(r,a),by=k=>all.filter(p=>p.dir===k).flatMap(p=>p.items.map(x=>({text:(x.date?x.date+' ':'')+x.text,date:mvRange(p)})));
     return {code:r.code,name:r.name||r.code,currency:rkMarket(r.code)==='us'?'USD':'JPY',pct:q.pct,basis:mvBasis(r,q),basis_ai:mvBasis(r,q,true),base_price:q.base,base_date:q.base_date,price:q.price,price_date:q.price_date,chart:ch,facts:mvFacts(r,q),
-      phases:ph,down:ph.length?by('down'):items(a.down),up:ph.length?by('up'):items(a.up),overall:items(a.overall),watch:items(a.watch),short:String(a.short||'').trim()||null,sources:(a.sources||[]).map(s=>typeof s==='string'?s:s&&s.name).filter(Boolean).slice(0,3)};});
+      phases:ph,down:ph.length?by('down'):items(a.down),up:ph.length?by('up'):items(a.up),overall:items(a.overall),watch:items(a.watch),short:String(a.short||'').trim()||null,summary:String(a.summary||'').trim()||null,sources:(a.sources||[]).map(s=>typeof s==='string'?s:s&&s.name).filter(Boolean).slice(0,3)};});
   const ds=[...new Set(stocks.map(s=>s.price_date).filter(Boolean))].sort(),md=mvMd;
   return {title:rkV('mv-title').trim()||mvAutoTitle(rows),date_label:!ds.length?null:ds.length===1?jpDateRk(ds[0])+'時点':md(ds[0])+'〜'+md(ds[ds.length-1])+' 時点の株価',stocks};
 }
@@ -21149,6 +21149,7 @@ const mvAnaRules=pick=>`## 調べ方
 - phases：期間中に株価が大きく動いた区間のうち、動きが大きく、理由が確かめられるものを1〜2個選ぶ。同じ向きの動きが続くときは、1つの区間にまとめる。区間ごとに、始まりの日、終わりの日、上昇か下落か、その理由を1〜2個。決算発表など、要因があった日がわかる理由は、その日を date に入れる。
 - overall：期間全体で株価が上がった（下がった）理由の総括を1〜2個。
 - watch：今後の注目点を2〜3個。決算発表・新製品・制度の変更など、これから株価を動かしそうなことと、何を見るか。日付がわかる予定は date に入れる。${pick?'下落した銘柄は株価が戻るきっかけになること、上昇した銘柄はさらに伸びるために必要なことを入れる。':''}
+- summary：株価が動いた理由と今後の注目点を、まとめて書く（80字以内）。
 - short：動いた向きのいちばんの理由を、名詞で終わる短い言葉で（18字以内）。
 - eps_forecast：日本株だけ。会社の決算短信・適時開示にある、通期の予想1株利益。本決算がまだ発表されていない、いちばん近い期のものを取る。いちばん新しい発表の数字を、今の株数（株式分割後）に直して書く。会社が出していなければ null。
 - sources：使った資料・記事の名前・日付・URL。
@@ -21171,7 +21172,7 @@ ${mvAnaRules()}
 ## 出力
 説明のあと、最後に次の形の JSON を、\`\`\`json 〜 \`\`\` のコードブロックに入れて出してください（銘柄は上の順のまま、${rows.length}銘柄すべて。code は上のとおり）。
 \`\`\`json
-{"stocks":[{"code":"${rows[0]?rows[0].code:'コード'}","phases":[{"from":"YYYY-MM-DD","to":"YYYY-MM-DD","dir":"up か down","reasons":[{"date":"M/D","text":"理由"}]}],"overall":[{"text":"総括"}],"watch":[{"date":"M/D か M月","text":"注目点"}],"short":"いちばんの理由","eps_forecast":{"value":123.4,"term":"2027年3月期","date":"発表日 YYYY-MM-DD","source":"資料の名前"},"sources":[{"name":"資料・記事の名前","date":"YYYY-MM-DD","url":"https://…"}]}]}
+{"stocks":[{"code":"${rows[0]?rows[0].code:'コード'}","phases":[{"from":"YYYY-MM-DD","to":"YYYY-MM-DD","dir":"up か down","reasons":[{"date":"M/D","text":"理由"}]}],"overall":[{"text":"総括"}],"watch":[{"date":"M/D か M月","text":"注目点"}],"summary":"理由と注目点のまとめ","short":"いちばんの理由","eps_forecast":{"value":123.4,"term":"2027年3月期","date":"発表日 YYYY-MM-DD","source":"資料の名前"},"sources":[{"name":"資料・記事の名前","date":"YYYY-MM-DD","url":"https://…"}]}]}
 \`\`\``;
 }
 /** 期間の言い方。head＝文の頭、span＝候補の見出し */
@@ -21199,7 +21200,7 @@ ${mvAnaRules(true)}
 ## 出力
 説明のあと、最後に次の形の JSON を、\`\`\`json 〜 \`\`\` のコードブロックに入れて出してください（選んだ銘柄すべて。code は候補のとおり）。
 \`\`\`json
-{"pick":"${g.period}","stocks":[{"code":"コード","pick_reason":"面白い点","phases":[{"from":"YYYY-MM-DD","to":"YYYY-MM-DD","dir":"up か down","reasons":[{"date":"M/D","text":"理由"}]}],"overall":[{"text":"総括"}],"watch":[{"date":"M/D か M月","text":"注目点"}],"short":"いちばんの理由","eps_forecast":{"value":123.4,"term":"2027年3月期","date":"発表日 YYYY-MM-DD","source":"資料の名前"},"sources":[{"name":"資料・記事の名前","date":"YYYY-MM-DD","url":"https://…"}]}]}
+{"pick":"${g.period}","stocks":[{"code":"コード","pick_reason":"面白い点","phases":[{"from":"YYYY-MM-DD","to":"YYYY-MM-DD","dir":"up か down","reasons":[{"date":"M/D","text":"理由"}]}],"overall":[{"text":"総括"}],"watch":[{"date":"M/D か M月","text":"注目点"}],"summary":"理由と注目点のまとめ","short":"いちばんの理由","eps_forecast":{"value":123.4,"term":"2027年3月期","date":"発表日 YYYY-MM-DD","source":"資料の名前"},"sources":[{"name":"資料・記事の名前","date":"YYYY-MM-DD","url":"https://…"}]}]}
 \`\`\``;
 }
 function mvCopyAna(btn,pick){
@@ -21225,7 +21226,7 @@ function mvApplyAna(text){
   const items=a=>(Array.isArray(a)?a:a?[a]:[]).map(x=>typeof x==='string'?{text:x}:x||{}).map(x=>({text:String(x.text||'').replace(/【[^】]*†[^】]*】|\s*\[\d+\]/g,'').replace(/[。\s]+$/,'').trim(),date:String(x.date||'').trim()})).filter(x=>x.text).slice(0,3);
   for(const s of list){const c=mvNorm(s&&s.code);if(!codes.has(c)){other.push(String((s&&s.code)||'コードなし'));continue;}
     const phases=(Array.isArray(s.phases)?s.phases:[]).map(p=>({from:mvYmd(p&&p.from),to:mvYmd(p&&p.to),dir:/down|下落/i.test((p&&p.dir)||'')?'down':'up',items:items(p&&(p.reasons||p.items)).slice(0,2)})).filter(p=>p.from&&p.to&&p.from<p.to&&p.items.length).slice(0,3);
-    ana[c]={phases,down:items(s.down),up:items(s.up),overall:items(s.overall).slice(0,2),watch:items(s.watch),short:String(s.short||'').trim(),eps:mvEps(s.eps_forecast),sources:(Array.isArray(s.sources)?s.sources:[]).map(x=>typeof x==='string'?{name:x}:{name:String((x&&x.name)||'').trim(),date:String((x&&x.date)||'').trim(),url:/^https?:\/\//.test((x&&x.url)||'')?x.url:''}).filter(x=>x.name),pick:String(s.pick_reason||'').trim()};got.push(c);}
+    ana[c]={phases,down:items(s.down),up:items(s.up),overall:items(s.overall).slice(0,2),watch:items(s.watch),short:String(s.short||'').trim(),summary:String(s.summary||'').trim(),eps:mvEps(s.eps_forecast),sources:(Array.isArray(s.sources)?s.sources:[]).map(x=>typeof x==='string'?{name:x}:{name:String((x&&x.name)||'').trim(),date:String((x&&x.date)||'').trim(),url:/^https?:\/\//.test((x&&x.url)||'')?x.url:''}).filter(x=>x.name),pick:String(s.pick_reason||'').trim()};got.push(c);}
   if(!got.length){mvStatus('❌ いまの銘柄と合うコードがありません（答え：'+other.join('・')+'）','error');return;}
   rkSetJson('mv-ana',ana);
   mvTitleOld();mvTouch();
@@ -21254,7 +21255,7 @@ const mvLines=a=>(a||[]).map(x=>(x.date?x.date+'｜':'')+x.text).join('\n');
 const mvParseLines=v=>v.split('\n').map(l=>{const m=l.match(/^\s*([^｜|]{1,12})[｜|]\s*(.*)$/);return m?{date:m[1].trim(),text:m[2].trim()}:{date:'',text:l.trim()};}).filter(x=>x.text);
 function mvAnaEdit(code,k,v){
   const n=mvAna(),a=n[code]||(n[code]={down:[],up:[],watch:[],short:'',sources:[]});
-  if(k==='short')a.short=v.trim();
+  if(k==='short'||k==='summary')a[k]=v.trim();
   else a[k]=mvParseLines(v);
   rkSetJson('mv-ana',n);mvChanged();
 }
@@ -21288,7 +21289,7 @@ function mvRenderAna(){
   el.innerHTML=mvActive().map(r=>{const a=n[r.code]||{},c=esc(r.code);
     return `<details${_mvOpen[r.code]?' open':''} ontoggle="_mvOpen['${c}']=this.open" style="border:1px solid var(--border);border-radius:6px;padding:4px 6px;"><summary data-code="${c}" style="cursor:pointer;font-size:12px;font-weight:700;">${mvAnaHead(r)}</summary><div style="display:flex;flex-direction:column;gap:3px;margin-top:4px;">`
       +'<label style="font-size:11px;color:#555;font-weight:bold;">値動きの区間と理由</label>'+mvPhaseHtml(r,a)+((a.phases||[]).some(p=>(p.items||[]).length)?'':ta(c,'down','下落の理由（1行に1つ・3つまで）',mvLines(a.down),'')+ta(c,'up','上昇の理由（1行に1つ・3つまで）',mvLines(a.up),''))+((a.phases||[]).length?ta(c,'overall','全体の理由（最後のスライドに出る総括・2つまで）',mvLines(a.overall),'空のときは、区間の理由を出します'):'')+ta(c,'watch','今後の注目点（「2/5｜文」で日付つき）',mvLines(a.watch),'日付は「｜」の前に書きます')
-      +`<label style="font-size:11px;color:#555;font-weight:bold;">まとめに出すひとこと</label><input type="text" value="${esc(a.short||'')}" style="font-size:12px;" oninput="mvAnaEdit('${c}','short',this.value)">`
+      +`<label style="font-size:11px;color:#555;font-weight:bold;">まとめに出す文（理由と注目点をまとめて。空なら1つ目どうしをつなぎます）</label><textarea rows="2" style="font-size:12px;" oninput="mvAnaEdit('${c}','summary',this.value)">${esc(a.summary||'')}</textarea><label style="font-size:11px;color:#555;font-weight:bold;">ひとこと（銘柄が多く、まとめの文が入らないとき）</label><input type="text" value="${esc(a.short||'')}" style="font-size:12px;" oninput="mvAnaEdit('${c}','short',this.value)">`
       +(rkMarket(r.code)==='us'?'':`<label style="font-size:11px;color:#555;font-weight:bold;" title="予想PERの計算に使います。会社の予想が無ければ空のまま（PER は「—」になります）">会社予想の1株利益</label><div style="display:flex;gap:4px;align-items:center;font-size:11px;"><input type="text" inputmode="decimal" value="${a.eps&&a.eps.value!=null?esc(String(a.eps.value)):''}" placeholder="なし" style="width:5.5em;font-size:12px;" oninput="mvEpsEdit('${c}','value',this.value)">円<input type="text" value="${esc((a.eps||{}).term||'')}" placeholder="どの期か（例：2027年3月期）" style="flex:1;min-width:0;font-size:12px;" oninput="mvEpsEdit('${c}','term',this.value)"></div>`+(a.eps&&(a.eps.date||a.eps.source)?'<div style="font-size:11px;color:var(--text-sub);">'+esc([a.eps.date&&jpDateRk(a.eps.date)+'発表',a.eps.source].filter(Boolean).join('・'))+'</div>':''))
       +(a.pick?'<div style="font-size:11px;">選んだ理由：'+esc(a.pick)+'</div>':'')
       +((a.sources||[]).length?'<div style="font-size:11px;">出典：'+a.sources.map(s=>s.url?`<a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.name)}</a>`:esc(s.name||s)).join('、')+'</div>':'')+'</div></details>';}).join('');
