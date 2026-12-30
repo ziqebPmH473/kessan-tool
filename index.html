@@ -18686,11 +18686,51 @@ function kgBuild(){
   Object.keys(groups).forEach(g=>{const box=document.getElementById('kg-g-'+g);if(box)box.innerHTML=groups[g].join('');});
   document.querySelectorAll('#kg-view select[data-k]').forEach(el=>{el.value=kgGet(el.dataset.k);});
 }
+// ---- 東証の銘柄一覧（data_j）。サーバーに1つ保存し、全PJ・全端末で共通（東証ツールと同じ作り。2026-12-31） ----
+let _meigara=null,_meigaraBusy=null;
+const meigaraHalf=t=>String(t||'').replace(/[！-｝]/g,c=>String.fromCharCode(c.charCodeAt(0)-0xFEE0)).replace(/　/g,' ').trim();
+/** 一覧を読む（1回だけ）。読めなければ null（呼ぶ側は今までの名前を使う） */
+function meigaraLoad(){
+  if(_meigara)return Promise.resolve(_meigara);
+  return _meigaraBusy||(_meigaraBusy=fetch('/api/meigara').then(r=>r.json()).then(d=>{if(!d||!d.ok||!d.dict)throw 0;return _meigara={dict:d.dict,meta:d.meta||{}};}).catch(()=>null).finally(()=>{_meigaraBusy=null;}));
+}
+/** コード → 東証の銘柄名（英数字は半角）。一覧に無い・まだ読めていないときは空 */
+const meigaraName=code=>{const c=String(code||'').trim().toUpperCase();return _meigara&&Object.hasOwn(_meigara.dict,c)?meigaraHalf(_meigara.dict[c]):'';};
+function meigaraInfo(){
+  const el=document.getElementById('kg-meigara-info');if(!el)return;
+  const m=_meigara&&_meigara.meta,d=m&&String(m.date||'').match(/^(\d{4})\D?(\d{1,2})\D?(\d{1,2})$/);
+  el.textContent=m?Number(m.count||Object.keys(_meigara.dict).length).toLocaleString('ja-JP')+'銘柄'+(m.date?'（'+(d?+d[1]+'/'+(+d[2])+'/'+(+d[3]):m.date)+' 時点）':''):'読めませんでした';
+}
+function meigaraXlsx(){
+  if(window.XLSX)return Promise.resolve(window.XLSX);
+  return new Promise((res,rej)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';s.onload=()=>res(window.XLSX);s.onerror=()=>rej(new Error('Excel を読む部品を読み込めませんでした'));document.head.appendChild(s);});
+}
+async function meigaraImport(input){
+  const file=input.files&&input.files[0],info=document.getElementById('kg-meigara-info');if(!file)return;
+  if(info)info.textContent='取り込んでいます…';
+  try{
+    const buf=await file.arrayBuffer();let rows;
+    if(/\.xlsx?$/i.test(file.name)){const X=await meigaraXlsx(),wb=X.read(new Uint8Array(buf),{type:'array'});rows=X.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,raw:false,defval:''});}
+    else{let t;try{t=new TextDecoder('utf-8',{fatal:true}).decode(buf);}catch(e){t=new TextDecoder('shift_jis').decode(buf);}rows=t.split(/\r?\n/).filter(l=>l.trim()).map(l=>l.split(',').map(x=>x.replace(/^"|"$/g,'')));}
+    // 見出しの行から、日付・コード・銘柄名の列を探す
+    const h=rows.findIndex(r=>r.some(c=>String(c).trim()==='コード')&&r.some(c=>String(c).trim()==='銘柄名'));
+    if(h<0)throw new Error('「コード」と「銘柄名」の列がありません。東証上場銘柄一覧（data_j）のファイルか確かめてください');
+    const col=n=>rows[h].findIndex(c=>String(c).trim()===n),ci=col('コード'),ni=col('銘柄名'),di=col('日付'),dict={};
+    for(const r of rows.slice(h+1)){const c=String(r[ci]||'').trim().toUpperCase(),n=String(r[ni]||'').trim();if(/^[0-9A-Z]{4,5}$/.test(c)&&n)dict[c]=n;}
+    const count=Object.keys(dict).length;if(count<1000)throw new Error('銘柄が少なすぎます（'+count+'件）。東証上場銘柄一覧（data_j）のファイルか確かめてください');
+    const meta={source:'取り込み',date:di<0?'':String((rows[h+1]||[])[di]||'').trim(),count};
+    const res=await fetch('/api/meigara',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({dict,meta})}),d=await res.json().catch(()=>null);
+    if(!d||!d.ok)throw new Error('サーバーに保存できませんでした（'+((d&&d.error)||'HTTP '+res.status)+'）');
+    _meigara={dict,meta:d.meta};meigaraInfo();if(info)info.textContent+=' ✅ 取り込みました';
+    if(_ktKind==='movers')mvRenderPick();
+  }catch(e){meigaraInfo();alert('銘柄一覧を取り込めませんでした：'+((e&&e.message)||e));}
+  finally{input.value='';}
+}
 function kgOpen(){
   const v=document.getElementById('kg-view');if(!v)return;
   if(typeof dgFixedMigrate==='function')dgFixedMigrate();
   const ov=document.querySelector('#kg-view select[data-oped-voice="voice"]');if(ov&&!ov.options.length)ov.innerHTML=VD_VOICE_OPTIONS;
-  kgBuild();
+  kgBuild();meigaraLoad().then(meigaraInfo,meigaraInfo);
   try{ytColorFill();ytOpedTelopFill();ytOpedVoiceFill();}catch(e){}
   try{ytOpedMatRender();ytBgmRender();}catch(e){}
   v.hidden=false;document.body.style.overflow='hidden';
@@ -20861,7 +20901,7 @@ async function mvPickLoad(btn){
   const p=mvPick(),seq=_mvSeq;if(p.mode==='manual')return;
   rkBusy(btn,true,'読んでいます');
   try{
-    const res=await fetch('/api/ranking?'+new URLSearchParams({period:p.mode,market:p.market})),j=await res.json().catch(()=>null);
+    const [res]=await Promise.all([fetch('/api/ranking?'+new URLSearchParams({period:p.mode,market:p.market})),meigaraLoad()]),j=await res.json().catch(()=>null);
     if(!j||!j.ok)throw new Error((j&&j.error)||'HTTP '+res.status);
     if(seq!==_mvSeq)return;const q=mvPick();if(q.mode!==p.mode||q.market!==p.market)return;   // 途中で PJ や選び方を替えた
     q.got={period:j.period,market:j.market,date:j.date,up:j.up,down:j.down};rkSetJson('mv-pick',q);mvStatus('');mvRenderPick();mvChanged();
@@ -20877,15 +20917,16 @@ function mvPickToggle(code){
   const b=a.filter(r=>r.code);if(b.length>=MV_MAX){alert(MV_MAX+'銘柄までです');return;}
   b.push(mvPickRow(x,g));mvSetRows(b);mvRenderAll();mvChanged();
 }
-/** ランキングの1行 → 銘柄の行。社名は株探の略称なので、株価を取ると正式な社名に替える（abbr） */
-const mvPickRow=(x,g)=>({code:x.code,name:x.name,abbr:1,period:g.period,date:'',ashi:'',pct:''});
+/** ランキングの1行 → 銘柄の行。社名は東証の銘柄一覧から。一覧に無ければ株探の略称なので、株価を取ると正式な社名に替える（abbr） */
+const mvPickName=x=>meigaraName(x.code)||x.name;
+const mvPickRow=(x,g)=>({code:x.code,name:mvPickName(x),abbr:1,period:g.period,date:'',ashi:'',pct:''});
 function mvRenderPick(){
   const m=document.getElementById('mv-pick-modes');if(!m)return;const p=mvPick(),g=mvPickGot(p),on=p.mode!=='manual';
   m.innerHTML=MV_PICK.map(([v,l])=>`<button class="btn-sm" onclick="mvPickMode('${v}')" title="${v==='manual'?'証券コードを自分で入れます（米国株もこちら）':'株探の'+l+'ランキングを参考に選びます（日本株）'}" style="flex:1;padding:4px 0;${v===p.mode?'background:#1e3a5f;color:#fff;font-weight:700;':''}">${l}</button>`).join('');
   document.getElementById('mv-pick-box').style.display=on?'flex':'none';
   const go=document.getElementById('mv-ana-go');document.getElementById('mv-pick-go').style.display=on?'':'none';if(!/コピー/.test(go.textContent))go.textContent=on?'💬 入れた銘柄を分析（ChatGPT用）':'💬 ChatGPT用';
   if(on)document.getElementById('mv-pick-market').value=p.market;
-  const has=new Set(mvRows().map(r=>r.code)),col=(k,t,c)=>`<div style="flex:1;min-width:0;"><div style="font-weight:700;color:${c};">${t}</div>`+g[k].map(x=>`<div onclick="mvPickToggle('${esc(x.code)}')" title="${esc(x.name)}（${esc(x.code)}・${esc(x.market)}）　押すと${has.has(x.code)?'外します':'入れます'}" style="display:flex;gap:3px;cursor:pointer;padding:2px 3px;border-radius:3px;${has.has(x.code)?'background:#dbeafe;font-weight:700;':''}"><span style="flex:none;width:1.5em;color:var(--text-sub);">${x.rank}</span><div style="flex:1;min-width:0;"><div style="overflow:hidden;white-space:nowrap;text-overflow:ellipsis;">${esc(x.name)}</div><div style="display:flex;justify-content:space-between;gap:3px;"><span style="font-size:10px;font-weight:400;color:var(--text-sub);white-space:nowrap;">${esc(x.code)} ${esc(x.market)}</span><span style="flex:none;color:${c};">${x.pct>0?'+':''}${x.pct.toFixed(1)}%</span></div></div></div>`).join('')+'</div>';
+  const has=new Set(mvRows().map(r=>r.code)),col=(k,t,c)=>`<div style="flex:1;min-width:0;"><div style="font-weight:700;color:${c};">${t}</div>`+g[k].map(x=>`<div onclick="mvPickToggle('${esc(x.code)}')" title="${esc(mvPickName(x))}（${esc(x.code)}・${esc(x.market)}）　押すと${has.has(x.code)?'外します':'入れます'}" style="display:flex;gap:3px;cursor:pointer;padding:2px 3px;border-radius:3px;${has.has(x.code)?'background:#dbeafe;font-weight:700;':''}"><span style="flex:none;width:1.5em;color:var(--text-sub);">${x.rank}</span><div style="flex:1;min-width:0;"><div style="overflow:hidden;white-space:nowrap;text-overflow:ellipsis;">${esc(mvPickName(x))}</div><div style="display:flex;justify-content:space-between;gap:3px;"><span style="font-size:10px;font-weight:400;color:var(--text-sub);white-space:nowrap;">${esc(x.code)} ${esc(x.market)}</span><span style="flex:none;color:${c};">${x.pct>0?'+':''}${x.pct.toFixed(1)}%</span></div></div></div>`).join('')+'</div>';
   document.getElementById('mv-pick-list').innerHTML=!on||!g?'':`<div style="font-size:11px;color:var(--text-sub);">${g.date?jpDateRk(g.date)+'・':''}株探。押すと下に入り、もう一度押すと外れます</div><div style="display:flex;gap:8px;font-size:11px;">${col('up','値上がり率','#16a34a')}${col('down','値下がり率','#dc2626')}</div>`;
 }
 
@@ -20974,12 +21015,13 @@ async function mvFetchAll(btn){
   const list=mvActive(),seq=_mvSeq;if(!list.length){alert('証券コードを入れてください');return;}
   const errs=[];rkBusy(btn,true,'取得中');
   try{
+    await meigaraLoad();if(seq!==_mvSeq)return;
     for(const [n,r] of list.entries()){
       mvStatus((n+1)+'/'+list.length+' '+r.code+' の株価を取っています…','info');
       try{
         const g=await mvFetchOne(r);if(seq!==_mvSeq)return;   // 途中で PJ を替えた
         const a=mvRows(),x=a.find(y=>y.code===r.code);if(!x||mvKey(x)!==g.inf.key)continue;   // 途中で期間を変えた
-        x.info=g.inf;if(g.name&&(x.abbr||!String(x.name||'').trim())){x.name=ktShortName(g.name);delete x.abbr;}mvSetRows(a);
+        x.info=g.inf;if((g.name||meigaraName(x.code))&&(x.abbr||!String(x.name||'').trim())){x.name=meigaraName(x.code)||ktShortName(g.name);delete x.abbr;}mvSetRows(a);
         if(!g.inf.base)errs.push((x.name||r.code)+'：基準の日の株価が株探にありません。「📈 チャート」で TradingView を撮るか、手で入れてください');
       }catch(e){if(seq!==_mvSeq)return;errs.push(r.code+'：'+((e&&e.message)||e));}
     }
@@ -21032,7 +21074,7 @@ const MV_SPAN={'1w':{head:'この1週間で',span:'1週間'},'1m':{head:'この1
 /** ランキングから AI が4銘柄を選び、そのまま分析まで。文面は すみぽん 2026-12-31 に確認済み（直すときは、前と後を見せてから） */
 function mvPickPrompt(){
   const p=mvPick(),g=mvPickGot(p);if(!g)return '';
-  const w=MV_SPAN[g.period],L=a=>a.map(x=>`- ${x.name}（${x.code}） ${x.pct>0?'+':''}${x.pct.toFixed(1)}%`).join('\n'),md=g.date?(+g.date.slice(5,7))+'/'+(+g.date.slice(8,10)):'';
+  const w=MV_SPAN[g.period],L=a=>a.map(x=>`- ${mvPickName(x)}（${x.code}） ${x.pct>0?'+':''}${x.pct.toFixed(1)}%`).join('\n'),md=g.date?(+g.date.slice(5,7))+'/'+(+g.date.slice(8,10)):'';
   return `${w.head}大きく上昇・下落した銘柄の中から、特に注目すべき4銘柄を選び、株価が動いた理由と今後の注目点を Web で調べてください。投資家向けの動画と画像投稿（1銘柄1枚のスライド）に使います。
 
 ## 候補（${MV_MARKET[g.market]}${g.market==='0'?'':'市場'}・${md?md+' までの':''}${w.span}）
@@ -21087,7 +21129,7 @@ function mvPickApply(j,list){
   const cand=new Map([...g.up,...g.down].map(x=>[x.code,x])),want=[...new Set(list.map(s=>mvNorm(s&&s.code)))].filter(c=>cand.has(c)).slice(0,MV_MAX),old=mvRows().filter(r=>r.code);
   if(!want.length){mvStatus('❌ ランキングにある銘柄が、答えにありません','error');return false;}
   if(want.length===old.length&&want.every(c=>old.some(r=>r.code===c)))return true;
-  if(old.length&&!confirm('いまの銘柄（'+old.map(r=>r.name||r.code).join('・')+'）を、AI が選んだ銘柄（'+want.map(c=>cand.get(c).name).join('・')+'）に入れ替えますか？'))return false;
+  if(old.length&&!confirm('いまの銘柄（'+old.map(r=>r.name||r.code).join('・')+'）を、AI が選んだ銘柄（'+want.map(c=>mvPickName(cand.get(c))).join('・')+'）に入れ替えますか？'))return false;
   mvSetRows(want.map(c=>old.find(r=>r.code===c)||mvPickRow(cand.get(c),g)));
   return true;
 }
@@ -21236,7 +21278,7 @@ async function mvLoadMedia(){
   if(seq!==_mvSeq)return;_mvTv={...tv,..._mvTv};_mvKabu={...kb,..._mvKabu};
 }
 async function ktReloadMovers(){await mvLoadMedia();mvRenderAll();await mvMount();mvRenderCheck();}
-function mvShow(){mvVoiceInit();mvTab(ktTabGet('kt-mv-tab')||'stocks');if(!mvRows().length)mvSetRows([{code:'',name:'',period:'1m',date:'',ashi:'',pct:''}]);mvRenderAll();mvLoadMedia().then(async()=>{mvRenderInfo();await mvMount();mvRenderCheck();});}
+function mvShow(){mvVoiceInit();mvTab(ktTabGet('kt-mv-tab')||'stocks');if(!mvRows().length)mvSetRows([{code:'',name:'',period:'1m',date:'',ashi:'',pct:''}]);mvRenderAll();if(!_meigara)meigaraLoad().then(d=>{if(d)mvRenderPick();});mvLoadMedia().then(async()=>{mvRenderInfo();await mvMount();mvRenderCheck();});}
 
 // ---- 声（企業比較と同じ） ----
 const mvEngine=()=>rkV('mv-voice-engine')||'gemini';
@@ -24054,6 +24096,14 @@ async function dgCopy(id,btn){
       <h3>サムネイル</h3>
       <div class="kg-note">サムネの3段目（自動で入らないところ）。株価分析は新しいPJがこの文で始まり、決算の分析動画は組み立てるたびにこの文が入ります。</div>
       <div id="kg-g-thumb"></div>
+    </div>
+
+    <div class="kg-sec">
+      <h3>東証の銘柄一覧</h3>
+      <div class="kg-note">銘柄名の元になる一覧です（いまは個別分析まとめで使います）。東証のページの「東証上場銘柄一覧」の Excel を取り込むと、サーバーに保存され、どの端末でも新しい一覧になります。</div>
+      <div class="kg-row"><label>いまの一覧</label><span id="kg-meigara-info" style="flex:1;">読んでいます…</span>
+        <a href="https://www.jpx.co.jp/markets/statistics-equities/misc/01.html" target="_blank" rel="noopener" style="flex:none;">東証のページ</a>
+        <label class="btn-sm" style="cursor:pointer;flex:none;width:auto;" title="東証のページで保存した data_j のファイルを選びます">📁 Excelを取り込む<input type="file" accept=".xls,.xlsx,.csv" style="display:none" onchange="meigaraImport(this)"></label></div>
     </div>
 
     <div class="kg-sec">
