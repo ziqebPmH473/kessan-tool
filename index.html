@@ -998,6 +998,7 @@ body:not(.kt-yt) #yt-root>.sa-subtabs{position:static;}
 .ns.ro section{flex-direction:row;align-items:center}
 .ns.ro section>div:last-child{width:560px}
 .ns.a4 h2{margin:0;line-height:1.3;white-space:nowrap}
+.ns.a4.gr h2{min-height:30px}
 .ns .n{display:flex;align-items:baseline;gap:14px;font-size:17px;color:#46505f;white-space:nowrap}
 .ns .n b{font-size:var(--z);font-weight:900;color:#17202e;margin-left:7px;line-height:1.2}
 .ns .n .t b{color:#0047ab}
@@ -8326,7 +8327,14 @@ ${TV1 ? '<div class="mid tv"><div class="cw"><div class="ch" data-ch="candle"></
 
   // 画面に置いたあとに、図を描いて、文が入るまで文字を小さくする（data-fit＝「文字の大きさ/図の高さ」の候補）
   const draw = el => el.querySelectorAll('[data-ch]').forEach(e => { e.innerHTML = (e.dataset.ch === 'candle' ? TV1 : TV3) ? tvcHtml(e.dataset.ch === 'candle' ? '01' : '03', e.clientWidth, e.clientHeight) : e.dataset.ch === 'candle' ? chart(e.clientWidth, e.clientHeight, { candle: 1 }) : chart(1184, parseInt(e.style.height), { groups: [{ title: '12か月後', rows: R12 }], gw: 250, bw: 110, tgt: 1 }); });
+  // 04：説明の行数が違っても、数字とバーの高さが全カードでそろうように、説明の高さを一番長いものに合わせる
+  const evenNote = el => {
+    if (!el.matches('.a4.gr')) return;
+    const ps = [...el.querySelectorAll('.ms section')].filter(s => s.querySelector('svg')).map(s => s.querySelector('p:last-child')).filter(Boolean);
+    ps.forEach(p => p.style.minHeight = ''); const h = Math.max(0, ...ps.map(p => p.offsetHeight)); ps.forEach(p => p.style.minHeight = h + 'px');
+  };
   const ok = el => {
+    evenNote(el);
     const top = el.getBoundingClientRect(), k = top.width / SLIDE_W || 1, lim = (el.querySelector('footer').getBoundingClientRect().top - top.top) / k + 1;
     const c = el.querySelector('[data-ch=candle]'); if (c && c.clientHeight < 165) return false;
     return [...el.querySelectorAll('li,p,.ms section,.bx section')].every(e => (e.getBoundingClientRect().bottom - top.top) / k <= lim && (!e.matches('.ms section') || e.scrollHeight <= e.clientHeight + 2));
