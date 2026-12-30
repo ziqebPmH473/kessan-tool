@@ -21017,10 +21017,12 @@ async function mvTvShot(m,done){
     const sp=mvSpec(r),meta=m.meta;
     if(!sp||(sp.ashi==='D'?'m1':'m2')!==mk||(meta&&meta.weeks!==sp.bars))throw new Error('ツールで期間か足が変わっています。もう一度「開く」から撮ってください');
     if(!meta||(mk==='m1'&&!Array.isArray(meta.dates)))throw new Error('拡張が古いままです。chrome://extensions で更新してください');
-    const v=meta.values,g=await mvTvRead(await (await fetch(m.url)).blob(),meta);
+    let v=meta.values;const g=await mvTvRead(await (await fetch(m.url)).blob(),meta);
     if(seq!==_mvSeq)throw new Error('ツールで別のPJを開いています。元のPJを開いてください');
     const a=mvRows(),x=a.find(y=>y.code===code),now=x&&mvSpec(x);if(!now||now.sig!==sp.sig)throw new Error('ツールで期間か足が変わっています。もう一度「開く」から撮ってください');
     g.sig=sp.sig;g.code=code;_mvTv[code]=g;
+    // 凡例の変化率は小数2桁なので、そのまま小数1桁にすると丸めが重なってずれる（-51.653 → -51.65 → -51.6）。一緒に届く株価から出し直す
+    if(v&&v.base>0&&v.now>0){const q=(v.now/v.base-1)*100;if(Math.abs(q-v.pct)<.02)v={...v,pct:q};}
     if(v&&isFinite(v.pct)&&v.base>0&&v.now>0)x.tv={sig:sp.sig,pct:v.pct,base:v.base,base_date:v.base_date,now:v.now,now_date:v.now_date};else delete x.tv;
     mvSetRows(a);mvTouch();
     try{await KT_FILES.put('mv:tv:'+code,g);}catch(e){console.warn('[mv] 保存',e);mvStatus('画像を保存できませんでした','error');}
