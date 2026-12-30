@@ -95,9 +95,35 @@
       pts: Array.from({ length: 10 }, (_, i) => [day(get('まとめの山谷の日' + (i + 1))), get('まとめの山谷の株価' + (i + 1))]).filter(p => p[0] && p[1] > 0) };
     return v.pct != null && v.base > 0 && v.now > 0 ? v : null;
   }
-  async function shot() {
+  /** 個別分析まとめの区間：その範囲だけを見せて撮る（z.end＝右端の足までの日付、z.bars＝足の数）。目盛りの範囲もスクリプトが計算し直すので、足が上下で切れない */
+  async function zoomShot(z) {
+    const st = chart().getStudyById(chart().getAllStudies().find(s => /株価分析スライド用/.test(s.name)).id), info = st.getInputsInfo(), id = re => (info.find(i => re.test(i.name)) || {}).id;
+    const ts = chart().getTimeScale(), right = RIGHT[K()], line = job.line.split(';').map((x, i) => (i === 14 ? z.end : x)).join(';');
+    let back = 0, end = 0;
+    if (isE()) {
+      const span = Math.ceil((Date.now() - Date.parse(z.end)) / DAY * 0.72) + 15;
+      ts.setBarSpacing(Math.max(0.6, Math.min(8, ts.width() / span))); ts.setRightOffset(0); await sleep(1000);
+      const max = Math.floor(ts.width() / ts.barSpacing()) - 1;
+      while (back < max && dayAt(ts, 0, back) !== z.end) back++;
+      if (dayAt(ts, 0, back) !== z.end) throw new Error('zoom');
+    } else {
+      ts.setRightOffset(0); await sleep(500);
+      const last = monday(chart().getVisibleRange().to * 1000);
+      back = Math.max(0, Math.round((last - monday(Date.parse(z.end))) / (7 * DAY))); end = last - back * 7 * DAY;
+    }
+    st.setInputValues([{ id: id(/^データ/), value: line }, { id: id(/^表示する週の数/), value: z.bars + (isE() ? back : 0) }, { id: id(/^出来高の棒の太さ/), value: Math.max(2, Math.min(30, Math.round(job.w / (z.bars + 2) * 0.62))) }]);
+    const fit = () => { ts.setBarSpacing(ts.width() / (z.bars + right + 1)); ts.setRightOffset(right - back); };
+    fit(); await sleep(800);
+    await until(() => !st.isLoading(), 15000, 'zoom');
+    // 計算し直した値に変わったことを、凡例の株価の日で確かめる
+    await until(() => { const v = legend(); return v && v.now_date <= z.end && Date.parse(z.end) - Date.parse(v.now_date) < 7 * DAY; }, 8000, 'zoom');
+    fit(); await sleep(1000);
+    await shot({ ...z, end });
+  }
+  async function shot(part) {
     // 準備のときに読めていなければ、読み直す（緑のボタンを押すときは、カーソルがチャートから外れている）
-    if (isM() && !sameDay(values)) { try { await until(() => sameDay(values = legend()), 3000, ''); } catch (e) {} if (!sameDay(values)) values = null; }
+    const N = part ? part.bars : job.weeks;
+    if (isM() && !part && !sameDay(values)) { try { await until(() => sameDay(values = legend()), 3000, ''); } catch (e) {} if (!sameDay(values)) values = null; }
     const c = await window.TradingViewApi.takeClientScreenshot();
     // 外側の枠（上に作成者名、下にロゴ）を切る。チャートの大きさは分かっているので、上の帯（28px）と左右の余白から位置を出す。
     // 数ピクセルずれて黒い枠が残っても、ツール側（tvcTrim）がもう一度切る
@@ -111,12 +137,12 @@
     let meta = null;
     if (isV()) {
       const s = chart().getPanes()[0].getMainSourcePriceScale(), ts = chart().getTimeScale(), bs = ts.barSpacing(), W = ts.width();
-      meta = { hi: s.coordinateToPrice(cut / z), lo: s.coordinateToPrice((cut + o.height) / z), left: (W - cut / z) / bs - RIGHT[K()], right: (W - (cut + o.width) / z) / bs - RIGHT[K()], end: new Date(endWeek).toISOString().slice(0, 10), weeks: job.weeks };
+      meta = { hi: s.coordinateToPrice(cut / z), lo: s.coordinateToPrice((cut + o.height) / z), left: (W - cut / z) / bs - RIGHT[K()], right: (W - (cut + o.width) / z) / bs - RIGHT[K()], end: new Date(part ? part.end : endWeek).toISOString().slice(0, 10), weeks: N };
       if (![meta.hi, meta.lo, meta.left, meta.right].every(Number.isFinite)) throw new Error('scale');
       // 決算：見えている足の日付（古い順）。休みの日があるので、本数からは日付が決まらない
-      if (isE()) { meta.dates = Array.from({ length: job.weeks }, (_, i) => dayAt(ts, RIGHT[K()], job.weeks - 1 - i)).filter(Boolean); meta.end = meta.dates[meta.dates.length - 1] || ''; if (meta.dates.length < 2) throw new Error('dates'); }
+      if (isE()) { meta.dates = Array.from({ length: N }, (_, i) => dayAt(ts, RIGHT[K()], N - 1 - i)).filter(Boolean); meta.end = meta.dates[meta.dates.length - 1] || ''; if (meta.dates.length < 2) throw new Error('dates'); }
     }
-    if (isM()) meta.values = values;
+    if (part) meta.zoom = part.key; else if (isM()) meta.values = values;
     post({ t: 'image', url: o.toDataURL('image/png'), meta });
   }
   window.addEventListener('message', e => {
@@ -124,6 +150,8 @@
     if (e.source !== window || !m || m.ktTvc !== 'tv') return;
     if (m.t === 'job' && !job) { job = m.job; setup().then(() => post({ t: 'ready' }), e => post({ t: 'error', msg: String((e && e.message) || e) })); }
     if (m.t === 'fitted' && onFit) onFit();
+    // 区間が撮れなかったときは、その区間だけ飛ばす（動画は拡大せずに見せる）
+    if (m.t === 'zoom' && job) (async () => { for (const z of m.list) { try { await zoomShot(z); } catch (e) { console.warn('[tvc] zoom', z, e); } } post({ t: 'zoomEnd' }); })();
     if (m.t === 'shot' && job) shot().catch(e => post({ t: 'error', retry: true, msg: '撮れませんでした（押すともう一度）' }));
   });
 })();

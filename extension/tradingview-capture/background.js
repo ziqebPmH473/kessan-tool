@@ -42,11 +42,13 @@ async function handle(m, sender) {
     await chrome.windows.update(job.win, { width: Math.round(w.width + m.dw * job.zoom), height: Math.round(w.height + m.dh * job.zoom) });
     return { ok: true };
   }
-  if (m.t === 'shot') {
+  // end＝個別分析まとめで、区間の画像まで渡し終えた合図
+  if (m.t === 'shot' || m.t === 'end') {
     let r;
-    try { r = await chrome.tabs.sendMessage(job.toolTab, { t: 'shot', k: job.k, code: job.code, pj: job.pj, tok: job.tok, url: m.url, meta: m.meta }); }
+    try { r = await chrome.tabs.sendMessage(job.toolTab, { t: 'shot', end: m.t === 'end', k: job.k, code: job.code, pj: job.pj, tok: job.tok, url: m.url, meta: m.meta }); }
     catch (e) { return { ok: false, msg: '決算ツールの画面が見つかりません。ツールを開き直してください' }; }
-    if (r && r.ok) {
+    const more = m.t === 'shot' && ((m.meta && m.meta.zoom) || (r && r.zooms && r.zooms.length));   // まだ続きがある
+    if (!more && ((r && r.ok) || m.t === 'end')) {
       const left = await lock(async () => { const j = await load(); delete j[tab]; await save(j); return Object.values(j).filter(x => x.toolTab === job.toolTab).length; });
       setTimeout(async () => {
         await chrome.windows.remove(job.win).catch(() => {});

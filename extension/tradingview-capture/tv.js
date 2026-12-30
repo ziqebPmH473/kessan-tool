@@ -10,6 +10,7 @@
   const ready = () => say(`${job.name} に入れる`, '#16a34a', true);
   say(`${job.name}：準備中…`, '#64748b', false);
   document.body.appendChild(btn);
+  let chain = Promise.resolve();   // 区間の画像は、撮れた順に1枚ずつ渡す
   btn.onclick = () => { say('撮っています…', '#64748b', false); post({ t: 'shot' }); };
   window.addEventListener('message', async e => {
     const m = e.data;
@@ -17,9 +18,13 @@
     if (m.t === 'fit') { await chrome.runtime.sendMessage({ t: 'fit', dw: m.dw, dh: m.dh }).catch(() => {}); post({ t: 'fitted' }); }
     if (m.t === 'ready') ready();
     if (m.t === 'error') say(m.msg, '#dc2626', !!m.retry);
+    // 個別分析まとめ：全体の画像を入れたあと、続けて区間だけの画像を渡す（ボタンは1回）
+    if (m.t === 'image' && m.meta && m.meta.zoom) { chain = chain.then(() => chrome.runtime.sendMessage({ t: 'shot', url: m.url, meta: m.meta })).catch(() => {}); return; }
+    if (m.t === 'zoomEnd') { chain.then(() => chrome.runtime.sendMessage({ t: 'end' })).catch(() => {}).then(() => say('✓ 入れました', '#16a34a', false)); return; }
     if (m.t === 'image') {
       const r = await chrome.runtime.sendMessage({ t: 'shot', url: m.url, meta: m.meta }).catch(() => ({ ok: false, msg: '拡張が更新されました。ツールから開き直してください' }));
-      if (r && r.ok) say('✓ 入れました', '#16a34a', false);
+      if (r && r.ok && r.zooms && r.zooms.length) { say('区間を拡大して撮っています…（このまま待つ）', '#64748b', false); post({ t: 'zoom', list: r.zooms }); }
+      else if (r && r.ok) say('✓ 入れました', '#16a34a', false);
       else say(((r && r.msg) || '入れられませんでした') + '（押すともう一度）', '#dc2626', true);
     }
   });

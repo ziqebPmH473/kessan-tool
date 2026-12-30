@@ -13,7 +13,7 @@
     if (m.t === 'ping') post({ t: 'hello', v: chrome.runtime.getManifest().version });
     if (m.t === 'open') send({ ...m, sx: screen.availLeft || 0, sy: screen.availTop || 0, sw: screen.availWidth, sh: screen.availHeight })
       .then(r => { if (r && r.ok) post({ t: 'opened' }); else post({ t: 'error', msg: (r && r.msg) || '開けませんでした' }); }, () => post({ t: 'error', msg: '拡張が更新されました。この画面を再読み込みしてください' }));
-    if (m.t === 'done' && waits[m.id]) { waits[m.id]({ ok: !!m.ok, msg: m.msg || '' }); delete waits[m.id]; }
+    if (m.t === 'done' && waits[m.id]) { waits[m.id]({ ok: !!m.ok, msg: m.msg || '', zooms: m.zooms || null }); delete waits[m.id]; }
   });
   chrome.runtime.onMessage.addListener((m, s, reply) => {
     if (m.t !== 'shot') return;
