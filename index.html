@@ -2791,7 +2791,7 @@ FCF|マイナス|黒字化|営業CFが投資CFを上回る状態
 
     <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px;"><label style="font-size:11px;color:var(--text-sub);">タイトル</label><button class="btn-sm" onclick="copyText(document.getElementById('art-title').value,this)" style="background:#0d9488;color:#fff;">📋 コピー</button></div>
     <textarea id="art-title" placeholder="生成後にタイトルが入ります" rows="2" style="height:46px;min-height:46px;"></textarea>
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px;"><label style="font-size:11px;color:var(--text-sub);">本文（note）</label><span style="display:flex;gap:4px;"><button class="btn-sm" onclick="saBlogZip(this)" style="background:#0d9488;color:#fff;" title="ブログへは、下の記事URLの「📋 貼付け」を押すと自動で渡ります。このボタンは ZIP の保存だけです。note の本文をブログ用の ZIP にします（記事.txt＋アイキャッチ＋スライド作成タブの画像6枚と「ご注意」を本文の枠の順に）。本文の違いは2つ：「## 1.」の下のティッカー行を外し、「## 2.」の下に有料の区切りを入れます（ブログではそこから先が「note で続きを読む」になります）。ブログのコンソール →「新しい記事」→「まとめて貼る」に落とすと記事になります">💾 ブログ用 ZIP</button><button class="btn-sm" onclick="copyText(document.getElementById('art-body').value,this)" style="background:#0d9488;color:#fff;">📋 コピー</button></span></div>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px;"><label style="font-size:11px;color:var(--text-sub);">本文（note）</label><span style="display:flex;gap:4px;"><button class="btn-sm" onclick="saBlogZip(this)" style="background:#0d9488;color:#fff;" title="この note の本文をブログ用の ZIP にします（記事.txt＋アイキャッチ＋スライド作成タブの画像6枚と「ご注意」を本文の枠の順に）。本文の違いは2つ：「## 1.」の下のティッカー行を外し、「## 2.」の下に有料の区切りを入れます（ブログではそこから先が「note で続きを読む」になります）。ブログのコンソール →「新しい記事」→「まとめて貼る」に落とすと記事になります">💾 ブログ用 ZIP</button><button class="btn-sm" onclick="copyText(document.getElementById('art-body').value,this)" style="background:#0d9488;color:#fff;">📋 コピー</button></span></div>
     <textarea id="art-body" placeholder="生成後にnote記事本文が入ります" style="min-height:130px;"></textarea>
     <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px;"><label style="font-size:11px;color:var(--text-sub);">ハッシュタグ</label><button class="btn-sm" onclick="copyText(document.getElementById('art-tags').value,this)" style="background:#0d9488;color:#fff;">📋 コピー</button></div>
     <textarea id="art-tags" placeholder="生成後にハッシュタグが入ります" rows="2" style="height:46px;min-height:46px;"></textarea>
@@ -13137,7 +13137,8 @@ async function saBlogSlides(body,st){
   }
   return{body:out.join('\n').replace(/\n{3,}/g,'\n\n').trim(),files,note:`画像${files.length}枚`+(dropped?`（枠${dropped}つは見出しに合わず外した）`:'')};
 }
-// toBlog＝true（記事URLの「📋 貼付け」から）はブログのコンソールへ渡す。「💾 ブログ用 ZIP」のボタンは保存だけ（すみぽん 2026-12-31）
+// どちらも、拡張とつながっていればブログのコンソールへ渡す。つながっていないとき、「💾 ブログ用 ZIP」は ZIP を保存し、
+// toBlog＝true（記事URLの「📋 貼付け」から）は保存せずに知らせる（すみぽん 2026-12-31）
 async function saBlogZip(btn,toBlog){
   const v=id=>((document.getElementById(id)||{}).value||'').trim();
   const title=v('art-title'),body0=v('art-body'),tags=v('art-tags');
@@ -13145,7 +13146,7 @@ async function saBlogZip(btn,toBlog){
   if(typeof JSZip==='undefined'){alert('ZIP の部品を読めていません。ページを再読み込みしてください');return;}
   if(!tvcConfirmArticle(body0,toBlog?'このままブログへ渡しますか？':'このままブログ用 ZIP を作りますか？'))return;
   const st=(m,c)=>setGemStatus('gem-article-status',m,c);
-  const NG='❌ ブログへ渡せませんでした。このページを F5 で読み直して、もう一度「📋 貼付け」を押してください（「💾 ブログ用 ZIP」で保存して、コンソールに落とすこともできます）';
+  const NG='❌ ブログへ渡せませんでした。このページを F5 で読み直して、もう一度「📋 貼付け」を押してください（つながらないときは「💾 ブログ用 ZIP」で保存して、コンソールに落とすこともできます）';
   if(toBlog&&!(window.AiBridge&&AiBridge.connected)){st(NG,'error');return;}
   const o=btn?btn.textContent:'';if(btn){btn.disabled=true;btn.textContent='作成中…';}
   try{
@@ -13162,10 +13163,10 @@ async function saBlogZip(btn,toBlog){
     st('ZIP にまとめています…');
     const blob=await zip.generateAsync({type:'blob',compression:'DEFLATE',compressionOptions:{level:3}});
     const zipName=`${code||'stock'}_${getName()||'article'}_記事.zip`;
-    const handed=toBlog&&await kbHandoffZip(blob,zipName,`${code} ${getName()||''} の株価分析`);
+    const handed=await kbHandoffZip(blob,zipName,`${code} ${getName()||''} の株価分析`);
     if(toBlog&&!handed){st(NG,'error');return;}
     if(!handed){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=zipName;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);}
-    const notes=[th?'アイキャッチ1枚':'アイキャッチなし（サムネイルの文が無い）',sl.note,hasPaid?'':'「## 2.」の見出しが無いので有料の区切りは入れていません',v('art-url')?'':'note の URL は空（公開後に記事URLを貼ると、ブログへ渡せます）'].filter(Boolean);
+    const notes=[th?'アイキャッチ1枚':'アイキャッチなし（サムネイルの文が無い）',sl.note,hasPaid?'':'「## 2.」の見出しが無いので有料の区切りは入れていません',v('art-url')?'':'note の URL は空（公開後に記事URLを貼ると、URL 入りでブログへ渡します）'].filter(Boolean);
     st(`✅ ${handed?'ブログのコンソールに渡しました':'保存しました'}（${(blob.size/1024).toFixed(0)} KB・${notes.join('・')}）`,'ok');
   }catch(e){st('❌ '+(e&&e.message||e),'error');}
   finally{if(btn){btn.disabled=false;btn.textContent=o;}}
