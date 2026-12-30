@@ -1460,7 +1460,7 @@ body:not(.kt-yt) #yt-root>.sa-subtabs{position:static;}
             <div id="gem-earn-filelist" style="margin-top:4px; display:flex; flex-wrap:wrap; gap:4px;"></div>
             <!-- 1枚画像のデータ作成。分析動画だけ使う流れになったので閉じておく（開けば今までどおり使える。すみぽん 2026-11-10） -->
             <details style="margin-top:6px;">
-            <summary style="font-size:11px; color:var(--text-sub); cursor:pointer;" title="1枚画像用の「2.」の出力データを作るところ（チャート期間・モデル・出力データ作成・手動・notebookLM用）。分析動画だけ作るときは使いません">1枚画像のデータ作成（チャート期間・出力データ作成・手動・notebookLM用）</summary>
+            <summary style="font-size:11px; color:var(--text-sub); cursor:pointer;" title="1枚画像用の「2.」の出力データを作るところ（チャート期間・モデル・出力データ作成・手動）。分析動画だけ作るときは使いません">1枚画像のデータ作成（チャート期間・出力データ作成・手動）</summary>
             <div class="input-row" style="margin-top: 6px; gap:4px; align-items:center;">
                 <label style="font-size:11px; color:var(--text-sub); flex:none;">チャート期間</label>
                 <input type="number" id="gem-earn-months" min="1" value="6" placeholder="全期間" oninput="if((document.getElementById('input-data').value||'').trim())renderImage()" style="width:60px; flex:none; font-size:11px; padding:4px;">
@@ -1508,14 +1508,6 @@ body:not(.kt-yt) #yt-root>.sa-subtabs{position:static;}
                 </div>
             </details>
             <label style="font-size:11px; color:var(--text-sub); display:flex; align-items:center; gap:4px; margin-top:4px; cursor:pointer;"><input type="checkbox" id="ev-auto"> 整形後に動画タブの素材（台本・縦スライド・投稿文）も自動生成</label>
-            <details style="margin-top:6px;">
-                <summary style="font-size:11px; color:var(--text-sub); cursor:pointer;">notebookLM用</summary>
-                <div class="input-row" style="margin-top: 4px;">
-                    <button class="btn-sub" onclick="copyUrls(this)" style="flex:1;">📋 URLコピー</button>
-                    <button class="btn-sub" onclick="copyEarnSourceData(this)" style="flex:1; background:#0d9488; color:#fff;">📄 ソースデータ</button>
-                    <button class="btn-prompt" onclick="copyNotebookLM(this)" style="flex:1;">📓 NotebookLM</button>
-                </div>
-            </details>
             </details>
         </div>
 
@@ -1530,7 +1522,7 @@ body:not(.kt-yt) #yt-root>.sa-subtabs{position:static;}
                     <button class="btn-sub" onclick="complementEarnData()" title="株探の取得値で数値を上書き補完（出力データ作成時は自動実行済み）" style="padding: 4px 12px; font-size: 11px; flex: none; background:#0891b2;color:#fff;">📋 データ補完</button>
                 </span>
             </div>
-            <textarea id="input-data" placeholder="NotebookLMで整形されたテキストをここにペーストしてください"></textarea>
+            <textarea id="input-data" placeholder="出力データがここに入ります（貼り付けても使えます）"></textarea>
             <button class="main-btn" onclick="renderImage()" style="background:#0891b2;color:#fff;margin-bottom: 4px;">画像生成</button>
             <div style="display:flex; gap:6px;">
                 <button class="main-btn download-btn" style="background:#0d9488;color:#fff;flex:1; font-size:13px; padding:10px 4px;" onclick="downloadImage()">💾 通常保存</button>
@@ -1850,10 +1842,6 @@ body:not(.kt-yt) #yt-root>.sa-subtabs{position:static;}
                 <button class="btn-prompt" onclick="copySaFactCheck(this)">✅ ファクトCK</button>
                 <button class="btn-prompt" onclick="copySaFactCheckFix(this)">🔧 FC修正指示</button>
             </div>
-            <div class="input-row" style="margin-top: 4px;">
-                <button class="btn-sub" onclick="copySaUrls(this)" style="flex:1;">📋 URLコピー</button>
-                <button class="btn-sub" onclick="copySaSourceData(this)" style="flex:1; background:#0d9488; color:#fff;">📄 ソースデータ</button>
-            </div>
             <div class="input-row" style="margin-top: 6px; gap:4px; align-items:center;">
                 <label style="font-size:11px; color:var(--text-sub); flex:none;">チャート期間</label>
                 <input type="number" id="gem-sa-months" min="1" placeholder="全期間" oninput="if((document.getElementById('sa-input-data').value||'').trim())renderImageStock()" style="width:60px; flex:none; font-size:11px; padding:4px;">
@@ -1877,7 +1865,6 @@ body:not(.kt-yt) #yt-root>.sa-subtabs{position:static;}
                 </select>
             </div>
             <div class="input-row" style="margin-top: 4px;">
-                <button class="btn-prompt" onclick="copySaNotebookLM(this)" style="flex:1;">📓 NotebookLM</button>
                 <button class="main-btn" onclick="geminiFormatSa(this)" style="flex:1; background:#4f46e5;">📤 出力データ作成</button>
             </div>
             <div id="gem-sa-status" style="display:none; font-size:11px; margin-top:3px;"></div>
@@ -1888,7 +1875,7 @@ body:not(.kt-yt) #yt-root>.sa-subtabs{position:static;}
                 <span style="border-bottom: 2px solid var(--accent); padding-bottom: 4px;">2. データ入力 ＆ 画像生成</span>
                 <button class="btn-sub" onclick="pasteSaFromClipboard()" style="padding: 4px 12px; font-size: 11px; flex: none; ">📋 貼付</button>
             </div>
-            <textarea id="sa-input-data" placeholder="NotebookLMで整形されたテキストをここにペーストしてください"></textarea>
+            <textarea id="sa-input-data" placeholder="出力データがここに入ります（貼り付けても使えます）"></textarea>
             <button class="btn-sub" onclick="complementSaData()" style="width:100%; margin-bottom:4px; background:#0891b2; color:#fff;">📋 データ補完</button>
             <button class="main-btn" onclick="renderImageStock()" style="background:#0891b2;color:#fff;margin-bottom: 4px;">画像生成</button>
             <div style="display:flex; gap:6px;">
@@ -2611,14 +2598,6 @@ body:not(.kt-yt) #yt-root>.sa-subtabs{position:static;}
       <button class="btn-danger" onclick="clearReport()" style="flex:1;">✕ クリア</button>
     </div>
     <div class="sa-sub">▼ 出力データ作成</div>
-    <details>
-      <summary style="font-size:11px;color:var(--text-sub);cursor:pointer;">NotebookLM用のソース（普段は不要）</summary>
-      <div style="font-size:10px;color:var(--text-sub);margin-top:4px;">①ソースにURL/取得データと確認済みレポートを追加 → ②実行:</div>
-      <div class="row" style="flex-wrap:nowrap;margin-top:4px;">
-        <button class="btn-sm" onclick="copyKabutanUrl(this)" style="flex:1;min-width:0;">📋 株探URL</button>
-        <button class="btn-sm" onclick="copySourceData(this)" style="flex:1;min-width:0;background:#0d9488;color:#fff;">📄 取得データ</button>
-      </div>
-    </details>
     <div class="row" style="flex-wrap:nowrap;gap:4px;align-items:center;margin-top:6px;">
       <label style="font-size:11px;color:var(--text-sub);flex:none;">モデル</label>
       <select id="gem-model" style="flex:1;min-width:0;font-size:11px;padding:4px;">
@@ -2643,7 +2622,6 @@ body:not(.kt-yt) #yt-root>.sa-subtabs{position:static;}
       <span style="font-size:11px;color:var(--text-sub);">ヶ月（空欄=全期間）</span>
     </div>
     <div class="row" style="flex-wrap:nowrap;margin-top:6px;">
-      <button class="btn-sm" onclick="copyNBPrompt(this)" style="flex:1;min-width:0;line-height:1.6;background:#334155;color:#fff;">📓 NotebookLM</button>
       <button class="btn-sm" onclick="geminiFormatStock(this)" style="flex:1;min-width:0;line-height:1.6;background:#4f46e5;color:#fff;">📤 出力データ作成</button>
     </div>
     <details style="margin-top:4px;"><summary style="font-size:11px;color:var(--text-sub);cursor:pointer;" title="プロンプトには株探の取得データとレポートが入っています。ChatGPTに貼って、返ってきた文をコピーしてから「📋 貼り付け」を押すと「2.」の欄に入ります">手動で作る（ChatGPT など。APIが混んでいるとき）</summary>
@@ -3457,22 +3435,6 @@ FCF|マイナス|黒字化|営業CFが投資CFを上回る状態
             window.open(`https://www.google.com/search?q=${encodeURIComponent(query + ' ' + suffix)}`, '_blank');
         }
 
-        function copyUrls(btnElement) {
-            const code = document.getElementById('p-code').value;
-            const market = getMarket();
-            if(!code) {
-                alert('証券コードを入力してください');
-                return;
-            }
-            let urls = '';
-            if(market === 'jp') {
-                urls = `https://kabutan.jp/stock/kabuka?code=${code}\nhttps://kabutan.jp/stock/finance?code=${code}`;
-            } else {
-                urls = `https://us.kabutan.jp/stocks/${code}/\nhttps://us.kabutan.jp/stocks/${code}/finance`;
-            }
-            copyToClipboard(urls, btnElement, '✔ コピー完了！');
-        }
-
         async function pasteFromClipboard() {
             try {
                 const text = await navigator.clipboard.readText();
@@ -3510,13 +3472,11 @@ FCF|マイナス|黒字化|営業CFが投資CFを上回る状態
         }
 
         // ============================================================
-        // Gemini API 整形（NotebookLM工程の置き換え）
+        // Gemini API 整形
         // ・/api/analyze（CF Pages Function）経由でサーバー側からGeminiを呼ぶ
         // ・モデルは stock-slide-generator と同じ優先チェーン（上限/混雑で自動降格）
         // ============================================================
-        // 整形パス専用のグラウンディング強化。NotebookLM（RAGでハード制約）に寄せ、
-        // 渡した資料に無い数値・事実を推測で埋めさせない。整形ボタンのみに付与し、
-        // NotebookLMコピー用プロンプトには付けない（あちらは元々グラウンド済み）。
+        // 整形パス専用のグラウンディング強化。渡した資料に無い数値・事実を推測で埋めさせない。整形のときに付ける。
         const GROUNDING_RULE = '\n\n## グラウンディング（最重要・厳守）\n出力は、渡された資料（株探取得データ・分析レポート・添付ファイル）に明示されている情報だけを根拠にすること。資料に無い数値・事実は、推測や一般知識で補わず空欄にすること。資料外の情報を創作してはならない。';
 
         // ov に具体モデルが指定されていればその1つだけ（テスト用固定）。
@@ -4222,10 +4182,6 @@ point_1=
 point_2=`;
 
             return prompt;
-        }
-
-        function copyNotebookLM(btnElement) {
-            copyToClipboard(buildEarnNBPrompt(), btnElement, '✔ コピー完了！');
         }
 
         // ---------------------------------------------
@@ -4994,7 +4950,7 @@ point_2=`;
             saveState();
         }
 
-        // 株探からの取得結果（NotebookLMプロンプトへ確定値として注入）
+        // 株探からの取得結果（プロンプトへ確定値として入れる）
         window._saFetched = null;
 
         async function fetchSaFromKabutan(btnEl) {
@@ -5047,14 +5003,14 @@ point_2=`;
                 }
 
                 // ※取得値は「2.データ入力」へはこの時点では書かない（再取得のたびに上書きしないため）。
-                //   NotebookLM出力を貼った後に「📋 取得データで補完」ボタンで空欄を埋める。
+                //   出力データを入れた後に「📋 取得データで補完」ボタンで空欄を埋める。
 
                 saveState();
                 if (btnEl) btnEl.innerText = '✔ 取得完了';
                 setTimeout(() => { if (btnEl) { btnEl.disabled = false; btnEl.innerText = label; } }, 1500);
             } catch (e) {
                 if (btnEl) { btnEl.disabled = false; btnEl.innerText = label; }
-                alert('株探からの取得に失敗しました。\n手入力またはNotebookLMをご利用ください。\n\n' + (e && e.message ? e.message : e));
+                alert('株探からの取得に失敗しました。\nもう一度試すか、手で入力してください。\n\n' + (e && e.message ? e.message : e));
             }
         }
 
@@ -5190,7 +5146,7 @@ reason_4=`;
             const F = earnFetchedFields();
             if (!F) { alert('先に「📥 自動取得」で株探データを取得してください（このボタンは再取得しません）'); return; }
             const ta = document.getElementById('input-data');
-            if (!ta.value.trim()) { alert('先にNotebookLMの出力を「2.」に貼り付けてください（空欄を補完します）'); return; }
+            if (!ta.value.trim()) { alert('先に出力データを「2.」に入れてください（空欄を補完します）'); return; }
             ta.value = patchDataText(ta.value, F, force === true);
             renderImage();
             saveState();
@@ -5221,8 +5177,7 @@ reason_4=`;
             return F;
         }
 
-        // ===== NotebookLMに「ソース」として読み込ませる取得データを出力（プロンプトとは別） =====
-        // URLをNotebookLMに読み取らせる代わりに、取得済みの全データ（時系列株価含む）をそのまま渡す用。
+        // ===== AI に資料として渡す取得データ（取得済みの全データ。時系列株価含む） =====
         // 日付から取得済み日足の出来高・終値を引く
         function _volOf(f, ymd) {
             if (!ymd || !f || !f.days) return '';
@@ -5336,12 +5291,6 @@ reason_4=`;
             return buildKabutanSourceText(f, code, market, move, '');   // 期間は描画時に絞る（AIには全期間）
         }
 
-        function copySaSourceData(btn) {
-            const t = getSaSourceText();
-            if (t == null) { alert('先に「📥 自動取得」で株探データを取得してください（このボタンは再取得しません）'); return; }
-            copyToClipboard(t, btn, '✔ コピー完了！');
-        }
-
         function getEarnSourceText() {
             const ef = window._earnFetched;
             if (!ef || !ef.d) return null;
@@ -5354,12 +5303,6 @@ reason_4=`;
                 change: ef.price_change
             };
             return buildKabutanSourceText(f, code, getMarket(), move, '', true);
-        }
-
-        function copyEarnSourceData(btn) {
-            const t = getEarnSourceText();
-            if (t == null) { alert('先に「📥 自動取得」で株探データを取得してください（このボタンは再取得しません）'); return; }
-            copyToClipboard(t, btn, '✔ コピー完了！');
         }
 
         // ===== 株探取得値の補助（変動率・反応テキスト） =====
@@ -5442,7 +5385,7 @@ reason_4=`;
                 setTimeout(() => { if (btnEl) { btnEl.disabled = false; btnEl.innerText = label; } }, 1500);
             } catch (e) {
                 if (btnEl) { btnEl.disabled = false; btnEl.innerText = label; }
-                alert('株探からの取得に失敗しました。\n手入力またはNotebookLMをご利用ください。\n\n' + (e && e.message ? e.message : e));
+                alert('株探からの取得に失敗しました。\nもう一度試すか、手で入力してください。\n\n' + (e && e.message ? e.message : e));
             }
         }
 
@@ -5600,15 +5543,6 @@ reason_4=`;
             if (!query) { alert('銘柄名または証券コードを入力してください'); return; }
             const suffix = isJp ? 'IR情報' : 'SEC';
             window.open(`https://www.google.com/search?q=${encodeURIComponent(query + ' ' + suffix)}`, '_blank');
-        }
-
-        function copySaUrls(btnElement) {
-            const code = document.getElementById('sa-code-input').value;
-            if (!code) { alert('証券コードを入力してください'); return; }
-            const urls = getSaMarket() === 'jp'
-                ? `https://kabutan.jp/stock/kabuka?code=${code}\nhttps://kabutan.jp/stock/finance?code=${code}`
-                : `https://us.kabutan.jp/stocks/${code}/\nhttps://us.kabutan.jp/stocks/${code}/finance`;
-            copyToClipboard(urls, btnElement, '✔ コピー完了！');
         }
 
         // 分析対象の導入文（intro）と材料の期間限定ルール（timingNote）を
@@ -5845,10 +5779,6 @@ risk_2=
 risk_3=`;
 
             return prompt;
-        }
-
-        function copySaNotebookLM(btnElement) {
-            copyToClipboard(buildSaNBPrompt(), btnElement, '✔ コピー完了！');
         }
 
         async function pasteSaFromClipboard() {
@@ -6585,7 +6515,6 @@ function copyRecheck(btn){saCopyStep(btn,'ck','指摘箇所、指摘内容から
 function copyCorrection(btn){saCopyStep(btn,'fix','指摘箇所を指示の内容に沿って修正し、全文出力してください。\nただし、指摘していない箇所は一切変更しないでください。');}
 // コピーと同時に、AI ブリッジ（拡張）があれば ChatGPT へ送る準備をする（ボタンの文字が「コピーしました」に変わる前に名前を読む）
 function saCopyStep(btn,step,text){copyText(text,btn);}   // AI ブリッジへは copyText の中で渡る（kbOnCopy）
-function copyNBPrompt(btn){copyText(NB_PROMPT,btn);}
 
 // ============================================================
 // AIの呼び出し：画面から Google（Gemini）に直接頼む（2026-10-18）
@@ -6683,7 +6612,7 @@ async function aiFetch(url,init){
 }
 
 // ============================================================
-// Gemini API 整形（NotebookLM工程の置き換え。NotebookLMボタンは併存）
+// Gemini API 整形
 // ・/api/analyze（CF Pages Function）経由でサーバー側からGeminiを呼ぶ
 // ・モデルは kessan-tool / stock-slide-generator と同じ優先チェーン
 // ============================================================
@@ -6693,7 +6622,7 @@ function saAutoModelChain(cls,ov){
     ?['gemini-3.8-flash','gemini-3.7-flash','gemini-3.6-flash','gemini-3.5-flash','gemini-3-flash-preview','gemini-3.5-flash-lite','gemini-3.1-flash-lite']
     :['gemini-3.5-flash-lite','gemini-3.1-flash-lite','gemini-3.8-flash','gemini-3.7-flash','gemini-3.6-flash','gemini-3-flash-preview','gemini-2.5-flash-lite'];
 }
-// 整形パス専用のグラウンディング強化（NotebookLMのRAG的な"ソース限定"に寄せる）
+// 整形パス専用のグラウンディング強化（渡した資料だけを根拠にさせる）
 const SA_GROUNDING_RULE='\n\n## グラウンディング（最重要・厳守）\n出力は、渡された資料（株探取得データ・分析レポート）に明示されている情報だけを根拠にすること。資料に無い数値・事実は、推測や一般知識で補わず空欄にすること。資料外の情報を創作してはならない。';
 
 function saSetGemStatus(msg,kind){
@@ -6752,7 +6681,7 @@ async function saPasteFormat(){
   renderPrev();
   saSetGemStatus('貼り付けました（手動）','ok');
 }
-// 株価分析：Geminiで整形 → #ta-data に投入して描画（NotebookLM出力の代わり）
+// 株価分析：Geminiで整形 → #ta-data に投入して描画
 async function geminiFormatStock(btnEl){
   const resources=saFormatResources();if(!resources)return;
   // 「自動・高モデル優先」は override なしの high クラス（3.8 Flash 起点のチェーン）として扱う
@@ -7597,7 +7526,7 @@ function calc52w(d){
   const fmt=n=>n.toLocaleString('ja-JP');
   return isUSCode(d.code)?`$${fmt(lo)}〜$${fmt(hi)}`:`${fmt(lo)}〜${fmt(hi)}円`;
 }
-// AI・NotebookLM に渡す取得データ一式（基本情報＋株価。日足は渡さない。チャートは TradingView の画像。2026-12-28）
+// AI に渡す取得データ一式（基本情報＋株価。日足は渡さない。チャートは TradingView の画像。2026-12-28）
 // 日足チャート文字列を直近 months ヶ月に絞る（未指定/0/不正なら全期間）。基準は最新行の日付。
 // 日足（"YYYY-MM-DD,o,h,l,c,v;..."）→ 週足（月曜始まり）。始値=週初、高値=max、安値=min、終値=週末、出来高=合計
 function saDailyToWeekly(chartData){
@@ -7696,29 +7625,6 @@ function getSourceText(){
   return L.join('\n');
 }
 
-function copySourceData(btn){
-  const t=getSourceText();
-  if(t==null){alert('先に「📥 株探から自動取得」でデータを取得してください');return;}
-  copyText(t,btn);
-}
-
-function copyKabutanUrl(btn){
-  const c=getTicker(),m=getMkt();
-  if(!c){alert('コードを入力してください');return;}
-  let urls;
-  if(m==='jp'){
-    urls=[
-      `https://kabutan.jp/stock/kabuka?code=${c}&ashi=wek&page=1`,
-      `https://kabutan.jp/stock/kabuka?code=${c}&ashi=wek&page=2`,
-    ];
-  } else {
-    urls=[
-      `https://us.kabutan.jp/stocks/${c.toUpperCase()}/historical_prices/weekly`,
-      `https://us.kabutan.jp/stocks/${c.toUpperCase()}/historical_prices/weekly?page=2`,
-    ];
-  }
-  copyText(urls.join('\n'),btn);
-}
 function copyIRUrl(btn){
   const jp=getMkt()==='jp',n=jp?(getName()||getTicker()):(getTicker().toUpperCase()||getName());
   if(!n){alert('銘柄名またはコードを入力してください');return;}
@@ -8543,7 +8449,7 @@ function saDrawChart(canvas,lines,k){
       data.push({yr,mo,dy,sortKey:yr*10000+mo*100+dy,open:o,high:h,low:l,close:c,vol:v});
     }
   });
-  // 古い順（昇順）にソート — NotebookLMは新しい順で出力するため
+  // 古い順（昇順）にソート — AI は新しい順で出力することがあるため
   data.sort((a,b)=>a.sortKey-b.sortKey);
 
   if(data.length<2){
