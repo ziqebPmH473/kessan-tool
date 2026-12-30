@@ -17634,14 +17634,15 @@ function ktTabReady(tab){
   if(tab==='digest')return typeof dgIds==='function'&&dgIds().length>0;
   if(tab==='ranking')return !!String((document.getElementById('rk-theme')||{}).value||'').trim();
   if(tab==='compare')return !!String((document.getElementById('cp-theme')||{}).value||'').trim();
-  if(tab==='movers')return typeof mvActive==='function'&&mvActive().length>0;
+  if(tab==='movers')return typeof mvActive==='function'&&(mvActive().length>0||!!mvPickGot());   // ランキングを読んだだけでも保存する（再読み込みで消えないように。すみぽん 2026-12-31）
   return true;
 }
 function ktTabTitle(tab,fields){
   const t=TAB_IO[tab];if(!t)return '';
   const cd=t.codeId?fields[t.codeId]:'';let nm=t.nameId?fields[t.nameId]:'';
   if(tab==='yt'&&!(nm&&String(nm).trim()))nm=fields['yt-a-n-title']||fields['yt-p-t1']||'';   // テーマが空なら note のタイトル → 動画タイトル案
-  if(tab==='movers'){try{nm=JSON.parse(fields['mv-rows']||'[]').filter(r=>r&&r.code).map(r=>r.name||r.code).join('・')||nm;}catch(e){}}   // 一覧では、題より銘柄の並びのほうが見分けやすい
+  if(tab==='movers'){try{nm=JSON.parse(fields['mv-rows']||'[]').filter(r=>r&&r.code).map(r=>r.name||r.code).join('・')||nm;}catch(e){}   // 一覧では、題より銘柄の並びのほうが見分けやすい
+    if(!String(nm||'').trim())try{const g=JSON.parse(fields['mv-pick']||'{}').got,n=g&&(MV_PICK.find(x=>x[0]===g.period)||[])[1];if(n)nm=n+'ランキング'+(g.date?'（'+(+g.date.slice(5,7))+'/'+(+g.date.slice(8,10))+'）':'')+' 銘柄は未選択';}catch(e){}}
   return [cd,nm].filter(v=>v!=null&&String(v).trim()).map(v=>String(v).trim()).join(' ').slice(0,80);
 }
 // タブ内のフォーム要素をすべて集める（動画サブタブなど JS で作った欄も含む）
