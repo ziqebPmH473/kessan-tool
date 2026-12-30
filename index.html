@@ -2344,6 +2344,14 @@ body:not(.kt-yt) #yt-root>.sa-subtabs{position:static;}
           <div id="mv-pane-stocks" style="display:flex;flex-direction:column;gap:6px;">
             <div class="tool-section">
               <div class="section-heading">1. 銘柄と期間（10銘柄まで）</div>
+              <div id="mv-pick-modes" style="display:flex;gap:4px;"></div>
+              <div id="mv-pick-box" style="display:none;flex-direction:column;gap:4px;margin:4px 0;">
+                <div class="input-row" style="gap:4px;align-items:center;">
+                  <select id="mv-pick-market" style="flex:none;font-size:12px;" onchange="mvPickSet('market',this.value)" title="ランキングに入れる市場"><option value="1">プライム</option><option value="2">スタンダード</option><option value="3">グロース</option><option value="0">全市場</option></select>
+                  <button class="btn-sub" onclick="mvPickLoad(this)" style="flex:1;background:#0891b2;color:#fff;" title="株探から、値上がり率・値下がり率の上位10銘柄ずつを読みます">📊 ランキングを読む</button>
+                </div>
+                <div id="mv-pick-list"></div>
+              </div>
               <div id="mv-list" style="display:flex;flex-direction:column;gap:4px;"></div>
               <div class="input-row" style="gap:4px;">
                 <button class="btn-sub" onclick="mvAdd()" style="flex:none;">＋ 銘柄を足す</button>
@@ -2475,6 +2483,7 @@ body:not(.kt-yt) #yt-root>.sa-subtabs{position:static;}
           </div>
           <!-- 保存する裏の欄（画面には出さない） -->
           <textarea id="mv-rows" style="display:none;"></textarea>
+          <textarea id="mv-pick" style="display:none;"></textarea>
           <textarea id="mv-ana" style="display:none;"></textarea>
           <textarea id="mv-title-auto" style="display:none;"></textarea>
           <textarea id="mv-ai" style="display:none;"></textarea>
@@ -20692,7 +20701,7 @@ function rkImgPrompt(slot){
 // 📑 個別分析まとめ：1〜10銘柄の変動率・チャート・下落／上昇の理由・今後の注目点を1本に（部品は KessanViz.movers）
 // 仕様 docs/design/2026-12-30_個別分析まとめ_引き継ぎ.md／実装 docs/impl/2026-12-30_個別分析まとめ.md
 // 欄（PJ に保存）：mv-title・mv-yt-title・mv-desc・mv-ig-caption・mv-dict・mv-voice-*・mv-th
-// 裏の欄（JSON）：mv-rows [{code,name,period,date,ashi,pct（手入力）,info:{key,asof,close,base:{date,price}},tv:{sig,pct,base,base_date,now,now_date}}]
+// 裏の欄（JSON）：mv-pick（銘柄の選び方と、読んだランキング）・mv-rows [{code,name,period,date,ashi,pct（手入力）,info:{key,asof,close,base:{date,price}},tv:{sig,pct,base,base_date,now,now_date}}]
 //                 mv-ana {コード:{down,up,watch:[{text,date}],short,sources}}・mv-ai（台本作成の答え）・mv-settings（部品の設定）
 // ファイル（KT_FILES）：mv:tv:<コード>（TradingView の画像）・mv:kabu:<コード>（株探の履歴）。読み上げ（KT_TTS）：mv:nar:<場面 id>
 // 変動率の優先順：手入力 ＞ TradingView（スクリプトが計算した値）＞ 株探
@@ -20791,6 +20800,51 @@ function mvData(){
   return {title:rkV('mv-title').trim()||mvAutoTitle(rows),date_label:!ds.length?null:ds.length===1?jpDateRk(ds[0])+'時点':md(ds[0])+'〜'+md(ds[ds.length-1])+' 時点の株価',stocks};
 }
 
+// ---- 銘柄の選び方：手動か、株探のランキング（週間・月間・年初来）を参考に選ぶ。ランキングは日本株だけ（すみぽん 2026-12-31） ----
+// ランキングは銘柄選びとプロンプトにだけ使い、動画・スライドには出さない（同）
+// 裏の欄 mv-pick {mode:'manual'|'1w'|'1m'|'ytd', market, got:{period,market,date,up:[],down:[]}}。期間の値は MV_PERIODS と同じなので、選んだ銘柄の期間にそのまま使う
+const MV_PICK=[['1w','週間','1'],['1m','月間','1'],['ytd','年初来','0'],['manual','手動','']];   // 3つ目＝市場の初めの設定（1 プライム／0 全市場）
+const MV_MARKET={0:'全市場',1:'プライム',2:'スタンダード',3:'グロース'};
+const mvPick=()=>{const p=rkJson('mv-pick',{})||{};return {...p,mode:MV_PICK.some(x=>x[0]===p.mode)?p.mode:'manual'};};
+/** いまの選び方と市場で読んだランキング（選び方を変えたら使わない） */
+const mvPickGot=p=>{p=p||mvPick();const g=p.got;return p.mode!=='manual'&&g&&g.period===p.mode&&g.market===p.market?g:null;};
+function mvPickMode(m){
+  const p=mvPick();if(p.mode===m)return;
+  p.mode=m;if(m!=='manual')p.market=MV_PICK.find(x=>x[0]===m)[2];
+  rkSetJson('mv-pick',p);mvRenderPick();mvRenderList();mvChanged();
+}
+function mvPickSet(k,v){const p=mvPick();p[k]=v;rkSetJson('mv-pick',p);mvRenderPick();mvChanged();}
+async function mvPickLoad(btn){
+  const p=mvPick(),seq=_mvSeq;if(p.mode==='manual')return;
+  rkBusy(btn,true,'読んでいます');
+  try{
+    const res=await fetch('/api/ranking?'+new URLSearchParams({period:p.mode,market:p.market})),j=await res.json().catch(()=>null);
+    if(!j||!j.ok)throw new Error((j&&j.error)||'HTTP '+res.status);
+    if(seq!==_mvSeq)return;const q=mvPick();if(q.mode!==p.mode||q.market!==p.market)return;   // 途中で PJ や選び方を替えた
+    q.got={period:j.period,market:j.market,date:j.date,up:j.up,down:j.down};rkSetJson('mv-pick',q);mvStatus('');mvRenderPick();mvChanged();
+  }catch(e){if(seq===_mvSeq)mvStatus('❌ ランキングを読めませんでした：'+((e&&e.message)||e),'error');}
+  finally{rkBusy(btn,false);}
+}
+/** ランキングの行を押す：入っていなければ足し、入っていれば外す */
+function mvPickToggle(code){
+  const g=mvPickGot();if(!g)return;
+  const a=mvRows(),i=a.findIndex(r=>r.code===code);
+  if(i>=0){mvDel(i).then(mvRenderPick);return;}
+  const x=[...g.up,...g.down].find(y=>y.code===code);if(!x)return;
+  const b=a.filter(r=>r.code);if(b.length>=MV_MAX){alert(MV_MAX+'銘柄までです');return;}
+  b.push(mvPickRow(x,g));mvSetRows(b);mvRenderAll();mvChanged();
+}
+/** ランキングの1行 → 銘柄の行。社名は株探の略称なので、株価を取ると正式な社名に替える（abbr） */
+const mvPickRow=(x,g)=>({code:x.code,name:x.name,abbr:1,period:g.period,date:'',ashi:'',pct:''});
+function mvRenderPick(){
+  const m=document.getElementById('mv-pick-modes');if(!m)return;const p=mvPick(),g=mvPickGot(p),on=p.mode!=='manual';
+  m.innerHTML=MV_PICK.map(([v,l])=>`<button class="btn-sm" onclick="mvPickMode('${v}')" title="${v==='manual'?'証券コードを自分で入れます（米国株もこちら）':'株探の'+l+'ランキングを参考に選びます（日本株）'}" style="flex:1;padding:4px 0;${v===p.mode?'background:#1e3a5f;color:#fff;font-weight:700;':''}">${l}</button>`).join('');
+  document.getElementById('mv-pick-box').style.display=on?'flex':'none';
+  if(on)document.getElementById('mv-pick-market').value=p.market;
+  const has=new Set(mvRows().map(r=>r.code)),col=(k,t,c)=>`<div style="flex:1;min-width:0;"><div style="font-weight:700;color:${c};">${t}</div>`+g[k].map(x=>`<div onclick="mvPickToggle('${esc(x.code)}')" title="${esc(x.name)}（${esc(x.code)}・${esc(x.market)}）　押すと${has.has(x.code)?'外します':'入れます'}" style="display:flex;gap:3px;cursor:pointer;padding:2px 3px;border-radius:3px;${has.has(x.code)?'background:#dbeafe;font-weight:700;':''}"><span style="flex:none;width:1.5em;color:var(--text-sub);">${x.rank}</span><span style="flex:1;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;">${esc(x.name)}</span><span style="flex:none;color:${c};">${x.pct>0?'+':''}${x.pct.toFixed(1)}%</span></div>`).join('')+'</div>';
+  document.getElementById('mv-pick-list').innerHTML=!on||!g?'':`<div style="font-size:11px;color:var(--text-sub);">${g.date?jpDateRk(g.date)+'・':''}株探。押すと下に入り、もう一度押すと外れます</div><div style="display:flex;gap:8px;font-size:11px;">${col('up','値上がり率','#16a34a')}${col('down','値下がり率','#dc2626')}</div>`;
+}
+
 // ---- 左の欄 ----
 function mvAdd(){const a=mvRows();if(a.length>=MV_MAX){alert(MV_MAX+'銘柄までです');return;}const p=a.length?a[a.length-1].period:'1m';a.push({code:'',name:'',period:p||'1m',date:'',ashi:'',pct:''});mvSetRows(a);mvTouch();mvRenderList();const el=document.querySelectorAll('#mv-list [data-f="code"]');if(el.length)el[el.length-1].focus();}
 function mvEdit(i,k,v){
@@ -20799,10 +20853,10 @@ function mvEdit(i,k,v){
     v=mvNorm(v);if(v===r.code){mvRenderList();return;}
     if(v&&a.some((x,j)=>j!==i&&x.code===v)){alert(v+' はもう入っています');mvRenderList();return;}
     r.code=v;r.name='';r.pct='';delete r.info;delete r.tv;   // 前の銘柄の値を残さない
-  }else r[k]=v;
+  }else{r[k]=v;if(k==='name')delete r.abbr;}
   mvSetRows(a);
   if(k==='code'||k==='period')mvRenderList();
-  if(k==='code'){mvRenderAna();mvRenderCharts();}
+  if(k==='code'){mvRenderPick();mvRenderAna();mvRenderCharts();}
   if(k==='name'||k==='code')mvRenderAnaHeads();
   mvChanged();
 }
@@ -20840,7 +20894,7 @@ function mvRenderCheck(){
   for(const r of mvActive()){const q=mvPct(r);if(q.src==='手入力'&&q.auto!=null&&Math.abs(q.auto-q.pct)>.5)w.push((r.name||r.code)+'：手入力の変動率（'+q.pct+'%）が、株価から計算した '+q.auto.toFixed(1)+'% と違います');}
   el.innerHTML=w.length?'<div style="padding:6px 8px;background:#fff7ed;border:1px solid #fed7aa;border-radius:6px;color:#9a3412;"><b>確かめること</b><ul style="margin:4px 0 0;padding-left:18px;">'+w.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul></div>':'<div style="color:#16a34a;">✔ 足りないデータはありません</div>';
 }
-function mvRenderAll(){mvRenderList();mvRenderAna();mvRenderCheck();gtAuto('mv');}
+function mvRenderAll(){mvRenderPick();mvRenderList();mvRenderAna();mvRenderCheck();gtAuto('mv');}
 
 // ---- 株価（株探）：社名・いまの株価・基準の日の株価 ----
 async function mvGet(q){const res=await fetch('/api/fetch-stock?'+new URLSearchParams(q));if(!res.ok&&res.status!==400)throw new Error('HTTP '+res.status);const j=await res.json();if(!j||!j.ok)throw new Error((j&&j.reason)||'取得できませんでした');return j;}
@@ -20881,7 +20935,7 @@ async function mvFetchAll(btn){
       try{
         const g=await mvFetchOne(r);if(seq!==_mvSeq)return;   // 途中で PJ を替えた
         const a=mvRows(),x=a.find(y=>y.code===r.code);if(!x||mvKey(x)!==g.inf.key)continue;   // 途中で期間を変えた
-        x.info=g.inf;if(!String(x.name||'').trim())x.name=ktShortName(g.name);mvSetRows(a);
+        x.info=g.inf;if(g.name&&(x.abbr||!String(x.name||'').trim())){x.name=ktShortName(g.name);delete x.abbr;}mvSetRows(a);
         if(!g.inf.base)errs.push((x.name||r.code)+'：基準の日の株価が株探にありません。「📈 チャート」で TradingView を撮るか、手で入れてください');
       }catch(e){if(seq!==_mvSeq)return;errs.push(r.code+'：'+((e&&e.message)||e));}
     }
@@ -20934,10 +20988,11 @@ function mvApplyAna(text){
   if(!String(text||'').trim())return;
   const j=rkParseJson(text),list=j&&(Array.isArray(j.stocks)?j.stocks:null);
   if(!list){mvStatus('❌ 答えの形が違います（銘柄の JSON がありません）','error');return;}
+  const picked=j.pick?mvPickApply(j,list):null;if(picked===false)return;
   const rows=mvActive(),codes=new Set(rows.map(r=>r.code)),ana=mvAna(),got=[],other=[];
   const items=a=>(Array.isArray(a)?a:a?[a]:[]).map(x=>typeof x==='string'?{text:x}:x||{}).map(x=>({text:String(x.text||'').replace(/【[^】]*†[^】]*】|\s*\[\d+\]/g,'').replace(/[。\s]+$/,'').trim(),date:String(x.date||'').trim()})).filter(x=>x.text).slice(0,3);
   for(const s of list){const c=mvNorm(s&&s.code);if(!codes.has(c)){other.push(String((s&&s.code)||'コードなし'));continue;}
-    ana[c]={down:items(s.down),up:items(s.up),watch:items(s.watch),short:String(s.short||'').trim(),sources:(Array.isArray(s.sources)?s.sources:[]).map(x=>typeof x==='string'?{name:x}:{name:String((x&&x.name)||'').trim(),date:String((x&&x.date)||'').trim(),url:/^https?:\/\//.test((x&&x.url)||'')?x.url:''}).filter(x=>x.name)};got.push(c);}
+    ana[c]={down:items(s.down),up:items(s.up),watch:items(s.watch),short:String(s.short||'').trim(),sources:(Array.isArray(s.sources)?s.sources:[]).map(x=>typeof x==='string'?{name:x}:{name:String((x&&x.name)||'').trim(),date:String((x&&x.date)||'').trim(),url:/^https?:\/\//.test((x&&x.url)||'')?x.url:''}).filter(x=>x.name),pick:String(s.pick_reason||'').trim()};got.push(c);}
   if(!got.length){mvStatus('❌ いまの銘柄と合うコードがありません（答え：'+other.join('・')+'）','error');return;}
   rkSetJson('mv-ana',ana);
   const t=String(j.title||'').replace(/\\n|／/g,'\n').trim(),cur=rkV('mv-title');
@@ -20946,6 +21001,18 @@ function mvApplyAna(text){
   const miss=rows.filter(r=>!got.includes(r.code)).map(r=>r.name||r.code);
   mvStatus(got.length+'銘柄の理由と注目点を入れました'+(miss.length?'\n⚠ 答えに無い銘柄：'+miss.join('・'):'')+(other.length?'\n⚠ 使わなかった銘柄：'+other.join('・'):''),miss.length?'error':'ok');
   mvRenderAll();mvMount();
+  if(picked&&mvActive().some(r=>!mvInfo(r)))mvFetchAll(document.querySelector('#mv-pane-stocks [onclick^="mvFetchAll"]'));   // 選ばれた銘柄の株価と社名まで続けて入れる
+}
+/** AI がランキングから選んだ銘柄を入れる。true＝入れた（同じ銘柄ならそのまま）、false＝入れずに止めた */
+function mvPickApply(j,list){
+  const g=mvPickGot(),name=(MV_PICK.find(x=>x[0]===j.pick)||[])[1];
+  if(!g||g.period!==j.pick){mvStatus('❌ '+(name?name+'ランキング':'ランキング')+'から選んだ答えです。「1.」で同じ期間を選び、ランキングを読んでから貼ってください','error');return false;}
+  const cand=new Map([...g.up,...g.down].map(x=>[x.code,x])),want=[...new Set(list.map(s=>mvNorm(s&&s.code)))].filter(c=>cand.has(c)).slice(0,MV_MAX),old=mvRows().filter(r=>r.code);
+  if(!want.length){mvStatus('❌ ランキングにある銘柄が、答えにありません','error');return false;}
+  if(want.length===old.length&&want.every(c=>old.some(r=>r.code===c)))return true;
+  if(old.length&&!confirm('いまの銘柄（'+old.map(r=>r.name||r.code).join('・')+'）を、AI が選んだ銘柄（'+want.map(c=>cand.get(c).name).join('・')+'）に入れ替えますか？'))return false;
+  mvSetRows(want.map(c=>old.find(r=>r.code===c)||mvPickRow(cand.get(c),g)));
+  return true;
 }
 const mvLines=a=>(a||[]).map(x=>(x.date?x.date+'｜':'')+x.text).join('\n');
 function mvAnaEdit(code,k,v){
@@ -20963,6 +21030,7 @@ function mvRenderAna(){
     return `<details${_mvOpen[r.code]?' open':''} ontoggle="_mvOpen['${c}']=this.open" style="border:1px solid var(--border);border-radius:6px;padding:4px 6px;"><summary data-code="${c}" style="cursor:pointer;font-size:12px;font-weight:700;">${mvAnaHead(r)}</summary><div style="display:flex;flex-direction:column;gap:3px;margin-top:4px;">`
       +ta(c,'down','下落の理由（1行に1つ・3つまで）',mvLines(a.down),'')+ta(c,'up','上昇の理由（1行に1つ・3つまで）',mvLines(a.up),'')+ta(c,'watch','今後の注目点（「2/5｜文」で日付つき）',mvLines(a.watch),'日付は「｜」の前に書きます')
       +`<label style="font-size:11px;color:#555;font-weight:bold;">まとめに出すひとこと</label><input type="text" value="${esc(a.short||'')}" style="font-size:12px;" oninput="mvAnaEdit('${c}','short',this.value)">`
+      +(a.pick?'<div style="font-size:11px;">選んだ理由：'+esc(a.pick)+'</div>':'')
       +((a.sources||[]).length?'<div style="font-size:11px;">出典：'+a.sources.map(s=>s.url?`<a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.name)}</a>`:esc(s.name||s)).join('、')+'</div>':'')+'</div></details>';}).join('');
 }
 
