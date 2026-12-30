@@ -8694,7 +8694,7 @@ async function tvcHistGet(btn){
     const m=Math.max(12,parseInt(vdVal('vd','months'),10)||0),rows=await histRows(code,getMkt(),m*21+15,end);
     if(seq!==_tvcSeq||window._fetched!==f||getTicker()!==code)return;   // 途中で PJ や銘柄を替えた
     f.chartData=rows.join(';');f.hist={to:rows.map(r=>r.slice(0,10)).sort().pop(),for:end};
-    _tvcMsg='';tvcRender();renderPrev();debouncedVideoPrev('vd');if(_pvHandle)pvOpen(true);saveState();
+    _tvcMsg='';tvcRender();renderPrev();debouncedVideoPrev('vd');if(pvLive())pvOpen(true);saveState();
   }catch(e){alert('履歴を取れませんでした：'+((e&&e.message)||e));}
   finally{btn.disabled=false;btn.textContent=o;}
 }
@@ -8841,7 +8841,7 @@ async function tvcPutV(k,blob,meta){
   _tvc[k]={url:cv.toDataURL('image/png'),w:W,h:H,code,t:Date.now(),key:wk?wk.key:'',meta:{...meta,top,base,low,bars}};
   tvcSay('✓ '+TVC[k].n+' に入れました');
   try{await KT_FILES.put('tvc:'+k,_tvc[k]);}catch(e){console.warn('[tvc] 保存',e);tvcSay('画像を保存できませんでした');}
-  if(_pvHandle)pvOpen(true);
+  if(pvLive())pvOpen(true);
   debouncedVideoPrev('vd');
 }
 // 動画に渡すチャート。2枚そろっていて、同じ銘柄のときだけ
@@ -8890,7 +8890,7 @@ function tvcReset(){_tvcSeq++;_tvcTok=String(Math.random());_tvc={};_tvcWait=nul
 async function tvcLoad(){
   const seq=++_tvcSeq,o={};
   for(const k of Object.keys(TVC)){try{const g=await KT_FILES.get('tvc:'+k);if(g&&g.url)o[k]=g;}catch(e){}}
-  if(seq!==_tvcSeq)return;_tvc=o;tvcRender();if(tvcOn())renderPrev();if(_pvHandle)pvOpen(true);debouncedVideoPrev('vd');
+  if(seq!==_tvcSeq)return;_tvc=o;tvcRender();if(tvcOn())renderPrev();if(pvLive())pvOpen(true);debouncedVideoPrev('vd');
 }
 function tvcRestore(o){tvcReset();_tvc=o&&typeof o==='object'?{...o}:{};Object.keys(TVC).forEach(k=>{(_tvc[k]?KT_FILES.put('tvc:'+k,_tvc[k]):KT_FILES.del('tvc:'+k)).catch(()=>{});});tvcRender();}
 function tvcRenderV(){
@@ -19395,15 +19395,20 @@ function pvNoteRefresh(){
   clearTimeout(_pvQrTimer);
   _pvQrTimer=setTimeout(()=>{try{if(_pvHandle&&vdNoteUrl()!==_pvQrUrl)pvOpen(true);}catch(e){console.warn('[pv] qr',e);}},700);
 }
-function pvClose(){if(_pvHandle){try{_pvHandle.unmount();}catch(e){}_pvHandle=null;}}
+// 組み立ての途中（部品の読み込み待ち）に画像などが届いたときも、読み直しの対象にする。前は組み立て終わったあとだけを見ていて、
+// 画面を開いた直後にチャートの画像が後から届くと「チャート未設定」のまま残った（すみぽん 2026-12-31「こわれた？」）
+let _pvRun=0,_pvBusy=0;
+const pvLive=()=>!!(_pvHandle||_pvBusy||(window._ktKind==='price'&&document.getElementById('sa-tab-video')?.style.display!=='none'&&ytOrient()==='a'));
+function pvClose(){_pvRun++;_pvBusy=0;if(_pvHandle){try{_pvHandle.unmount();}catch(e){}_pvHandle=null;}}
 // force＝文を読み直す。開くたびにも読み直すが、組み立て済みで force でなければプレビューはそのまま
 async function pvOpen(force){
   if(_pvHandle&&!force)return;
   const host=document.getElementById('pv-mount'),ctl=document.getElementById('pv-controls');if(!host)return;
+  const my=_pvBusy=++_pvRun;   // 後から始めた組み立てが勝つ
   pvStatus('読み込み中…');
-  let KV;try{KV=await evVizLoad();}catch(e){pvStatus(e.message);return;}
-  tvcRenderV();
-  const data=await pvData();
+  let KV,data;try{KV=await evVizLoad();if(my!==_pvRun)return;tvcRenderV();data=await pvData();}catch(e){if(my===_pvRun){_pvBusy=0;pvStatus((e&&e.message)||String(e));}return;}
+  if(my!==_pvRun)return;
+  _pvBusy=0;
   if(!data){pvClose();host.innerHTML='';ctl.innerHTML='';pvStatus('先に 📱 縦（SNS）でスライドの文と台本を作ってください');return;}
   if(data.chart_missing)pvStatus('チャートの画像がまだありません');else if(!data.candles.length)pvStatus('チャートのデータがありません（スライド作成タブで株探データを取得してください）');else pvStatus('');
   const settings=pvMergeScript(KV),el=document.getElementById('pv-settings');el.value=JSON.stringify(settings);
