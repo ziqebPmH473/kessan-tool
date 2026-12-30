@@ -2361,7 +2361,8 @@ body:not(.kt-yt) #yt-root>.sa-subtabs{position:static;}
             <div class="tool-section">
               <div class="section-heading">2. 理由と注目点</div>
               <div style="font-size:11px;color:var(--text-sub);">全銘柄をまとめて調べます。答えを貼ると、スライドに入ります</div>
-              <button class="btn-prompt" onclick="mvCopyAna(this)" title="全銘柄の下落・上昇の理由と、今後の注目点を調べてもらうプロンプト（ChatGPT など。Web 検索あり）">💬 ChatGPT用</button>
+              <button class="btn-prompt" id="mv-pick-go" style="display:none;" onclick="mvCopyAna(this,1)" title="読んだランキングから AI が4銘柄を選び、理由と注目点まで調べるプロンプト（ChatGPT など。Web 検索あり）。答えを貼ると、銘柄と株価も入ります">💬 銘柄選び＋分析（ChatGPT用）</button>
+              <button class="btn-prompt" id="mv-ana-go" onclick="mvCopyAna(this)" title="全銘柄の下落・上昇の理由と、今後の注目点を調べてもらうプロンプト（ChatGPT など。Web 検索あり）">💬 ChatGPT用</button>
               <div class="input-row" style="margin-top:4px;align-items:center;justify-content:space-between;">
                 <label style="font-size:11px;color:#555;font-weight:bold;">分析 貼付欄</label>
                 <button class="btn-sub" onclick="mvPasteTo('mv-ana-paste').then(()=>mvApplyAna(document.getElementById('mv-ana-paste').value))" style="padding:3px 10px;font-size:11px;flex:none;">📋 貼付</button>
@@ -20840,6 +20841,7 @@ function mvRenderPick(){
   const m=document.getElementById('mv-pick-modes');if(!m)return;const p=mvPick(),g=mvPickGot(p),on=p.mode!=='manual';
   m.innerHTML=MV_PICK.map(([v,l])=>`<button class="btn-sm" onclick="mvPickMode('${v}')" title="${v==='manual'?'証券コードを自分で入れます（米国株もこちら）':'株探の'+l+'ランキングを参考に選びます（日本株）'}" style="flex:1;padding:4px 0;${v===p.mode?'background:#1e3a5f;color:#fff;font-weight:700;':''}">${l}</button>`).join('');
   document.getElementById('mv-pick-box').style.display=on?'flex':'none';
+  const go=document.getElementById('mv-ana-go');document.getElementById('mv-pick-go').style.display=on?'':'none';if(!/コピー/.test(go.textContent))go.textContent=on?'💬 入れた銘柄を分析（ChatGPT用）':'💬 ChatGPT用';
   if(on)document.getElementById('mv-pick-market').value=p.market;
   const has=new Set(mvRows().map(r=>r.code)),col=(k,t,c)=>`<div style="flex:1;min-width:0;"><div style="font-weight:700;color:${c};">${t}</div>`+g[k].map(x=>`<div onclick="mvPickToggle('${esc(x.code)}')" title="${esc(x.name)}（${esc(x.code)}・${esc(x.market)}）　押すと${has.has(x.code)?'外します':'入れます'}" style="display:flex;gap:3px;cursor:pointer;padding:2px 3px;border-radius:3px;${has.has(x.code)?'background:#dbeafe;font-weight:700;':''}"><span style="flex:none;width:1.5em;color:var(--text-sub);">${x.rank}</span><span style="flex:1;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;">${esc(x.name)}</span><span style="flex:none;color:${c};">${x.pct>0?'+':''}${x.pct.toFixed(1)}%</span></div>`).join('')+'</div>';
   document.getElementById('mv-pick-list').innerHTML=!on||!g?'':`<div style="font-size:11px;color:var(--text-sub);">${g.date?jpDateRk(g.date)+'・':''}株探。押すと下に入り、もう一度押すと外れます</div><div style="display:flex;gap:8px;font-size:11px;">${col('up','値上がり率','#16a34a')}${col('down','値下がり率','#dc2626')}</div>`;
@@ -20945,15 +20947,8 @@ async function mvFetchAll(btn){
 }
 
 // ---- 理由と注目点（外の AI に Web で調べてもらい、答えを貼る） ----
-function mvAnaPrompt(){
-  const rows=mvActive();
-  const list=rows.map((r,i)=>{const q=mvPct(r);return `${i+1}. ${r.name||''}（${r.code}・${rkMarket(r.code)==='us'?'米国株':'日本株'}）：${mvBasis(r,q)||''}${q.price_date?' '+q.price_date+' まで':''}${q.pct!=null?' '+(q.pct>0?'+':'')+q.pct.toFixed(1)+'%':''}`;}).join('\n');
-  return `次の${rows.length}銘柄について、株価が動いた理由と今後の注目点を Web で調べてください。投資家向けの動画と画像投稿（1銘柄1枚のスライド）に使います。
-
-## 銘柄と期間（変動率は計算済み。直さないでください）
-${list}
-
-## 調べ方
+/** 分析の決まり（調べ方・書くこと・書き方・動画の題）。銘柄が決まっているとき（mvAnaPrompt）と、ランキングから選ぶとき（mvPickPrompt）で共通 */
+const mvAnaRules=(one,pick)=>`## 調べ方
 - 期間中の値動きの大きかった日を確かめ、その日に出た会社の発表・決算・業績予想の修正・証券会社の評価の変更・業界や市場全体の動きを調べる。
 - 会社の公式資料（決算短信・適時開示・IR・SEC の提出書類）と、報道機関の記事を使う。まとめサイト・掲示板・個人のブログは使わない。
 - 理由は、その日の値動きとの結びつきが資料や記事で確かめられるものを書く。結びつきが推測のときは「〜との見方が広がった」のように、だれの見方かがわかる書き方にする。
@@ -20962,7 +20957,7 @@ ${list}
 - down：下落の理由。株価を下げた材料を、影響の大きい順に1〜3個。
 - up：上昇の理由。株価を上げた・支えた材料を、影響の大きい順に1〜3個。
 - 株価が動いた向きの理由（下がった銘柄なら down、上がった銘柄なら up）は必ず2〜3個。反対の向きは、期間中に実際に材料があったものだけにし、無ければ空の配列にする。
-- watch：今後の注目点を2〜3個。決算発表・新製品・制度の変更など、これから株価を動かしそうなことと、何を見るか。日付がわかる予定は date に入れる。
+- watch：今後の注目点を2〜3個。決算発表・新製品・制度の変更など、これから株価を動かしそうなことと、何を見るか。日付がわかる予定は date に入れる。${pick?'下落した銘柄は株価が戻るきっかけになること、上昇した銘柄はさらに伸びるために必要なことを入れる。':''}
 - short：動いた向きのいちばんの理由を、名詞で終わる短い言葉で（18字以内）。
 - sources：使った資料・記事の名前・日付・URL。
 
@@ -20973,7 +20968,16 @@ ${list}
 - 引用の印・脚注・リンクを文の中に入れない。
 
 ## 動画の題（title）
-- 全銘柄に合う、何の動画かが一目でわかる題。2行、1行12字以内で「\\n」で分ける。社名は${rows.length===1?'入れてよい':'入れない'}。
+- 全銘柄に合う、何の動画かが一目でわかる題。2行、1行12字以内で「\\n」で分ける。社名は${one?'入れてよい':'入れない'}。`;
+function mvAnaPrompt(){
+  const rows=mvActive();
+  const list=rows.map((r,i)=>{const q=mvPct(r);return `${i+1}. ${r.name||''}（${r.code}・${rkMarket(r.code)==='us'?'米国株':'日本株'}）：${mvBasis(r,q)||''}${q.price_date?' '+q.price_date+' まで':''}${q.pct!=null?' '+(q.pct>0?'+':'')+q.pct.toFixed(1)+'%':''}`;}).join('\n');
+  return `次の${rows.length}銘柄について、株価が動いた理由と今後の注目点を Web で調べてください。投資家向けの動画と画像投稿（1銘柄1枚のスライド）に使います。
+
+## 銘柄と期間（変動率は計算済み。直さないでください）
+${list}
+
+${mvAnaRules(rows.length===1)}
 
 ## 出力
 説明のあと、最後に次の形の JSON を、\`\`\`json 〜 \`\`\` のコードブロックに入れて出してください（銘柄は上の順のまま、${rows.length}銘柄すべて。code は上のとおり）。
@@ -20981,8 +20985,39 @@ ${list}
 {"title":"1行目\\n2行目","stocks":[{"code":"${rows[0]?rows[0].code:'コード'}","down":[{"text":"理由"}],"up":[{"text":"理由"}],"watch":[{"date":"M/D か M月","text":"注目点"}],"short":"いちばんの理由","sources":[{"name":"資料・記事の名前","date":"YYYY-MM-DD","url":"https://…"}]}]}
 \`\`\``;
 }
-function mvCopyAna(btn){if(!mvActive().length){alert('証券コードを入れてください');return;}copyText(mvAnaPrompt(),btn);}
-function mvFcAna(btn){const r=rkV('mv-ana-paste').trim();if(!r){alert('分析の答えを貼り付けてください');return;}copyText(rkFcPrompt(mvAnaPrompt(),r),btn);}
+/** 期間の言い方。head＝文の頭、span＝候補の見出し */
+const MV_SPAN={'1w':{head:'この1週間で',span:'1週間'},'1m':{head:'この1か月で',span:'1か月'},ytd:{head:'今年に入って',span:'年初来の値動き'}};
+/** ランキングから AI が4銘柄を選び、そのまま分析まで。文面は すみぽん 2026-12-31 に確認済み（直すときは、前と後を見せてから） */
+function mvPickPrompt(){
+  const p=mvPick(),g=mvPickGot(p);if(!g)return '';
+  const w=MV_SPAN[g.period],L=a=>a.map(x=>`- ${x.name}（${x.code}） ${x.pct>0?'+':''}${x.pct.toFixed(1)}%`).join('\n'),md=g.date?(+g.date.slice(5,7))+'/'+(+g.date.slice(8,10)):'';
+  return `${w.head}大きく上昇・下落した銘柄の中から、特に注目すべき4銘柄を選び、株価が動いた理由と今後の注目点を Web で調べてください。投資家向けの動画と画像投稿（1銘柄1枚のスライド）に使います。
+
+## 候補（${MV_MARKET[g.market]}${g.market==='0'?'':'市場'}・${md?md+' までの':''}${w.span}）
+上昇
+${L(g.up)}
+
+下落
+${L(g.down)}
+
+## 選び方
+- 上昇と下落の両方から、個人投資家が気になり、投資先として調べる意味がある銘柄を選ぶ。
+- 下落した銘柄は、逆張りの観点で面白いもの。上昇した銘柄は、ここからさらに上がる可能性を考えたくなるもの。
+- pick_reason：投資家から見て、どこが面白いかを1文で。
+
+${mvAnaRules(false,true)}
+
+## 出力
+説明のあと、最後に次の形の JSON を、\`\`\`json 〜 \`\`\` のコードブロックに入れて出してください（選んだ銘柄すべて。code は候補のとおり）。
+\`\`\`json
+{"pick":"${g.period}","title":"1行目\\n2行目","stocks":[{"code":"コード","pick_reason":"面白い点","down":[{"text":"理由"}],"up":[{"text":"理由"}],"watch":[{"date":"M/D か M月","text":"注目点"}],"short":"いちばんの理由","sources":[{"name":"資料・記事の名前","date":"YYYY-MM-DD","url":"https://…"}]}]}
+\`\`\``;
+}
+function mvCopyAna(btn,pick){
+  if(pick){const t=mvPickPrompt();if(!t){alert('先に「1.」で「📊 ランキングを読む」を押してください');return;}copyText(t,btn);return;}
+  if(!mvActive().length){alert('証券コードを入れてください');return;}copyText(mvAnaPrompt(),btn);
+}
+function mvFcAna(btn){const r=rkV('mv-ana-paste').trim();if(!r){alert('分析の答えを貼り付けてください');return;}copyText(rkFcPrompt((/"pick"\s*:/.test(r)&&mvPickPrompt())||mvAnaPrompt(),r),btn);}   // ランキングから選んだ答えは、そのときの指示で確かめる
 let _mvAnaLast='';
 function mvApplyAna(text){
   if(!String(text||'').trim())return;
