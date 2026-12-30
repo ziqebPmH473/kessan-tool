@@ -17373,7 +17373,10 @@ const TAB_IO={
 // ============================================================
 window._ktKind=window._ktKind||'earnings';window._ktSwitching=false;
 function ktFmtDate(iso){const d=new Date(iso||'');if(isNaN(d))return '';const p=n=>String(n).padStart(2,'0');return d.getFullYear()+'/'+p(d.getMonth()+1)+'/'+p(d.getDate())+' '+p(d.getHours())+':'+p(d.getMinutes());}
-function ktPjLabel(row){const m=row.meta||{};const t=m.title||row.title||'';const sub=m.sub?'['+m.sub+'] ':'';const pend=(row.id&&typeof KTStore!=='undefined'&&KTStore.hasPending&&KTStore.hasPending(row.id))?' ⚠未送信あり':'';return (ktFmtDate(m.created||row.createdAt)+' '+sub+(t||'（名前なし）')+pend).trim();}
+function ktPjLabel(row){const m=row.meta||{};let t=m.title||row.title||'';
+  // 前の形の名前で保存された個別分析まとめも、開いている間は今の形で出す（保存されれば、そのまま残る）
+  if(window._ktKind==='movers'&&!window._ktSwitching&&row.id&&typeof KTStore!=='undefined'&&KTStore.cur.movers===row.id)try{const v=id=>(document.getElementById(id)||{}).value||'';t=mvPjTitle({'mv-rows':v('mv-rows'),'mv-pick':v('mv-pick')})||t;}catch(e){}
+  const sub=m.sub?'['+m.sub+'] ':'';const pend=(row.id&&typeof KTStore!=='undefined'&&KTStore.hasPending&&KTStore.hasPending(row.id))?' ⚠未送信あり':'';return (ktFmtDate(m.created||row.createdAt)+' '+sub+(t||'（名前なし）')+pend).trim();}
 function ktPjFill(){
   const sel=document.getElementById('kt-pj'),ks=document.getElementById('kt-kind');if(!sel||!ks||typeof KTStore==='undefined')return;
   const kind=window._ktKind;ks.value=kind;
@@ -17649,9 +17652,8 @@ function ktTabTitle(tab,fields){
   const t=TAB_IO[tab];if(!t)return '';
   const cd=t.codeId?fields[t.codeId]:'';let nm=t.nameId?fields[t.nameId]:'';
   if(tab==='yt'&&!(nm&&String(nm).trim()))nm=fields['yt-a-n-title']||fields['yt-p-t1']||'';   // テーマが空なら note のタイトル → 動画タイトル案
-  if(tab==='movers'){try{nm=JSON.parse(fields['mv-rows']||'[]').filter(r=>r&&r.code).map(r=>r.name||r.code).join('・')||nm;}catch(e){}   // 一覧では、題より銘柄の並びのほうが見分けやすい
-    if(!String(nm||'').trim())try{const g=JSON.parse(fields['mv-pick']||'{}').got,n=g&&(MV_PICK.find(x=>x[0]===g.period)||[])[1];if(n)nm=n+'ランキング'+(g.date?'（'+(+g.date.slice(5,7))+'/'+(+g.date.slice(8,10))+'）':'')+' 銘柄は未選択';}catch(e){}}
-  return [cd,nm].filter(v=>v!=null&&String(v).trim()).map(v=>String(v).trim()).join(' ').slice(0,80);
+  if(tab==='movers')try{nm=mvPjTitle(fields)||nm;}catch(e){}
+  return [cd,nm].filter(v=>v!=null&&String(v).trim()).map(v=>String(v).trim()).join(' ').slice(0,tab==='movers'?200:80);
 }
 // タブ内のフォーム要素をすべて集める（動画サブタブなど JS で作った欄も含む）
 // サムネイルのうち、note用・株価分析の動画用の控え（YT動画の PJ には入れない）
@@ -20975,6 +20977,15 @@ function mvData(){
 // 裏の欄 mv-pick {mode:'manual'|'1w'|'1m'|'ytd', market, got:{period,market,date,up:[],down:[]}}。期間の値は MV_PERIODS と同じなので、選んだ銘柄の期間にそのまま使う
 const MV_PICK=[['1w','週間','1'],['1m','月間','1'],['ytd','年初来','0'],['manual','手動','']];   // 3つ目＝市場の初めの設定（1 プライム／0 全市場）
 const MV_MARKET={0:'全市場',1:'プライム',2:'スタンダード',3:'グロース'};
+/** PJ の一覧に出す名前：区分_株価の日付_市場（例：年初来_20261230_プライム。すみぽん 2026-12-31）。手動は「手動_20261230_4銘柄（銘柄名の並び）」 */
+function mvPjTitle(f){
+  const js=(k,d)=>{try{return JSON.parse(f[k]||'')||d;}catch(e){return d;}},rows=js('mv-rows',[]).filter(r=>r&&r.code),p=js('mv-pick',{}),g=mvPickGot(p.mode?p:{mode:'manual'});
+  const day=d=>String(d||'').replace(/-/g,''),short=n=>String(n).replace(/フィナンシャル・?グループ/g,'FG').replace(/・?ホールディングス/g,'HD').replace(/グループ/g,'G');
+  if(g)return [(MV_PICK.find(x=>x[0]===g.period)||[])[1],day(g.date),MV_MARKET[g.market]].filter(Boolean).join('_')+(rows.length?'':'（銘柄は未選択）');
+  if(!rows.length)return '';
+  const d=rows.map(r=>(r.info||{}).asof||'').sort().pop();
+  return ['手動',day(d),rows.length+'銘柄（'+rows.map(r=>short(r.name||r.code)).join('・')+'）'].filter(Boolean).join('_');
+}
 const mvPick=()=>{const p=rkJson('mv-pick',{})||{};return {...p,mode:MV_PICK.some(x=>x[0]===p.mode)?p.mode:'manual'};};
 /** いまの選び方と市場で読んだランキング（選び方を変えたら使わない） */
 const mvPickGot=p=>{p=p||mvPick();const g=p.got;return p.mode!=='manual'&&g&&g.period===p.mode&&g.market===p.market?g:null;};
