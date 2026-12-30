@@ -8890,7 +8890,7 @@ function tvcReset(){_tvcSeq++;_tvcTok=String(Math.random());_tvc={};_tvcWait=nul
 async function tvcLoad(){
   const seq=++_tvcSeq,o={};
   for(const k of Object.keys(TVC)){try{const g=await KT_FILES.get('tvc:'+k);if(g&&g.url)o[k]=g;}catch(e){}}
-  if(seq!==_tvcSeq)return;_tvc=o;tvcRender();if(tvcOn())renderPrev();if(pvLive())pvOpen(true);debouncedVideoPrev('vd');
+  if(seq!==_tvcSeq)return;_tvc=o;tvcRender();if(pvLive())pvOpen(true);if(tvcOn())try{renderPrev();}catch(e){console.error('[tvc] スライドの描き直し',e);}debouncedVideoPrev('vd');
 }
 function tvcRestore(o){tvcReset();_tvc=o&&typeof o==='object'?{...o}:{};Object.keys(TVC).forEach(k=>{(_tvc[k]?KT_FILES.put('tvc:'+k,_tvc[k]):KT_FILES.del('tvc:'+k)).catch(()=>{});});tvcRender();}
 function tvcRenderV(){
@@ -8901,6 +8901,7 @@ function tvcRenderV(){
   const html='<button type="button" class="btn btn-full" style="background:#0891b2;color:#fff;" onclick="tvcOpenV()" title="動画のチャートに使う TradingView を2つ（全体・寄り）開きます。それぞれの緑のボタンを押すと入ります。縦（SNS）は全体だけ、縦（自動）は両方を使います">TradingView を2つ開く</button>'
     +'<div style="display:flex;gap:12px;font-size:11px;margin-top:4px;">'+TVV.map(k=>`<span>${TVC[k].n}：${st(k)}</span>`).join('')+'</div>'+(_tvcMsg?`<div style="font-size:11px;margin-top:4px;">${esc(_tvcMsg)}</div>`:'');
   boxes.forEach(b=>{b.innerHTML=html+hist;});
+  pvHeal();
 }
 function tvcRender(){
   tvcRenderV();
@@ -19400,6 +19401,15 @@ function pvNoteRefresh(){
 let _pvRun=0,_pvBusy=0;
 const pvLive=()=>!!(_pvHandle||_pvBusy||(window._ktKind==='price'&&document.getElementById('sa-tab-video')?.style.display!=='none'&&ytOrient()==='a'));
 function pvClose(){_pvRun++;_pvBusy=0;if(_pvHandle){try{_pvHandle.unmount();}catch(e){}_pvHandle=null;}}
+// 画像はそろっているのに、動画が「チャート未設定」で組み立てられたままなら、組み立て直す。
+// 届く順番や途中の失敗に頼らず、食い違いそのものを見る（すみぽん 2026-12-31「登録されてんのに未設定になった」の再発）
+let _pvMiss=false,_pvHealT=null;
+function pvHeal(){
+  if(!_pvMiss||_pvBusy||!_pvHandle||_pvHealT)return;
+  _pvHealT=setTimeout(()=>{_pvHealT=null;if(_pvMiss&&!_pvBusy&&_pvHandle&&tvcOn()&&tvcVideo())pvOpen(true);},0);
+}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)pvHeal();});
+window.addEventListener('focus',()=>pvHeal());
 // force＝文を読み直す。開くたびにも読み直すが、組み立て済みで force でなければプレビューはそのまま
 async function pvOpen(force){
   if(_pvHandle&&!force)return;
@@ -19415,6 +19425,7 @@ async function pvOpen(force){
   const props={data,settings,controlsEl:ctl,tts:pvTts,audioStore:pvAudioStore,transcribe:evVizTranscribe,importBgm:evVizImportBgm,importSceneAudio:pvSceneAudio,coverImage:pvCover,
     onChange:st=>{el.value=JSON.stringify(st);if(typeof saveState==='function')saveState();}};
   if(_pvHandle)_pvHandle.update(props);else _pvHandle=KV.stock.mount(host,props);
+  _pvMiss=!!data.chart_missing;pvHeal();
   ktBgmPick('pv-controls','bgm:viz',()=>{pvClose();return pvOpen(true);});
   if(typeof saveState==='function')saveState();
 }
