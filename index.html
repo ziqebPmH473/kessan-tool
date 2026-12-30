@@ -20846,7 +20846,7 @@ function mvSpec(r){
 const mvNum=s=>{const n=parseFloat(String(s==null?'':s).normalize('NFKC').replace(/[,\s円$%]/g,'').replace(/[−－–]/g,'-'));return isFinite(n)?n:null;};
 /** 変動率と、その元の株価 */
 function mvPct(r){
-  const inf=mvInfo(r),sp=mvSpec(r),tv=r.tv&&sp&&r.tv.sig===sp.sig?r.tv:null,b=inf&&inf.base;
+  const inf=mvInfo(r),sp=mvSpec(r),tv=r.tv&&sp&&r.tv.sig===sp.sig&&r.tv.now_date===sp.asof?r.tv:null,b=inf&&inf.base;   // 株価の日が違う値は使わない（途中の足の値を読んだもの。キオクシアが +940.7% になった。2026-12-31）
   const auto=tv?{pct:tv.pct,src:'TradingView',base:tv.base,base_date:tv.base_date,price:tv.now,price_date:tv.now_date}
     :b&&b.price>0&&inf.close>0?{pct:(inf.close/b.price-1)*100,src:'株探',base:b.price,base_date:b.date,price:inf.close,price_date:inf.asof}
     :{pct:null,src:'',base:null,base_date:(sp&&sp.base)||null,price:inf?inf.close:null,price_date:inf?inf.asof:null};
@@ -21211,6 +21211,7 @@ async function mvTvShot(m,done){
     if(seq!==_mvSeq)throw new Error('ツールで別のPJを開いています。元のPJを開いてください');
     const a=mvRows(),x=a.find(y=>y.code===code),now=x&&mvSpec(x);if(!now||now.sig!==sp.sig)throw new Error('ツールで期間か足が変わっています。もう一度「開く」から撮ってください');
     g.sig=sp.sig;g.code=code;_mvTv[code]=g;
+    if(v&&v.now_date!==sp.asof){console.warn('[mv] 株価の日が違うので使わない',code,v,sp.asof);v=null;}   // 凡例は、カーソルが乗っている足の値になる
     // 凡例の変化率は小数2桁なので、そのまま小数1桁にすると丸めが重なってずれる（-51.653 → -51.65 → -51.6）。一緒に届く株価から出し直す
     if(v&&v.base>0&&v.now>0){const q=(v.now/v.base-1)*100;if(Math.abs(q-v.pct)<.02)v={...v,pct:q};}
     if(v&&isFinite(v.pct)&&v.base>0&&v.now>0)x.tv={sig:sp.sig,pct:v.pct,base:v.base,base_date:v.base_date,now:v.now,now_date:v.now_date};else delete x.tv;

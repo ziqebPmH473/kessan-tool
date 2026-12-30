@@ -78,12 +78,14 @@
     zoom(); await sleep(1200);
     if (isM() && String(opt).startsWith('m')) {
       let last = '';   // 計算し直した値に変わりきるまで待つ（2回続けて同じ値になったら読む）
-      try { await until(() => { const v = legend(), s = JSON.stringify(v), ok = v && s === last; last = s; return ok; }, 8000, ''); } catch (e) {}
+      try { await until(() => { const v = legend(), s = JSON.stringify(v), ok = sameDay(v) && s === last; last = s; return ok; }, 8000, ''); } catch (e) {}
       values = legend();
     }
   }
   // スクリプトが計算した値を、チャートの凡例（画面の文字）から読む。名前はスクリプトの plot と組
+  // 凡例は、カーソルが乗っている足の値になる。株価の日が、ツールが頼んだ日と同じときだけ使う
   let values = null;
+  const sameDay = v => v && v.now_date === (job.line.split(';')[14] || '');
   function legend() {
     const get = t => { const e = [...document.querySelectorAll('[data-qa-id="legend"] [title], [data-name="legend"] [title], [class*="valueValue"][title]')].find(x => x.title === t); const s = e ? e.textContent.replace(/[,\s]/g, '').replace(/[−–]/g, '-') : ''; return /^-?\d+(\.\d+)?$/.test(s) ? +s : null; };
     const day = n => (n ? String(n).replace(/^(\d{4})(\d{2})(\d{2})$/, '$1-$2-$3') : '');
@@ -91,6 +93,8 @@
     return v.pct != null && v.base > 0 && v.now > 0 ? v : null;
   }
   async function shot() {
+    // 準備のときに読めていなければ、読み直す（緑のボタンを押すときは、カーソルがチャートから外れている）
+    if (isM() && !sameDay(values)) { try { await until(() => sameDay(values = legend()), 3000, ''); } catch (e) {} if (!sameDay(values)) values = null; }
     const c = await window.TradingViewApi.takeClientScreenshot();
     // 外側の枠（上に作成者名、下にロゴ）を切る。チャートの大きさは分かっているので、上の帯（28px）と左右の余白から位置を出す。
     // 数ピクセルずれて黒い枠が残っても、ツール側（tvcTrim）がもう一度切る
@@ -109,7 +113,7 @@
       // 決算：見えている足の日付（古い順）。休みの日があるので、本数からは日付が決まらない
       if (isE()) { meta.dates = Array.from({ length: job.weeks }, (_, i) => dayAt(ts, RIGHT[K()], job.weeks - 1 - i)).filter(Boolean); meta.end = meta.dates[meta.dates.length - 1] || ''; if (meta.dates.length < 2) throw new Error('dates'); }
     }
-    if (isM()) meta.values = values || legend();
+    if (isM()) meta.values = values;
     post({ t: 'image', url: o.toDataURL('image/png'), meta });
   }
   window.addEventListener('message', e => {
