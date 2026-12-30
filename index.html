@@ -13176,12 +13176,14 @@ async function saNoteDraft(btn){
     const sl=await saBlogSlides(body0,m=>st(m,'info'));
     const lines=sl.body.split('\n').map(l=>l.trim()).filter(l=>SA_FRAME_RE.test(l));
     if(frames&&(sl.files.length!==frames||lines.length!==frames))throw new Error('本文の画像の位置 '+frames+' か所に、画像が '+sl.files.length+' 枚しか合いません（'+sl.note+'）。note には入れていません');
+    // 画像の目印は、前後に空行を入れて1行ずつ別の段落にする。空行なしで続くと note では1つの段落になり、拡張が目印を見つけられない（「まとめ」と「ご注意」。2026-12-30）
+    const noteBody=sl.body.split('\n').map(l=>SA_FRAME_RE.test(l)?'\n'+l.trim()+'\n':l).join('\n').replace(/\n{3,}/g,'\n\n').trim();
     const files=[thumb,...sl.files.map(f=>new File([f.blob],f.name.replace(/^.*\//,''),{type:'image/png'}))];
     const marks=lines.map((line,i)=>({line,caption:line.match(SA_FRAME_RE)[1],file:i+1}));
     const tags=[...new Set(v('art-tags').split(/[\s、,]+/).map(t=>t.replace(/^[#＃]+/,'')).filter(Boolean))];
     const price=parseInt(String(kgGet('note-price')).replace(/\D/g,''),10)||0,plan=String(kgGet('note-plan')||'').trim();
     st('拡張に渡しています…','info');
-    const ok=await AiBridge.post({sns:'note',ref:'sa-note:'+(getTicker()||title),label:title,title,text:sl.body,account:v('note-id')||'sumikko_money',files,note2:{thumb:0,marks,tags,price,plan}});
+    const ok=await AiBridge.post({sns:'note',ref:'sa-note:'+(getTicker()||title),label:title,title,text:noteBody,account:v('note-id')||'sumikko_money',files,note2:{thumb:0,marks,tags,price,plan}});
     if(!ok)throw new Error('拡張に渡せませんでした（AI ブリッジを新しい版にして、このページを F5 で読み直してください）');
     st('✅ note に入れています（画像'+marks.length+'枚・ハッシュタグ'+tags.length+'個・'+(price?price+'円':'無料')+'）。note の画面で本文を確かめ、右下の「公開設定へ進む」を押してください','ok');
   }catch(e){st('❌ '+(e&&e.message||e),'error');}
