@@ -12,10 +12,12 @@
   const axisH = () => { const c = document.querySelector('.chart-container'), a = c && c.querySelector('.time-axis'); return a ? Math.max(0, c.getBoundingClientRect().bottom - a.getBoundingClientRect().top) : 0; };
   // 右の株価の目盛りの幅。03・06 は画像から切る（数字はスクリプトが横線ごとに描く）
   const axisW = () => { const c = document.querySelector('.chart-container'), a = c && c.querySelector('.time-axis'); return job.k === '01' || !a ? 0 : Math.max(0, c.getBoundingClientRect().right - a.getBoundingClientRect().right + 2); };
-  const RIGHT = { '01': 8, '03': 19, '06': 94, v1: 1, v2: 1, e1: 1, e2: 1 };   // 見せる週の数と、右の余白（週）。スクリプトの帯・矢印の位置と合わせてある
+  const RIGHT = { '01': 8, '03': 19, '06': 94, v1: 1, v2: 1, e1: 1, e2: 1, m1: 1, m2: 1 };   // 見せる週の数と、右の余白（週）。スクリプトの帯・矢印の位置と合わせてある
 
-  const isE = () => /^e/.test(job.k);   // 決算分析：日足（job.weeks は日の数）
-  const isV = () => /^[ve]/.test(job.k);   // 動画用（縦（自動））。見せる週の数はツールが決める（job.weeks）
+  const K = () => job.k.split(':')[0];   // 個別分析まとめは「m1:コード」
+  const isM = () => /^m/.test(job.k);   // 個別分析まとめ：m1＝日足、m2＝週足。変化率はスクリプトが計算し、凡例から読む
+  const isE = () => /^(e|m1)/.test(job.k);   // 日足（job.weeks は日の数）
+  const isV = () => /^[vem]/.test(job.k);   // 動画用（縦（自動））。見せる週の数はツールが決める（job.weeks）
   const DAY = 86400000, monday = t => t - ((new Date(t).getUTCDay() + 6) % 7) * DAY;
   // 右の余白を right 本にしたときの、右端の足から r 本前の足の日付（YYYY-MM-DD。足が無ければ ''）
   const dayAt = (ts, right, r) => { const t = ts.coordinateToTime(ts.width() - (right + r + 0.5) * ts.barSpacing()); return Number.isFinite(t) ? new Date(t * 1000).toISOString().slice(0, 10) : ''; };
@@ -41,9 +43,9 @@
     const info = st.getInputsInfo(), find = re => info.find(i => re.test(i.name));
     const mode = find(/^表示$/), data = find(/^データ/), weeks = find(/^表示する週の数/), volW = find(/^出来高の棒の太さ/), WEEKS = job.weeks || 53;
     if (!mode || !data || !weeks || !find(/^スクリプトの版 5/)) throw new Error('スクリプトが古いままです。新しいスクリプトに入れ替えてください');
-    const opt = (mode.options || []).find(o => String(o).startsWith(job.k));
+    const opt = (mode.options || []).find(o => String(o).startsWith(K())) || (isM() && (mode.options || []).find(o => String(o).startsWith(isE() ? 'e1' : 'v1')));   // 入れ替える前のスクリプトでも、画像だけは撮れる
     if (!opt) throw new Error('スクリプトが古いままです。新しいスクリプトに入れ替えてください');
-    const ts = chart().getTimeScale(), right = RIGHT[job.k], D = (job.line.split(';')[14] || '').match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+    const ts = chart().getTimeScale(), right = RIGHT[K()], D = (job.line.split(';')[14] || '').match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
     let back = 0, line = job.line;
     if (isE()) {
       // 決算：分析した日（無ければその前の営業日）が、最後の足から何本前か
@@ -74,6 +76,19 @@
     if (st.hasError && st.hasError()) throw new Error('スクリプトでエラーが出ています');
     await fit();   // 目盛りの幅は、計算が終わると変わることがある
     zoom(); await sleep(1200);
+    if (isM() && String(opt).startsWith('m')) {
+      let last = '';   // 計算し直した値に変わりきるまで待つ（2回続けて同じ値になったら読む）
+      try { await until(() => { const v = legend(), s = JSON.stringify(v), ok = v && s === last; last = s; return ok; }, 8000, ''); } catch (e) {}
+      values = legend();
+    }
+  }
+  // スクリプトが計算した値を、チャートの凡例（画面の文字）から読む。名前はスクリプトの plot と組
+  let values = null;
+  function legend() {
+    const get = t => { const e = [...document.querySelectorAll('[data-qa-id="legend"] [title], [data-name="legend"] [title], [class*="valueValue"][title]')].find(x => x.title === t); const s = e ? e.textContent.replace(/[,\s]/g, '').replace(/[−–]/g, '-') : ''; return /^-?\d+(\.\d+)?$/.test(s) ? +s : null; };
+    const day = n => (n ? String(n).replace(/^(\d{4})(\d{2})(\d{2})$/, '$1-$2-$3') : '');
+    const v = { pct: get('まとめの変化率'), base: get('まとめの基準の株価'), base_date: day(get('まとめの基準の日')), now: get('まとめの株価'), now_date: day(get('まとめの株価の日')) };
+    return v.pct != null && v.base > 0 && v.now > 0 ? v : null;
   }
   async function shot() {
     const c = await window.TradingViewApi.takeClientScreenshot();
@@ -89,11 +104,12 @@
     let meta = null;
     if (isV()) {
       const s = chart().getPanes()[0].getMainSourcePriceScale(), ts = chart().getTimeScale(), bs = ts.barSpacing(), W = ts.width();
-      meta = { hi: s.coordinateToPrice(cut / z), lo: s.coordinateToPrice((cut + o.height) / z), left: (W - cut / z) / bs - RIGHT[job.k], right: (W - (cut + o.width) / z) / bs - RIGHT[job.k], end: new Date(endWeek).toISOString().slice(0, 10), weeks: job.weeks };
+      meta = { hi: s.coordinateToPrice(cut / z), lo: s.coordinateToPrice((cut + o.height) / z), left: (W - cut / z) / bs - RIGHT[K()], right: (W - (cut + o.width) / z) / bs - RIGHT[K()], end: new Date(endWeek).toISOString().slice(0, 10), weeks: job.weeks };
       if (![meta.hi, meta.lo, meta.left, meta.right].every(Number.isFinite)) throw new Error('scale');
       // 決算：見えている足の日付（古い順）。休みの日があるので、本数からは日付が決まらない
-      if (isE()) { meta.dates = Array.from({ length: job.weeks }, (_, i) => dayAt(ts, RIGHT[job.k], job.weeks - 1 - i)).filter(Boolean); meta.end = meta.dates[meta.dates.length - 1] || ''; if (meta.dates.length < 2) throw new Error('dates'); }
+      if (isE()) { meta.dates = Array.from({ length: job.weeks }, (_, i) => dayAt(ts, RIGHT[K()], job.weeks - 1 - i)).filter(Boolean); meta.end = meta.dates[meta.dates.length - 1] || ''; if (meta.dates.length < 2) throw new Error('dates'); }
     }
+    if (isM()) meta.values = values || legend();
     post({ t: 'image', url: o.toDataURL('image/png'), meta });
   }
   window.addEventListener('message', e => {

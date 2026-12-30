@@ -12,6 +12,7 @@ async function open(m, toolTab) {
   // 同じタブから開いた、同じ枠の前のウィンドウが残っていたら閉じる（ほかのタブが開いたものには触らない）
   for (const id of Object.keys(jobs)) if (jobs[id].toolTab === toolTab && m.items.some(i => i.k === jobs[id].k)) { chrome.windows.remove(jobs[id].win).catch(() => {}); delete jobs[id]; }
   for (let i = 0; i < n; i++) {
+    // 個別分析まとめは、項目ごとに銘柄が違う（it.code・it.sym・it.line。k は「m1:コード」）。ほかは今までどおり m の1銘柄
     const it = m.items[i], ih = it.h + 28, iw = it.w + (it.k === '01' ? 0 : 60);   // 28・60＝あとで切る、下と右の目盛りの分
     // 文字と線をきれいにするため、画面に入る範囲で拡大して開く（115・130 は TradingView のメニューの分）
     const zoom = Math.max(0.8, Math.min(1.5, (m.sw - 30) / (iw + 115), (m.sh - 70) / (ih + 130)));
@@ -20,8 +21,8 @@ async function open(m, toolTab) {
     let left = m.sx + (n > 1 && i === 2 ? Math.max(0, m.sw - width) : i * 40), top = m.sy + (n > 1 && i === 1 ? Math.max(0, m.sh - height) : i * 60);
     // 動画用の2つは縦長なので、横に並べる
     if (/^v/.test(it.k)) { left = m.sx + Math.min(i * (width + 10), Math.max(0, m.sw - width)); top = m.sy; }
-    const w = await chrome.windows.create({ url: `${m.url}?symbol=${encodeURIComponent(m.sym)}&interval=${/^e/.test(it.k) ? 'D' : 'W'}`, type: 'popup', width, height, left, top });
-    jobs[w.tabs[0].id] = { ...it, zoom, win: w.id, toolTab, code: m.code, sym: m.sym, line: m.line, pj: m.pj, tok: m.tok };
+    const w = await chrome.windows.create({ url: `${m.url}?symbol=${encodeURIComponent(it.sym || m.sym)}&interval=${/^(e|m1)/.test(it.k) ? 'D' : 'W'}`, type: 'popup', width, height, left, top });
+    jobs[w.tabs[0].id] = { ...it, zoom, win: w.id, toolTab, code: it.code || m.code, sym: it.sym || m.sym, line: it.line || m.line, pj: m.pj, tok: m.tok };
     await save(jobs);
   }
 }

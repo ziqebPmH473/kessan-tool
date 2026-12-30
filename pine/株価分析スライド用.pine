@@ -14,7 +14,9 @@ string MV1 = "v1 動画 縦（自動）の全体"
 string MV2 = "v2 動画 縦（自動）の寄り"
 string ME1 = "e1 決算 日足（ローソク足）"
 string ME2 = "e2 決算 日足（線）"
-string mode   = input.string(M01, "表示", options = [M01, M03, M06, MCK, MV1, MV2, ME1, ME2])
+string MM1 = "m1 個別分析まとめ 日足"
+string MM2 = "m2 個別分析まとめ 週足"
+string mode   = input.string(M01, "表示", options = [M01, M03, M06, MCK, MV1, MV2, ME1, ME2, MM1, MM2])
 string data   = input.string("", "データ（ツールでコピーした1行を貼る。01・03・06 とも同じ）")
 string perKind = input.string("実績PER", "01：PERの種類（予想は前の期末の予想なので使わない）", options = ["実績PER", "予想PER"])
 int    weeks  = input.int(53, "表示する週の数（決算の e1・e2 は日の数）", minval = 4, maxval = 3000)
@@ -43,11 +45,13 @@ bool is03 = mode == M03
 bool is06 = mode == M06
 bool isCk = mode == MCK
 bool isE2 = mode == ME2
-bool isE  = mode == ME1 or isE2    // 決算分析：日足。最後の weeks 本（拡張が、分析した日より後の本数も足して渡す）
-bool isV  = mode == MV1 or mode == MV2 or isE    // 動画用：ローソク足と出来高だけ（目盛り・線・文字は動画が描く）
+bool isM  = mode == MM1 or mode == MM2    // 個別分析まとめ：足と出来高は動画用と同じ。変化率はこのスクリプトが基準の日から計算する
+bool isE  = mode == ME1 or isE2 or mode == MM1    // 日足（決算分析・個別分析まとめ）。最後の weeks 本（拡張が、分析した日より後の本数も足して渡す）
+bool isV  = mode == MV1 or mode == MV2 or isE or isM    // 動画用：ローソク足と出来高だけ（目盛り・線・文字は動画が描く）
 
 // ===== データの読み取り =====
 // 1行：コード;現在株価;アナリスト目標;短期の見出し;短期の弱気;ベース;強気;12か月後の弱気;ベース;強気;変化率;変化の基準;基準の日;基準の株価;分析した日
+// 個別分析まとめは 0・12・14 と、16番目に「基準の決め方」（close＝その日の終値。休みの日ならその前の営業日／high＝その日の高値／low＝その日の安値／prev＝1つ前の営業日の終値）
 // 例 ：6723;2659.5;4665;短期的な下値;1955,2185;2327.5,2450;2500,2625;1530,1900;3000,3510;4350,4960;-49.7%;2026年6月23日 高値比;2026-06-23;5284;2026-12-22
 f_field(array<string> a, int i) =>
     i < array.size(a) ? str.trim(array.get(a, i)) : ""
@@ -98,6 +102,37 @@ if isEnd and not na(aEnd) and array.size(dT) > 0
             qV := first ? nz(array.get(dV, i)) : qV + nz(array.get(dV, i))
             qC := array.get(dC, i)
             first := false
+
+// ===== 個別分析まとめ：基準の日からの変化率 =====
+// 週足のときも、日足（下の足）から基準の日の株価を取る。拡張が、チャートの凡例に出る値を読む（下の plot の名前と組）
+var string bHow = f_field(F, 15)
+var float mBase = na
+var int   mBaseT = na
+var float mPrev = na    // 1つ前の営業日の終値
+var int   mPrevT = na
+var float mLast = na
+var int   mLastT = na
+if isM and codeOk and okT and array.size(dT) > 0
+    for i = 0 to array.size(dT) - 1
+        int t = array.get(dT, i)
+        if na(aEnd) or t <= aEnd
+            mPrev := mLast
+            mPrevT := mLastT
+            mLast := array.get(dC, i)
+            mLastT := t
+            if bHow != "prev" and not na(bTime) and t <= bTime
+                mBase := bHow == "high" ? array.get(dH, i) : bHow == "low" ? array.get(dL, i) : array.get(dC, i)
+                mBaseT := t
+float mB  = bHow == "prev" ? mPrev : mBase
+int   mBT = bHow == "prev" ? mPrevT : mBaseT
+bool  mOk = isM and codeOk and not na(mB) and not na(mLast) and mB > 0
+f_ymd(int t) =>
+    na(t) ? float(na) : float(year(t, syminfo.timezone) * 10000 + month(t, syminfo.timezone) * 100 + dayofmonth(t, syminfo.timezone))
+plot(mOk ? (mLast / mB - 1) * 100 : na, "まとめの変化率", display = display.status_line + display.data_window, format = format.price, precision = 2)
+plot(mOk ? mB : na, "まとめの基準の株価", display = display.status_line + display.data_window, format = format.price, precision = 4)
+plot(mOk ? f_ymd(mBT) : na, "まとめの基準の日", display = display.status_line + display.data_window, format = format.price, precision = 0)
+plot(mOk ? mLast : na, "まとめの株価", display = display.status_line + display.data_window, format = format.price, precision = 4)
+plot(mOk ? f_ymd(mLastT) : na, "まとめの株価の日", display = display.status_line + display.data_window, format = format.price, precision = 0)
 
 // ===== 直近だけのローソク足 =====
 bool inWin = okT and (isE ? bar_index > last_bar_index - weeks : time > tEnd - weeks * WEEK)

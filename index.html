@@ -1365,6 +1365,7 @@ body:not(.kt-yt) #yt-root>.sa-subtabs{position:static;}
                 <option value="digest">🧩 決算まとめ</option>
                 <option value="ranking">🏆 ランキング</option>
                 <option value="compare">🆚 企業比較</option>
+                <option value="movers">📑 個別分析まとめ</option>
             </select>
             <button type="button" class="kt-pjbtn" onclick="ktPjNew()" title="この種別で新しいPJを始める">＋新規</button>
             <button type="button" class="kt-pjbtn" onclick="ktPjCopy()" title="開いているPJを丸ごと写して、写した方を開く（元のPJは変わりません）">コピー</button>
@@ -2319,6 +2320,152 @@ body:not(.kt-yt) #yt-root>.sa-subtabs{position:static;}
           <textarea id="cp-ig-caption-auto" style="display:none;"></textarea>
           <textarea id="cp-tt-caption-auto" style="display:none;"></textarea>
         </div>
+        <!-- 📑 個別分析まとめ：値動きの大きかった1〜10銘柄を1本に。変動率・チャート・下落／上昇の理由・注目点。部品は KessanViz.movers。仕様 docs/design/2026-12-30_個別分析まとめ_引き継ぎ.md -->
+        <div id="mode-movers" class="sa" style="display:none;flex-direction:column;gap:6px;">
+          <div class="sa-subtabs">
+            <button class="sa-subtab active" data-mtab="stocks" onclick="mvTab('stocks')">📑 銘柄・分析</button>
+            <button class="sa-subtab" data-mtab="chart" onclick="mvTab('chart')">📈 チャート</button>
+            <button class="sa-subtab" data-mtab="video" onclick="mvTab('video')">🎬 台本・動画</button>
+            <button class="sa-subtab" data-mtab="sns" onclick="mvTab('sns')">📣 画像・SNS</button>
+          </div>
+          <div id="mv-status" style="display:none;font-size:11px;white-space:pre-wrap;"></div>
+          <div id="mv-pane-stocks" style="display:flex;flex-direction:column;gap:6px;">
+            <div class="tool-section">
+              <div class="section-heading">1. 銘柄と期間（10銘柄まで）</div>
+              <div id="mv-list" style="display:flex;flex-direction:column;gap:4px;"></div>
+              <div class="input-row" style="gap:4px;">
+                <button class="btn-sub" onclick="mvAdd()" style="flex:none;">＋ 銘柄を足す</button>
+                <button class="btn-sub" onclick="mvFetchAll(this)" style="flex:1;background:#0891b2;color:#fff;" title="株探から、社名・いまの株価・基準の日の株価を取り、変動率を計算します（銘柄ごとに1〜3回読みます）">📥 株価を取得</button>
+              </div>
+            </div>
+            <div class="tool-section">
+              <div class="section-heading">2. 理由と注目点</div>
+              <div style="font-size:11px;color:var(--text-sub);">全銘柄をまとめて調べます。答えを貼ると、スライドに入ります</div>
+              <button class="btn-prompt" onclick="mvCopyAna(this)" title="全銘柄の下落・上昇の理由と、今後の注目点を調べてもらうプロンプト（ChatGPT など。Web 検索あり）">💬 ChatGPT用</button>
+              <div class="input-row" style="margin-top:4px;align-items:center;justify-content:space-between;">
+                <label style="font-size:11px;color:#555;font-weight:bold;">分析 貼付欄</label>
+                <button class="btn-sub" onclick="mvPasteTo('mv-ana-paste').then(()=>mvApplyAna(document.getElementById('mv-ana-paste').value))" style="padding:3px 10px;font-size:11px;flex:none;">📋 貼付</button>
+              </div>
+              <textarea id="mv-ana-paste" style="font-size:11px;height:60px;" placeholder="答えを貼る（CK → FC CK → 修正 を誤りがなくなるまで繰り返し、直った全文を貼る）" onchange="mvApplyAna(this.value)"></textarea>
+              <div class="input-row">
+                <button class="btn-prompt" onclick="mvFcAna(this)">✅ CK</button>
+                <button class="btn-prompt" onclick="rkFcCk(this)">🔍 FC CK</button>
+                <button class="btn-prompt" onclick="rkFix(this)">🔧 修正</button>
+              </div>
+              <label style="font-size:11px;color:#555;font-weight:bold;">動画の題（表紙）</label>
+              <textarea id="mv-title" rows="2" style="font-size:13px;resize:vertical;" oninput="mvChanged()" placeholder="分析の答えで入ります。直してもよい（改行で行を分ける）" title="表紙に大きく出す題。空なら、値動きの向きに合わせた決まった題になります"></textarea>
+              <div id="mv-ana-view" style="display:flex;flex-direction:column;gap:4px;margin-top:4px;"></div>
+            </div>
+            <div id="mv-check" style="font-size:11px;"></div>
+          </div>
+          <div id="mv-pane-chart" style="display:none;flex-direction:column;gap:6px;">
+            <div class="tool-section">
+              <div class="section-heading">チャートと変動率</div>
+              <button class="btn-sub" onclick="mvTvAll()" style="background:#0891b2;color:#fff;" title="まだ撮っていない銘柄の TradingView を、上から1つずつ開きます。緑のボタンを押すと画像と変動率が入り、次の銘柄が開きます">TradingView を順に開く</button>
+              <div id="mv-tv-msg" style="display:none;font-size:11px;"></div>
+              <div id="mv-charts" style="display:flex;flex-direction:column;gap:4px;margin-top:4px;"></div>
+              <details style="font-size:11px;margin-top:4px;"><summary style="cursor:pointer;color:var(--text-sub);">スマホで作成する場合</summary>
+                <button type="button" class="btn-sub" onclick="mvKabuAll(this)" style="width:100%;margin-top:4px;background:#0891b2;color:#fff;" title="TradingView を撮れないとき用。まだチャートの無い銘柄だけ、株探から株価の履歴を取ってツールが描きます。あとで TradingView の画像を入れると、そちらに替わります">📥 株探の履歴でチャートを描く</button>
+              </details>
+            </div>
+          </div>
+          <div id="mv-pane-video" style="display:none;flex-direction:column;gap:6px;">
+            <div class="tool-section">
+              <div class="section-heading">台本・投稿文</div>
+              <button class="btn-sub" onclick="mvScript(this)" style="background:#4f46e5;color:#fff;" title="理由と注目点をもとに、場面ごとの台本・タイトル・概要欄・説明文を作ります（作り直すと台本は上書きします）">✨ 台本作成</button>
+              <details><summary style="font-size:11px;color:var(--text-sub);cursor:pointer;">手で作る（ChatGPT など。APIが混んでいるとき）</summary>
+                <div style="display:flex;flex-direction:column;gap:4px;margin-top:4px;">
+                  <button class="btn-prompt" onclick="mvCopyScriptPrompt(this)">💬 ChatGPT用</button>
+                  <div class="input-row" style="align-items:center;justify-content:space-between;">
+                    <label style="font-size:11px;color:#555;font-weight:bold;">台本 貼付欄</label>
+                    <button class="btn-sub" onclick="mvPasteTo('mv-script-paste').then(()=>mvApplyScript(document.getElementById('mv-script-paste').value))" style="padding:3px 10px;font-size:11px;flex:none;">📋 貼付</button>
+                  </div>
+                  <textarea id="mv-script-paste" style="font-size:11px;height:40px;" placeholder="答え（JSON）を貼る" onchange="mvApplyScript(this.value)"></textarea>
+                </div>
+              </details>
+            </div>
+            <div class="tool-section">
+              <div class="section-heading">動画</div>
+              <div class="input-row" style="align-items:center;gap:4px;font-size:11px;">
+                <span style="flex:none;font-weight:700;">声</span>
+                <select id="mv-voice-engine" style="flex:none;font-size:11px;" onchange="mvVoiceInit();mvDescRender(false);mvChanged(true);mvMount()">
+                  <option value="gemini">Gemini</option><option value="voicevox">VOICEVOX</option><option value="aivis">AivisSpeech</option>
+                </select>
+                <select id="mv-voice-sel" style="flex:1;min-width:0;font-size:11px;display:none;" onchange="rkSet('mv-voice-speaker',this.value);rkSet('mv-voice-name',this.selectedOptions[0]?this.selectedOptions[0].textContent:'');mvDescRender(false);mvChanged(true)"></select>
+                <label style="flex:none;">速さ<input type="number" id="mv-voice-speed" value="1.1" min="0.5" max="2" step="0.05" style="width:5.5em;font-size:11px;" oninput="mvChanged(true)"></label>
+                <input type="text" id="mv-voice-speaker" style="display:none;"><input type="text" id="mv-voice-name" style="display:none;">
+              </div>
+              <div id="mv-voice-info" style="font-size:11px;color:var(--text-sub);"></div>
+              <label style="font-size:11px;color:#555;font-weight:bold;">読み方（VOICEVOX・AivisSpeech。台本作成で AI が入れます）</label>
+              <textarea id="mv-dict" rows="3" placeholder="表記=ヨミ を1行ずつ（例の形：ABC=エービーシー）" style="font-size:11px;resize:vertical;" oninput="mvChanged()" title="音声エンジンの辞書に入れて読ませます。Gemini の声には効きません。直したら、その場面の音声を作り直してください"></textarea>
+              <div id="mv-controls"></div>
+            </div>
+          </div>
+          <div id="mv-pane-sns" style="display:none;flex-direction:column;gap:6px;">
+            <div class="tool-section">
+              <div class="section-heading">画像投稿</div>
+              <div class="input-row" style="gap:4px;align-items:center;">
+                <select id="mv-img-ratio" style="flex:none;font-size:12px;" title="画像の縦横の比"><option value="45">4:5</option><option value="34">3:4</option></select>
+                <button class="btn-sub" onclick="mvImgMake(this)" style="flex:1;background:#0d9488;color:#fff;" title="表紙・各銘柄・まとめ・note の案内を、画像投稿の大きさで1枚ずつ作ります">🖼 画像を作る</button>
+              </div>
+              <div id="mv-img-status" style="font-size:11px;"></div>
+              <div id="mv-img-result"></div>
+            </div>
+            <div class="tool-section">
+              <div class="section-heading">サムネ（縦）</div>
+              <div style="font-size:11px;color:var(--text-sub);">「：」の前が上段（黒）、後ろが下段（白）。改行で行を分けます。色は *オレンジ* #水色# %黄色%</div>
+              <textarea id="mv-th" rows="4" style="font-size:13px;resize:vertical;" oninput="gtInput('mv')"></textarea>
+              <textarea id="mv-th-auto" style="display:none;"></textarea>
+              <div class="input-row" style="margin-top:4px;gap:4px;flex-wrap:wrap;">
+                <button class="btn-sub" onclick="gtAi('mv',this)" style="flex:none;background:#4f46e5;color:#fff;" title="サムネの文だけを AI（Gemini）で3案作ります。選んで「反映」を押すと上の欄に入ります">✨ 文言を3案作る</button>
+                <button class="btn-sub" onclick="gtRedo('mv')" style="flex:none;" title="上の欄を、動画の題から作り直します（手で直した文は消えます）">↩ 欄から作り直す</button>
+                <button class="btn-sub" onclick="gtDownload('mv',this)" style="flex:none;background:#0d9488;color:#fff;" title="縦のサムネ（1080×1920・png）をダウンロード">⬇ 縦のサムネ</button>
+              </div>
+              <div id="mv-th-status" style="display:none;font-size:11px;font-weight:700;"></div>
+              <div id="mv-th-cands" style="display:none;flex-direction:column;gap:4px;margin-top:4px;"></div>
+              <div id="mv-th-prev" style="position:relative;overflow:hidden;border:1px solid var(--border);border-radius:4px;margin-top:4px;align-self:flex-start;"><div id="mv-th-prev-in"></div></div>
+            </div>
+            <div class="tool-section">
+              <div class="section-heading">動画の書き出し</div>
+              <div id="mv-export"></div>
+            </div>
+            <div class="tool-section">
+              <div class="section-heading">SNS の文</div>
+              <button class="btn-sub" onclick="mvSnsOnly(this)" style="background:#4f46e5;color:#fff;" title="台本・音声・字幕はそのままで、タイトル・概要欄・説明文だけを AI で作り直します（1回）">✨ SNS の文だけ作る</button>
+              <details><summary style="font-size:11px;color:var(--text-sub);cursor:pointer;">手で作る（ChatGPT など。APIが混んでいるとき）</summary>
+                <div style="display:flex;flex-direction:column;gap:4px;margin-top:4px;">
+                  <button class="btn-prompt" onclick="mvCopySnsPrompt(this)">💬 ChatGPT用</button>
+                  <div class="input-row" style="align-items:center;justify-content:space-between;">
+                    <label style="font-size:11px;color:#555;font-weight:bold;">SNS の文 貼付欄</label>
+                    <button class="btn-sub" onclick="mvPasteTo('mv-sns-paste').then(()=>mvApplySnsOnly(document.getElementById('mv-sns-paste').value))" style="padding:3px 10px;font-size:11px;flex:none;">📋 貼付</button>
+                  </div>
+                  <textarea id="mv-sns-paste" style="font-size:11px;height:40px;" placeholder="答え（JSON）を貼る" onchange="mvApplySnsOnly(this.value)"></textarea>
+                </div>
+              </details>
+            </div>
+            <div class="tool-section">
+              <div class="section-heading">YouTube</div>
+              <div style="display:flex;gap:6px;align-items:center;"><span style="font-size:11px;font-weight:700;">タイトル</span><button class="btn-sm" onclick="copyText(document.getElementById('mv-yt-title').value,this)" style="margin-left:auto;background:#0d9488;color:#fff;">📋 コピー</button></div>
+              <input type="text" id="mv-yt-title" oninput="mvChanged(true)">
+              <div style="display:flex;gap:6px;align-items:center;"><span style="font-size:11px;font-weight:700;">概要欄（本文 → 目次 → note の案内）</span><button class="btn-sm" onclick="mvDescRender(true)" style="margin-left:auto;" title="台本作成の文と、いまの動画の長さから作り直します（手で直した文は消えます）">🔄 作り直す</button><button class="btn-sm" onclick="copyText(document.getElementById('mv-desc').value,this)" style="background:#0d9488;color:#fff;">📋 コピー</button></div>
+              <textarea id="mv-desc" rows="12" oninput="mvChanged(true)"></textarea>
+            </div>
+            <div class="tool-section">
+              <div class="section-heading">Instagram・TikTok（画像・動画）</div>
+              <div style="font-size:11px;color:var(--text-sub);">URL は書けません（note はプロフィールのリンクへ）</div>
+              <div style="display:flex;gap:6px;align-items:center;"><span style="font-size:11px;font-weight:700;">説明文</span><button class="btn-sm" onclick="copyText(document.getElementById('mv-ig-caption').value,this)" style="margin-left:auto;background:#0d9488;color:#fff;">📋 コピー</button></div>
+              <textarea id="mv-ig-caption" rows="10" oninput="mvChanged(true)"></textarea>
+            </div>
+          </div>
+          <!-- 保存する裏の欄（画面には出さない） -->
+          <textarea id="mv-rows" style="display:none;"></textarea>
+          <textarea id="mv-ana" style="display:none;"></textarea>
+          <textarea id="mv-title-auto" style="display:none;"></textarea>
+          <textarea id="mv-ai" style="display:none;"></textarea>
+          <textarea id="mv-settings" style="display:none;"></textarea>
+          <textarea id="mv-desc-auto" style="display:none;"></textarea>
+          <textarea id="mv-ig-caption-auto" style="display:none;"></textarea>
+        </div>
         <!-- 🧩 決算まとめ：作成済みの決算 PJ の分析動画を選んで並べ、冒頭と最後を付けて1本に（1 PJ = 1 日分）。部品は KessanViz.digest（assets/kessan-viz.js） -->
         <div id="mode-digest" class="sa" style="display:none;flex-direction:column;gap:6px;">
           <!-- タブ：動画（銘柄・文・音声）／SNS（書き出し・概要欄・投稿文・紹介文）。開いていたほうを覚える（kt-dg-tab。すみぽん 2026-11-12） -->
@@ -2705,6 +2852,11 @@ FCF|マイナス|黒字化|営業CFが投資CFを上回る状態
             <div style="font-size:11px;color:var(--text-sub);">企業比較動画のプレビュー（縦・横はプレビューの上で切り替え。書き出しは「📣 SNS」タブ）</div>
             <div id="cp-empty" style="font-size:12px;color:var(--text-sub);padding:20px;">左の「🔎 調査」で会社が入り、「📄 決算」で指標を読むと、ここに出ます。</div>
             <div id="cp-mount"></div>
+        </div>
+        <div id="capture-area-movers" class="sa" style="display:none;flex-direction:column;gap:6px;padding:8px;">
+            <div style="font-size:11px;color:var(--text-sub);">個別分析まとめのプレビュー（縦・横はプレビューの上で切り替え。書き出しは「📣 画像・SNS」タブ）</div>
+            <div id="mv-empty" style="font-size:12px;color:var(--text-sub);padding:20px;">左で証券コードを入れて「📥 株価を取得」を押すと、ここに出ます。</div>
+            <div id="mv-mount"></div>
         </div>
         <div id="capture-area-digest" class="sa" style="display:none;flex-direction:column;gap:6px;padding:8px;">
             <div style="font-size:11px;color:var(--text-sub);">決算まとめ 1920×1080 プレビュー。文・音声・書き出しは左のパネルで</div>
@@ -3475,10 +3627,10 @@ FCF|マイナス|黒字化|営業CFが投資CFを上回る状態
         const ktYtKind = () => (typeof ytGen === 'function' && ytGen()) ? 'yt' : 'price';
         const ktLegacyYt = k => (k.startsWith('gen:') ? { kind: 'yt', key: k.slice(4) } : { kind: 'price', key: k });
         const KT_FILES = KTStore.mediaNs('files', ktIdbNs('kessanToolFiles', 'files'), {        // 決算資料PDF・サムネ背景・分析動画の表紙画像（ev:cover:h／v）
-            kindOf: k => ((k === 'earn' || k.startsWith('ev:')) ? 'earnings' : k.startsWith('rk:') ? 'ranking' : k.startsWith('cp:') ? 'compare' : k.startsWith('tvc:') ? 'price' : ktYtKind()),   // tvc:＝株価分析の TradingView の画像
+            kindOf: k => ((k === 'earn' || k.startsWith('ev:')) ? 'earnings' : k.startsWith('rk:') ? 'ranking' : k.startsWith('cp:') ? 'compare' : k.startsWith('mv:') ? 'movers' : k.startsWith('tvc:') ? 'price' : ktYtKind()),   // tvc:＝株価分析の TradingView の画像
             legacy: k => ({ kind: k === 'earn' ? 'earnings' : 'price', key: k }) });
         const KT_TTS   = KTStore.mediaNs('tts',   ktIdbNs('kessanTool-vdTts', 'parts'), {       // スライドごとの音声（ev:＝決算の動画、vd:＝横動画）
-            kindOf: k => (k.startsWith('ev:') ? 'earnings' : k.startsWith('dg:') ? 'digest' : k.startsWith('rk:') ? 'ranking' : k.startsWith('cp:') ? 'compare' : ktYtKind()),
+            kindOf: k => (k.startsWith('ev:') ? 'earnings' : k.startsWith('dg:') ? 'digest' : k.startsWith('rk:') ? 'ranking' : k.startsWith('cp:') ? 'compare' : k.startsWith('mv:') ? 'movers' : ktYtKind()),
             legacy: k => ({ kind: k.startsWith('ev:') ? 'earnings' : 'price', key: k }) });
         const KT_YA    = KTStore.mediaNs('ya',    ktIdbNs('kessanTool-ytAudio', 'kv'), {        // 横動画：ナレーション音声と作業状態
             kindOf: () => ktYtKind(), legacy: ktLegacyYt });
@@ -4757,6 +4909,9 @@ point_2=`;
             document.getElementById('mode-compare').style.display        = mode === 'compare' ? 'flex' : 'none';
             document.getElementById('capture-area-compare').style.display = mode === 'compare' ? 'flex' : 'none';
             if (mode === 'compare' && typeof cpShow === 'function') setTimeout(cpShow, 0);
+            document.getElementById('mode-movers').style.display        = mode === 'movers' ? 'flex' : 'none';
+            document.getElementById('capture-area-movers').style.display = mode === 'movers' ? 'flex' : 'none';
+            if (mode === 'movers' && typeof mvShow === 'function') setTimeout(mvShow, 0);
             document.getElementById('capture-area-price').style.display = (mode === 'price' || mode === 'yt') ? '' : 'none';   // YT動画の右側は、株価分析の横動画と同じもの
             if (typeof ytModeApply === 'function') ytModeApply(mode === 'yt');
 
@@ -5986,7 +6141,7 @@ risk_3=`;
             await KTStore.ready({ collect: (tab, st) => { const c = tabIoCollectFields(tab); c.title = ktTabTitle(tab, (st && st.fields) || {}); return c; } });
             // 種別：このタブで開いていたもの（再読み込み）→ 無ければ、最後に開いていたもの（新しく開いたとき）
             let ktMode0 = 'earnings'; try { ktMode0 = sessionStorage.getItem('kt-mode') || localStorage.getItem('kt-mode-last') || 'earnings'; } catch (e) {}
-            if (!['earnings', 'stock', 'price', 'yt', 'digest', 'ranking', 'compare'].includes(ktMode0)) ktMode0 = 'earnings';
+            if (!['earnings', 'stock', 'price', 'yt', 'digest', 'ranking', 'compare', 'movers'].includes(ktMode0)) ktMode0 = 'earnings';
             YT_CTX = ktMode0 === 'yt' ? 'gen' : 'stock';
             setupDateSync();
 
@@ -6000,7 +6155,7 @@ risk_3=`;
             // 動画タブの欄（vdInit・ytRestoreFields）は、サーバーの行を読む前の localStorage（前に開いていた画面）から入っている。
             // 新規（行が無い）種別は restoreState で上書きされず前の内容が残るので、先に全種別を空に戻してから、行のある種別だけ restoreState で入れ直す（2026-10-06）
             const ktPreReset = KTStore.mode === 'server' && typeof ktResetKindFields === 'function';
-            if (ktPreReset) ['earnings', 'stock', 'price', 'yt', 'digest', 'ranking', 'compare'].forEach(k => { try { ktResetKindFields(k); } catch (e) {} });
+            if (ktPreReset) ['earnings', 'stock', 'price', 'yt', 'digest', 'ranking', 'compare', 'movers'].forEach(k => { try { ktResetKindFields(k); } catch (e) {} });
             const restored = restoreState();
             // 復元で決算日が空のまま（保存した PJ に決算日が無い／全種別を空に戻した後）なら、初期値を入れる
             { const p = document.getElementById('p-date'); if (p && !p.value) { p.value = earnDefaultDate(); p.dispatchEvent(new Event('change')); } }
@@ -8559,7 +8714,7 @@ async function tvcCopy(what){
 function tvcWin(k){let s={};try{s=JSON.parse(localStorage.getItem('kt-tvc-win')||'{}')||{};}catch(e){}return s[k]||{w:TVC[k].w+110,h:TVC[k].h+100};}
 function tvcWinSet(k,v){let s={};try{s=JSON.parse(localStorage.getItem('kt-tvc-win')||'{}')||{};}catch(e){}s[k]=v;try{localStorage.setItem('kt-tvc-win',JSON.stringify(s));}catch(e){}}
 // 拡張（extension/tradingview-capture）が入っていれば、設定・大きさ・拡大は拡張が合わせ、撮った画像も拡張から届く
-let _tvcExt=false,_tvcTok=String(Math.random());   // _tvcTok＝まだ保存していない PJ の見分け（PJ を替えると変わる）
+let _tvcExt=false,_tvcExtV='',_tvcTok=String(Math.random());   // _tvcTok＝まだ保存していない PJ の見分け（PJ を替えると変わる）
 const tvcUrl=()=>{const u=(String(kgGet('tv-url')||'').trim()||'https://jp.tradingview.com/chart/').split(/[?#]/)[0].replace(/\/?$/,'/');return /^https:\/\/([a-z]+\.)?tradingview\.com\/chart\//.test(u)?u:'';};
 // 動画用：見せる週の数。寄る範囲は、動画の部品（StockChartScene の zoomFrom）と同じ決め方
 function tvcWeeks(){
@@ -8599,10 +8754,11 @@ async function tvcOpen(k,set){
 window.addEventListener('message',async e=>{
   const m=e.data;if(e.source!==window||!m||m.ktTvc!=='ext')return;
   if(m.t==='opened'||m.t==='error'||m.t==='shot')clearTimeout(_tvcAck);
-  if(m.t==='hello'){_tvcExt=true;tvcRender();}
-  if(m.t==='error'){if(window._ktKind==='earnings')evTvSay(m.msg);else tvcSay(m.msg);}
+  if(m.t==='hello'){_tvcExt=true;if(m.v)_tvcExtV=String(m.v);tvcRender();}
+  if(m.t==='error'){if(window._ktKind==='movers'){_mvQueue=false;mvSay(m.msg,1);}else if(window._ktKind==='earnings')evTvSay(m.msg);else tvcSay(m.msg);}
   if(m.t==='shot'){
     const done=(ok,msg)=>window.postMessage({ktTvc:'tool',t:'done',id:m.id,ok,msg},location.origin);
+    if(/^m[12]:/.test(m.k)){await mvTvShot(m,done);return;}   // 個別分析まとめ（銘柄ごと）
     // 開いたときと同じ PJ・銘柄のときだけ入れる（別の PJ に入れない）
     if(TVE[m.k]){
       if(m.code!==evTvCode()||(m.pj?m.pj!==KTStore.cur.earnings:m.tok!==_etvTok)||window._ktSwitching){done(false,'ツールで別のPJを開いています。元のPJを開いてください');return;}
@@ -10571,7 +10727,7 @@ function buildVThumb2(text,P,catOver,bare,p2){
 //   ランキング：ラベルなし。上段＝テーマ、下段＝表紙の表記（空なら TOP＋社数。ワースト5 などもある）＋表紙の題。表記の行は欄に入れず、描くときに足す
 //   企業比較：ラベル「数字で銘柄対決」。上段＝2社なら「A／VS／B」（社名は同じ大きさ）、3社以上なら呼び名（無ければ社名を並べる）。下段＝表紙の問い
 // ============================================================
-const GT_LABEL={rk:'',cp:'数字で銘柄対決'};
+const GT_LABEL={rk:'',cp:'数字で銘柄対決',mv:''};
 const gtClean=t=>String(t||'').replace(/[：]/g,' ').trim();   // 「：」は上段と下段の区切りなので、中身からは外す
 function gtRkLabel(){const n=rkRows().filter(r=>r.code||r.name).length;return rkV('rk-label').trim()||('TOP'+(n||5));}
 function gtCpNames(){return cpRows().filter(r=>r.name||r.code).map(r=>gtClean(ktShortName(r.name||r.code)));}
@@ -10581,6 +10737,7 @@ function gtCpTop(){
   return g||names.join('\n')||gtClean(cpThemeFlat());
 }
 function gtAutoText(px){
+  if(px==='mv'){if(!mvActive().length)return '';const l=mvData().title.split('\n').map(gtClean).filter(Boolean);return l[0]+'：'+l.slice(1).join('\n');}
   if(px==='rk'){const top=gtClean(rkV('rk-theme')),hook=gtClean(rkV('rk-hook'));if(!top&&!hook)return '';return top+'：'+hook;}
   const top=gtCpTop(),bot=gtClean(rkV('cp-hook'));if(!top&&!bot)return '';return top+'：'+bot;
 }
@@ -10608,7 +10765,7 @@ function gtAuto(px){
 }
 function gtRedo(px){const t=gtAutoText(px);rkSet(px+'-th',t);rkSet(px+'-th-auto',t);gtInput(px);}
 let _gtTimer={};
-function gtInput(px){(px==='rk'?rkTouch:cpTouch)();clearTimeout(_gtTimer[px]);_gtTimer[px]=setTimeout(()=>gtPreview(px),300);}
+function gtInput(px){(px==='rk'?rkTouch:px==='mv'?mvTouch:cpTouch)();clearTimeout(_gtTimer[px]);_gtTimer[px]=setTimeout(()=>gtPreview(px),300);}
 // 小さく縮めて見せる（高さ h px）
 function gtMini(box,inner,html,h){
   const sc=h/VSLIDE_H;box.style.width=Math.round(VSLIDE_W*sc)+'px';box.style.height=h+'px';
@@ -10626,7 +10783,7 @@ async function gtDownload(px,btn){
   if(btn)btn.disabled=true;
   try{
     const blob=await renderVideoToBlob({html:gtBuild(p),thumb:true});
-    const name=(px==='rk'?'ランキング_'+(rkThemeFlat()||'無題'):'企業比較_'+(cpThemeFlat()||'無題')).replace(/[\/:*?"<>|\s]/g,'')+'_サムネ_縦.png';
+    const name=(px==='mv'?mvFileBase():px==='rk'?'ランキング_'+(rkThemeFlat()||'無題'):'企業比較_'+(cpThemeFlat()||'無題')).replace(/[\/:*?"<>|\s]/g,'')+'_サムネ_縦.png';
     const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000);
   }catch(e){alert('サムネを作れませんでした：'+(e&&e.message||e));}
   finally{if(btn)btn.disabled=false;}
@@ -10656,6 +10813,19 @@ ${GT_RULES}
 
 出力は JSON だけ：{"cands":[{"top":"","bot":""},{"top":"","bot":""},{"top":"","bot":""}]}`;
   }
+  if(px==='mv')return `投資系の動画（株価が大きく動いた銘柄の理由と注目点のまとめ）の、縦のサムネイルの文言を考えてください。
+サムネは上段（黒地・白字・大きく）と下段（白地・青字）の2段です。
+
+- 動画の題：${mvData().title.replace(/\n/g,' ')}
+- 銘柄：${mvData().stocks.map(s=>s.name+(s.pct!=null?' '+(s.pct>0?'+':'')+s.pct.toFixed(1)+'%':'')+(s.short?'（'+s.short+'）':'')).join('、')}
+
+条件：
+- "top"：上段。どんな銘柄の話かが一目でわかる言葉。1〜2行、1行7字以内（行は「\\n」で分ける）。
+- "bot"：下段。何がわかる動画か。名詞で終える。1〜2行、1行8字以内。
+- 材料に無い数字を入れない。
+${GT_RULES}
+
+出力は JSON だけ：{"cands":[{"top":"","bot":""},{"top":"","bot":""},{"top":"","bot":""}]}`;
   const names=gtCpNames(),about=rkJson('cp-about',{})||{};
   return `投資系の縦のショート動画（企業比較「数字で銘柄対決」）のサムネイルの文言を考えてください。
 サムネは上段（黒地・白字・大きく）と下段（白地・青字）の2段です。左上に「数字で銘柄対決」のラベルがツールで入ります。
@@ -10678,11 +10848,12 @@ let _gtCands={};
 function gtCandText(px,c){
   const nl=t=>gtClean(String(t||'').replace(/\\n|／/g,'\n')).split('\n').map(x=>x.trim()).filter(Boolean).join('\n');
   if(px==='rk')return (nl(c.top)||gtClean(rkV('rk-theme')))+'：'+nl(c.bot);
+  if(px==='mv')return nl(c.top)+'：'+nl(c.bot);
   const top=gtCpNames().length===2?gtCpTop():(nl(c.top)||gtCpTop());
   return top+'：'+nl(c.bot);
 }
 async function gtAi(px,btn){
-  if(!gtAutoText(px)){gtStatus(px,px==='rk'?'先にテーマを入れてください':'先に比べる会社を入れてください','error');return;}
+  if(!gtAutoText(px)){gtStatus(px,px==='rk'?'先にテーマを入れてください':px==='mv'?'先に銘柄を入れてください':'先に比べる会社を入れてください','error');return;}
   if(btn)btn.disabled=true;gtStatus(px,'サムネの文を考えています…','');
   try{
     const res=await aiFetch('/api/analyze',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({prompt:gtPrompt(px),models:saAutoModelChain('high',String(kgGet(px+'-th-model')||'')),json:true,temperature:0.8})});   // モデルは ⚙ 共通設定（空＝自動）
@@ -17157,6 +17328,7 @@ const TAB_IO={
   yt:      {label:'YT動画',    roots:['#mode-yt'],                                           codeId:null,            nameId:'yt-g-theme'},
   ranking: {label:'ランキング', roots:['#mode-ranking'],                                      codeId:null,            nameId:'rk-theme'},
   compare: {label:'企業比較', roots:['#mode-compare'],                                      codeId:null,            nameId:'cp-theme'},
+  movers:  {label:'個別分析まとめ', roots:['#mode-movers'],                                   codeId:null,            nameId:'mv-title'},
   digest:  {label:'決算まとめ', roots:['#mode-digest','#dg-thbox'],                            codeId:null,            nameId:'dg-title'},   // #dg-thbox＝右側のサムネの欄（文・中段の一文）。前は右側が保存の範囲に入っておらず、サムネの文が PJ に残らなかった（2026-11-08）
 };
 // ============================================================
@@ -17305,6 +17477,7 @@ function ktKindAfterOpen(kind,json){
   if(kind==='digest'){try{dgAfterOpen(json);}catch(e){console.warn('[digest]',e);}return;}
   if(kind==='ranking'){try{rkAfterOpen(json);}catch(e){console.warn('[ranking]',e);}return;}
   if(kind==='compare'){try{cpAfterOpen(json);}catch(e){console.warn('[compare]',e);}return;}
+  if(kind==='movers'){try{mvAfterOpen(json);}catch(e){console.warn('[movers]',e);}return;}
   if(kind==='earnings'){
     window._earnFetched=j.earnFetched||null;
     evTvReset();
@@ -17348,6 +17521,7 @@ async function ktKindReload(kind){
   if(kind==='digest'){await dgLoadItems(true);return;}
   if(kind==='ranking'){await ktReloadRanking();return;}
   if(kind==='compare'){await ktReloadCompare();return;}
+  if(kind==='movers'){await ktReloadMovers();return;}
   if(kind==='earnings'){
     window._earnFiles=[];await restoreEarnFiles();
     await evTvLoad();
@@ -17431,12 +17605,14 @@ function ktTabReady(tab){
   if(tab==='digest')return typeof dgIds==='function'&&dgIds().length>0;
   if(tab==='ranking')return !!String((document.getElementById('rk-theme')||{}).value||'').trim();
   if(tab==='compare')return !!String((document.getElementById('cp-theme')||{}).value||'').trim();
+  if(tab==='movers')return typeof mvActive==='function'&&mvActive().length>0;
   return true;
 }
 function ktTabTitle(tab,fields){
   const t=TAB_IO[tab];if(!t)return '';
   const cd=t.codeId?fields[t.codeId]:'';let nm=t.nameId?fields[t.nameId]:'';
   if(tab==='yt'&&!(nm&&String(nm).trim()))nm=fields['yt-a-n-title']||fields['yt-p-t1']||'';   // テーマが空なら note のタイトル → 動画タイトル案
+  if(tab==='movers'){try{nm=JSON.parse(fields['mv-rows']||'[]').filter(r=>r&&r.code).map(r=>r.name||r.code).join('・')||nm;}catch(e){}}   // 一覧では、題より銘柄の並びのほうが見分けやすい
   return [cd,nm].filter(v=>v!=null&&String(v).trim()).map(v=>String(v).trim()).join(' ').slice(0,80);
 }
 // タブ内のフォーム要素をすべて集める（動画サブタブなど JS で作った欄も含む）
@@ -18347,7 +18523,7 @@ const DG_OUTRO_DEF='今回ご紹介した決算は、ブログでさらに詳し
 const DG_OUTRO_OLD='noteでも、決算の解説を発信しています。詳しくは概要欄のリンクか、QRコードを読み込んでご覧ください。';   // 前の既定（ブログの案内を足す前。すみぽん 2026-11-03）
 // note の案内（動画の最後のスライド）の初期値と、設定のあるジャンル（すみぽん 2026-12-18）
 const NT_DEF={title:'noteで｜個別銘柄を深掘り',sub:'業績・事業の強み・株価の動きを分析',cap:'詳細はQRコードから',url:'https://note.com/sumikko_money/n/n0bec2232968b',script:'noteでは、個別銘柄の下値余地や今後の株価シナリオを分析しています。詳しくはプロフィールのリンク、またはQRコードからどうぞ。'};
-const NT_GENRES=[['earn','決算分析'],['digest','決算まとめ'],['cp','企業比較'],['rk','ランキング']];
+const NT_GENRES=[['earn','決算分析'],['digest','決算まとめ'],['cp','企業比較'],['mv','個別分析まとめ'],['rk','ランキング']];
 const KG_ITEMS=[
   {g:'thumb',key:'th3',label:'株価分析：3段目の初期値',ids:[],def:'#底値#と%４つの反転サイン%'},
   ...[['thv1','上段','{期間}｜{変動}'],['thv2','中段','{中段}'],['thv3','下段','{下段}']].map(([k,n,d])=>({g:'thumb',key:k,label:'株価分析：縦サムネの'+n,ids:[],def:d,
@@ -18393,7 +18569,7 @@ const KG_ITEMS=[
   {g:'note',key:'nt-cap',label:'QRコードの下の文言',ids:[],def:NT_DEF.cap},
   {g:'note',key:'nt-url',label:'QRコードのURL',ids:[],def:NT_DEF.url,tip:'QRコードと、概要欄の note のリンクに使います'},
   {g:'note',key:'nt-img',label:'画像投稿にも入れる',ids:[],def:'1',opts:[['1','入れる'],['0','入れない']],tip:'決算分析の「画像投稿」の最後の1枚と、投稿文のハッシュタグの前に入れます（文言・QR は動画と同じ）'},
-  {g:'note',key:'nt-script',label:'台本（読み上げ）',ids:[],area:1,def:NT_DEF.script,tip:'横の動画（決算まとめ）では「プロフィール」を「概要欄」に置き換えて読みます'},
+  {g:'note',key:'nt-script',label:'台本（読み上げ）',ids:[],area:1,def:NT_DEF.script,tip:'横の動画（決算まとめ）では「プロフィール」を「概要欄」に置き換えて読みます。個別分析まとめは横・縦が同じ声なので、「リンク」とだけ読みます'},
   ...NT_GENRES.flatMap(([g])=>[
     ...(g==='digest'?[{g:'note-'+g,key:'nt-cap@digest',label:'QRコードの下の文言（最後）',ids:[],def:'',tip:'空なら共通の文言'},{g:'note-'+g,key:'nt-cap-bridge@digest',label:'QRコードの下の文言（つなぎ）',ids:[],def:'',tip:'銘柄と銘柄の間の「つなぎ」の QR の下。空なら共通の文言'}]
       :[{g:'note-'+g,key:'nt-cap@'+g,label:'QRコードの下の文言',ids:[],def:'',tip:'空なら共通の文言'}]),
@@ -18405,6 +18581,7 @@ const KG_ITEMS=[
   {g:'model-digest',key:'dg-model',label:'サムネの一文',ids:[],optsFrom:'ev-viz-model',def:'',tip:'決算まとめのサムネの中段の一文（✨ API で作る）に使う AI のモデル（初期値ではなく、いつもこの値）。「自動」は Gemini を上位から順に'},
   {g:'model-rk',key:'rk-th-model',label:'サムネの文言（3案）',ids:[],optsFrom:'ev-viz-model',def:'gemini-3.5-flash-lite',tip:'ランキングのサムネの文言（✨ 文言を3案作る）に使う AI のモデル（初期値ではなく、いつもこの値）。「自動」は Gemini を上位から順に'},
   {g:'model-cp',key:'cp-th-model',label:'サムネの文言（3案）',ids:[],optsFrom:'ev-viz-model',def:'gemini-3.5-flash-lite',tip:'企業比較のサムネの文言（✨ 文言を3案作る）に使う AI のモデル（初期値ではなく、いつもこの値）。「自動」は Gemini を上位から順に'},
+  {g:'model-mv',key:'mv-th-model',label:'サムネの文言（3案）',ids:[],optsFrom:'ev-viz-model',def:'gemini-3.5-flash-lite',tip:'個別分析まとめのサムネの文言（✨ 文言を3案作る）に使う AI のモデル（初期値ではなく、いつもこの値）。「自動」は Gemini を上位から順に'},
   ...KG_SNS.map(([k,n])=>({g:'snsstock',key:'yt-f-'+k+'@stock',label:n,ids:['yt-f-'+k],ctx:'stock',area:1,def:YT_SNS_FIXED[k]})),
   ...KG_SNS.map(([k,n])=>({g:'snsgen',key:'yt-f-'+k+'@gen',label:n,ids:['yt-f-'+k],ctx:'gen',area:1,def:YT_SNS_FIXED_GEN[k]})),
   ...[['rect','四角枠',YN_COL.green],['underline','下線',YN_COL.red],['highlight','ハイライト',YN_COL.yellow]].map(([t,n,c])=>({g:'mark',key:'mark-'+t,label:n,ids:[],def:c,
@@ -19658,7 +19835,7 @@ async function rkTts(text){
 }
 // ---- BGM をジャンルごとに選ぶ（⚙ 設定の BGM 一覧から。すみぽん 2026-11-30） ----
 // 保存先：ランキング bgm:rk・企業比較 bgm:cp・それ以外（分析動画・株価分析・決算まとめ）bgm:viz。動画の操作部の上にプルダウンを置く
-const KT_BGM_LABEL={'bgm:rk':'ランキングだけ','bgm:cp':'企業比較だけ','bgm:viz':'分析動画・株価分析・決算まとめで共通'};
+const KT_BGM_LABEL={'bgm:rk':'ランキングだけ','bgm:cp':'企業比較だけ','bgm:mv':'個別分析まとめだけ','bgm:viz':'分析動画・株価分析・決算まとめで共通'};
 function ktBlobSeconds(blob){return new Promise(res=>{try{const u=URL.createObjectURL(blob),a=new Audio();a.preload='metadata';a.onloadedmetadata=()=>{const d=a.duration;URL.revokeObjectURL(u);res(isFinite(d)?d:null);};a.onerror=()=>{URL.revokeObjectURL(u);res(null);};a.src=u;}catch(e){res(null);}});}
 async function ktBgmPick(ctlId,key,remount){
   const ctl=document.getElementById(ctlId);if(!ctl||!ctl.parentNode)return;
@@ -20509,6 +20686,602 @@ function rkImgPrompt(slot){
 //                 cp-ai（台本作成の答え）・cp-settings（部品の設定）
 // ファイル（KT_FILES）：cp:img:top（トップ画像）・cp:fin:<コード>（決算資料）。読み上げ（KT_TTS）：cp:nar:<場面 id>。BGM は分析動画と共通の bgm:viz
 // 使い回す関数（ランキング）：rkV・rkSet・rkBusy・rkParseJson・rkFcPrompt・rkFcCk・rkFix・rkDecodeHtml・rkHtmlFile・rkShrinkImage・RK_YF_SUFFIX・RK_ENGINES・rkEngineUrl・rkNoteHits・jpDateRk
+// ============================================================
+// 📑 個別分析まとめ：1〜10銘柄の変動率・チャート・下落／上昇の理由・今後の注目点を1本に（部品は KessanViz.movers）
+// 仕様 docs/design/2026-12-30_個別分析まとめ_引き継ぎ.md／実装 docs/impl/2026-12-30_個別分析まとめ.md
+// 欄（PJ に保存）：mv-title・mv-yt-title・mv-desc・mv-ig-caption・mv-dict・mv-voice-*・mv-th
+// 裏の欄（JSON）：mv-rows [{code,name,period,date,ashi,pct（手入力）,info:{key,asof,close,base:{date,price}},tv:{sig,pct,base,base_date,now,now_date}}]
+//                 mv-ana {コード:{down,up,watch:[{text,date}],short,sources}}・mv-ai（台本作成の答え）・mv-settings（部品の設定）
+// ファイル（KT_FILES）：mv:tv:<コード>（TradingView の画像）・mv:kabu:<コード>（株探の履歴）。読み上げ（KT_TTS）：mv:nar:<場面 id>
+// 変動率の優先順：手入力 ＞ TradingView（スクリプトが計算した値）＞ 株探
+// ============================================================
+const MV_MAX=10;
+const MV_PERIODS=[['prev','前日比'],['1w','1週間'],['1m','1か月'],['3m','3か月'],['6m','6か月'],['1y','1年'],['ytd','年初来'],['high','高値から'],['low','安値から'],['date','日付を指定']];
+let _mvHandle=null,_mvTv={},_mvKabu={},_mvTimer=null,_mvSeq=0,_mvTok=String(Math.random()),_mvQueue=false,_mvOpen={},_mvImgOut=null;
+const mvRows=()=>{const a=rkJson('mv-rows',[]);return Array.isArray(a)?a:[];};
+const mvSetRows=a=>rkSetJson('mv-rows',a);
+const mvActive=()=>mvRows().filter(r=>r.code).slice(0,MV_MAX);
+const mvNorm=c=>String(c||'').normalize('NFKC').trim().toUpperCase().replace(/\.T$/,'').replace(/^(NASDAQ|NYSE|TSE)[:：]\s*/,'').replace(/[^0-9A-Z.\-]/g,'');
+function mvTouch(){try{KTStore.touch('movers','input');}catch(e){}if(typeof saveState==='function')saveState();}
+function mvStatus(msg,kind){
+  const color=kind==='error'?'#ef4444':kind==='ok'?'#16a34a':'var(--text-sub)';
+  const el=document.getElementById('mv-status');if(el){el.textContent=msg||'';el.style.display=msg?'block':'none';el.style.color=color;}
+  if(_rkNear&&_rkNear.isConnected&&_rkNear.closest('#mode-movers')){let n=_rkNear.nextElementSibling;
+    if(!n||!n.classList.contains('rk-near')){n=document.createElement('div');n.className='rk-near';n.style.cssText='font-size:11px;font-weight:700;white-space:pre-wrap;';_rkNear.after(n);}
+    n.textContent=msg||'';n.style.display=msg?'block':'none';n.style.color=color;}
+}
+function mvChanged(sns){mvTouch();if(sns)return;clearTimeout(_mvTimer);_mvTimer=setTimeout(()=>{gtAuto('mv');mvRenderInfo();mvRenderCheck();mvMount();},500);}
+async function mvPasteTo(id){try{const t=await navigator.clipboard.readText();rkSet(id,t);mvTouch();}catch(e){alert('クリップボードを読めませんでした。手で貼り付けてください。');}}
+function mvTab(t){
+  const tabs=['stocks','chart','video','sns'];
+  t=tabs.includes(t)?t:'stocks';ktTabSet('kt-mv-tab',t);
+  document.querySelectorAll('#mode-movers .sa-subtab[data-mtab]').forEach(b=>b.classList.toggle('active',b.dataset.mtab===t));
+  tabs.forEach(k=>{const el=document.getElementById('mv-pane-'+k);if(el)el.style.display=k===t?'flex':'none';});
+  if(t==='sns')gtAuto('mv');
+}
+
+// ---- 期間 → 基準の日・足・本数 ----
+const mvDay=s=>Date.parse(s+'T00:00:00Z');
+const mvIso=t=>new Date(t).toISOString().slice(0,10);
+/** n か月前の同じ日（その日が無い月は月末） */
+function mvMonthsAgo(iso,n){const [y,m,d]=iso.split('-').map(Number),t=new Date(Date.UTC(y,m-1-n,1)),last=new Date(Date.UTC(t.getUTCFullYear(),t.getUTCMonth()+1,0)).getUTCDate();return mvIso(Date.UTC(t.getUTCFullYear(),t.getUTCMonth(),Math.min(d,last)));}
+/** 基準にする日（休みの日なら、その前の営業日の終値を使う）。高値・安値・前日比は株価を取ると決まる */
+function mvBaseTarget(r,asof){
+  if(!asof)return '';
+  const p=r.period||'1m';
+  if(p==='1w')return mvIso(mvDay(asof)-7*864e5);
+  if(/^\d+m$/.test(p))return mvMonthsAgo(asof,parseInt(p,10));
+  if(p==='1y')return mvMonthsAgo(asof,12);
+  if(p==='ytd')return (+asof.slice(0,4)-1)+'-12-31';
+  if(p==='date')return /^\d{4}-\d{2}-\d{2}$/.test(r.date||'')&&r.date<asof?r.date:'';
+  return '';
+}
+const mvKey=r=>[r.code,r.period||'1m',r.period==='date'?r.date||'':''].join('|');
+const mvInfo=r=>r.info&&r.info.key===mvKey(r)?r.info:null;
+/** チャートの条件。期間・足・株価の日のどれかが変わると sig が変わり、前の画像は使わない */
+function mvSpec(r){
+  const inf=mvInfo(r);if(!inf||!inf.asof)return null;
+  const p=r.period||'1m',how=p==='high'||p==='low'||p==='prev'?p:'close',base=how==='prev'?'':(how==='close'?mvBaseTarget(r,inf.asof):(inf.base||{}).date||'');
+  if(how!=='prev'&&!base)return null;
+  const days=how==='prev'?1:Math.max(1,Math.round((mvDay(inf.asof)-mvDay(base))/864e5));
+  const ashi=r.ashi==='D'||r.ashi==='W'?r.ashi:days<=95?'D':'W';
+  const bars=ashi==='D'?Math.max(p==='prev'?30:p==='1w'?45:60,Math.min(260,Math.round(days*.69*1.4))):Math.max(53,Math.min(260,Math.round(days/7*1.15)));
+  return {how,base,asof:inf.asof,ashi,bars,sig:[mvKey(r),how,base,inf.asof,ashi,bars].join('|')};
+}
+const mvNum=s=>{const n=parseFloat(String(s==null?'':s).normalize('NFKC').replace(/[,\s円$%]/g,'').replace(/[−－–]/g,'-'));return isFinite(n)?n:null;};
+/** 変動率と、その元の株価 */
+function mvPct(r){
+  const inf=mvInfo(r),sp=mvSpec(r),tv=r.tv&&sp&&r.tv.sig===sp.sig?r.tv:null,b=inf&&inf.base;
+  const auto=tv?{pct:tv.pct,src:'TradingView',base:tv.base,base_date:tv.base_date,price:tv.now,price_date:tv.now_date}
+    :b&&b.price>0&&inf.close>0?{pct:(inf.close/b.price-1)*100,src:'株探',base:b.price,base_date:b.date,price:inf.close,price_date:inf.asof}
+    :{pct:null,src:'',base:null,base_date:(sp&&sp.base)||null,price:inf?inf.close:null,price_date:inf?inf.asof:null};
+  const m=mvNum(r.pct);
+  return m==null?{...auto,auto:auto.pct}:{...auto,pct:m,src:'手入力',auto:auto.pct};
+}
+function mvBasis(r,q){
+  const p=r.period||'1m',d=q.base_date||'',y=d&&q.price_date&&d.slice(0,4)!==q.price_date.slice(0,4)?+d.slice(0,4)+'/':'',md=d?'（'+y+(+d.slice(5,7))+'/'+(+d.slice(8,10))+'）':'';
+  if(p==='date')return d?y+(+d.slice(5,7))+'/'+(+d.slice(8,10))+' から':'';
+  return ({prev:'前日','1w':'1週間前','1m':'1か月前','3m':'3か月前','6m':'6か月前','1y':'1年前',ytd:'昨年末',high:'高値',low:'安値'}[p]||'')+md+'から';
+}
+/** 足の日付：日足は撮ったときの日付、週足は右端の週から1週ずつ戻す */
+function mvChart(r){
+  const sp=mvSpec(r);if(!sp)return null;
+  const g=_mvTv[r.code];
+  if(g&&g.sig===sp.sig){const m=g.meta,end=Date.parse(m.end);
+    return {ashi:sp.ashi,dates:sp.ashi==='D'?m.dates:Array.from({length:m.weeks},(_,i)=>mvIso(end-(m.weeks-1-i)*6048e5)),image:{url:g.url,left:m.left,right:m.right,hi:m.hi,lo:m.lo,top:m.top,low:m.low,base:m.base},credit:'チャート：TradingView'};}
+  const k=_mvKabu[r.code];
+  if(k&&k.sig===sp.sig&&k.bars.length>1)return {ashi:sp.ashi,dates:k.bars.map(b=>b.d),bars:k.bars,credit:'株価：株探'};
+  return null;
+}
+const mvAna=()=>rkJson('mv-ana',{})||{};
+function mvAutoTitle(rows){
+  const ps=rows.map(r=>mvPct(r).pct).filter(v=>v!=null&&v!==0);
+  const w=ps.length&&ps.every(v=>v<0)?'下落した銘柄':ps.length&&ps.every(v=>v>0)?'上昇した銘柄':'大きく動いた銘柄';
+  return w+'の\n理由と注目点';
+}
+function mvData(){
+  const rows=mvActive(),ana=mvAna();
+  const items=a=>(Array.isArray(a)?a:[]).map(x=>typeof x==='string'?{text:x}:x).filter(x=>x&&String(x.text||'').trim()).map(x=>({text:String(x.text).trim(),date:String(x.date||'').trim()||null}));
+  const stocks=rows.map(r=>{const q=mvPct(r),a=ana[r.code]||{};
+    return {code:r.code,name:r.name||r.code,currency:rkMarket(r.code)==='us'?'USD':'JPY',pct:q.pct,basis:mvBasis(r,q),base_price:q.base,base_date:q.base_date,price:q.price,price_date:q.price_date,chart:mvChart(r),
+      down:items(a.down),up:items(a.up),watch:items(a.watch),short:String(a.short||'').trim()||null,sources:(a.sources||[]).map(s=>typeof s==='string'?s:s&&s.name).filter(Boolean).slice(0,3)};});
+  const ds=[...new Set(stocks.map(s=>s.price_date).filter(Boolean))].sort(),md=d=>(+d.slice(5,7))+'/'+(+d.slice(8,10));
+  return {title:rkV('mv-title').trim()||mvAutoTitle(rows),date_label:!ds.length?null:ds.length===1?jpDateRk(ds[0])+'時点':md(ds[0])+'〜'+md(ds[ds.length-1])+' 時点の株価',stocks};
+}
+
+// ---- 左の欄 ----
+function mvAdd(){const a=mvRows();if(a.length>=MV_MAX){alert(MV_MAX+'銘柄までです');return;}const p=a.length?a[a.length-1].period:'1m';a.push({code:'',name:'',period:p||'1m',date:'',ashi:'',pct:''});mvSetRows(a);mvTouch();mvRenderList();const el=document.querySelectorAll('#mv-list [data-f="code"]');if(el.length)el[el.length-1].focus();}
+function mvEdit(i,k,v){
+  const a=mvRows(),r=a[i];if(!r)return;
+  if(k==='code'){
+    v=mvNorm(v);if(v===r.code){mvRenderList();return;}
+    if(v&&a.some((x,j)=>j!==i&&x.code===v)){alert(v+' はもう入っています');mvRenderList();return;}
+    r.code=v;r.name='';r.pct='';delete r.info;delete r.tv;   // 前の銘柄の値を残さない
+  }else r[k]=v;
+  mvSetRows(a);
+  if(k==='code'||k==='period')mvRenderList();
+  if(k==='code'){mvRenderAna();mvRenderCharts();}
+  if(k==='name'||k==='code')mvRenderAnaHeads();
+  mvChanged();
+}
+function mvMove(i,d){const a=mvRows(),j=i+d;if(j<0||j>=a.length)return;[a[i],a[j]]=[a[j],a[i]];mvSetRows(a);mvRenderAll();mvChanged();}
+async function mvDel(i){
+  const a=mvRows(),r=a[i];if(!r)return;
+  if(r.code&&(mvAna()[r.code]||_mvTv[r.code])&&!confirm((r.name||r.code)+' を外しますか？（チャートの画像と理由・注目点も消えます）'))return;
+  a.splice(i,1);mvSetRows(a);
+  if(r.code){const n=mvAna();delete n[r.code];rkSetJson('mv-ana',n);delete _mvTv[r.code];delete _mvKabu[r.code];for(const k of ['tv','kabu'])KT_FILES.del('mv:'+k+':'+r.code).catch(()=>{});}
+  mvRenderAll();mvChanged();
+}
+function mvRenderList(){
+  const el=document.getElementById('mv-list');if(!el)return;
+  const a=mvRows(),b='class="btn-sm" style="flex:none;padding:2px 6px;"';
+  el.innerHTML=a.map((r,i)=>`<div style="border:1px solid var(--border);border-radius:6px;padding:4px 6px;display:flex;flex-direction:column;gap:3px;">
+<div style="display:flex;gap:4px;align-items:center;font-size:11px;"><b style="flex:none;width:1.4em;">${i+1}</b><input type="text" data-f="code" value="${esc(r.code||'')}" placeholder="コード" title="証券コードか、米国株のティッカー" style="flex:none;width:5.2em;min-width:0;font-size:12px;padding:3px 5px;" onchange="mvEdit(${i},'code',this.value)"><input type="text" value="${esc(r.name||'')}" placeholder="社名（株価の取得で入ります）" style="flex:1;min-width:0;font-size:12px;padding:3px 5px;" oninput="mvEdit(${i},'name',this.value)"><button ${b} onclick="mvMove(${i},-1)" title="上へ">▲</button><button ${b} onclick="mvMove(${i},1)" title="下へ">▼</button><button ${b} onclick="mvDel(${i})" title="外す">×</button></div>
+<div style="display:flex;gap:4px;align-items:center;font-size:11px;"><select style="flex:none;font-size:11px;padding:3px;" title="どこからの変動率か" onchange="mvEdit(${i},'period',this.value)">${MV_PERIODS.map(([v,l])=>`<option value="${v}"${(r.period||'1m')===v?' selected':''}>${l}</option>`).join('')}</select>${r.period==='date'?`<input type="date" value="${esc(r.date||'')}" style="flex:none;font-size:11px;padding:2px;" onchange="mvEdit(${i},'date',this.value)">`:''}<span data-info="${i}" style="flex:1;min-width:0;"></span></div></div>`).join('');
+  mvRenderInfo();
+}
+/** 取った値の表示だけ描き直す（入力中の欄に触らない） */
+function mvRenderInfo(){
+  const a=mvRows();
+  document.querySelectorAll('#mv-list [data-info]').forEach(el=>{
+    const r=a[+el.dataset.info];if(!r||!r.code){el.textContent='';return;}
+    const q=mvPct(r),b=mvBasis(r,q);
+    if(q.pct==null){el.textContent=r.period==='date'&&!r.date?'日付を入れてください':mvInfo(r)?'基準の日の株価は、TradingView か手入力で':'📥 株価を取得してください';el.style.color='#d97706';return;}
+    el.style.color='var(--text-sub)';el.innerHTML=esc(b)+' <b style="color:'+(q.pct<0?'#dc2626':'#16a34a')+';">'+(q.pct>0?'+':'')+q.pct.toFixed(1)+'%</b>（'+q.src+'）';
+  });
+  mvRenderCharts();
+}
+function mvRenderCheck(){
+  const el=document.getElementById('mv-check');if(!el)return;
+  if(!mvActive().length||!window.KessanViz||!KessanViz.movers){el.innerHTML='';return;}
+  const w=KessanViz.movers.warnings(mvData(),KessanViz.movers.ensureSettings(rkJson('mv-settings',null)));
+  for(const r of mvActive()){const q=mvPct(r);if(q.src==='手入力'&&q.auto!=null&&Math.abs(q.auto-q.pct)>.5)w.push((r.name||r.code)+'：手入力の変動率（'+q.pct+'%）が、株価から計算した '+q.auto.toFixed(1)+'% と違います');}
+  el.innerHTML=w.length?'<div style="padding:6px 8px;background:#fff7ed;border:1px solid #fed7aa;border-radius:6px;color:#9a3412;"><b>確かめること</b><ul style="margin:4px 0 0;padding-left:18px;">'+w.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul></div>':'<div style="color:#16a34a;">✔ 足りないデータはありません</div>';
+}
+function mvRenderAll(){mvRenderList();mvRenderAna();mvRenderCheck();gtAuto('mv');}
+
+// ---- 株価（株探）：社名・いまの株価・基準の日の株価 ----
+async function mvGet(q){const res=await fetch('/api/fetch-stock?'+new URLSearchParams(q));if(!res.ok&&res.status!==400)throw new Error('HTTP '+res.status);const j=await res.json();if(!j||!j.ok)throw new Error((j&&j.reason)||'取得できませんでした');return j;}
+async function mvFetchOne(r){
+  const market=rkMarket(r.code),p=r.period||'1m',hl=p==='high'||p==='low',code=r.code;
+  const d=await mvGet({code,market,lite:hl?'1':'2'}),cur=d.current;
+  if(!cur||!cur.date||!mvNum(cur.close))throw new Error('いまの株価を読めませんでした');
+  const inf={key:mvKey(r),asof:cur.date,close:mvNum(cur.close),base:null};
+  if(hl){
+    // 52週の高値（安値）。それより前にもっと高い（安い）月があれば、その日を探す（株価分析の saResolveBase と同じ）
+    let hit=d[p]&&d[p].date?d[p]:null;const beats=(a,b)=>p==='high'?mvNum(a)>mvNum(b):mvNum(a)<mvNum(b);
+    for(const x of (d.older&&d.older[p])||[]){
+      if(hit&&!beats(x.price,hit.price))break;
+      const j=await mvGet({code,market,find:x.month,price:x.price,side:p,from:cur.date}),g=j.found||j.best;
+      if(g&&(!hit||beats(g.price,hit.price)))hit=g;if(j.found)break;
+    }
+    if(!hit)throw new Error((p==='high'?'高値':'安値')+'の日を読めませんでした');
+    inf.base={date:hit.date,price:mvNum(hit.price)};
+  }else if(p==='prev'){if(d.prev)inf.base={date:d.prev.date,price:mvNum(d.prev.close)};}
+  else{
+    const to=mvBaseTarget(r,cur.date);if(!to)throw new Error('日付を入れてください（株価の日より前）');
+    const rows=(d.days||[]).filter(x=>x&&x.date&&mvNum(x.close)).sort((a,b)=>a.date<b.date?1:-1);let hit=rows[rows.length-1]&&rows[rows.length-1].date<=to?rows.find(x=>x.date<=to):null;
+    // 1ページ目より前：その日のページだけ読む。休みの日なら、前の平日へさかのぼる（2日ずつ、3回まで）
+    if(!hit&&(mvDay(cur.date)-mvDay(to))/864e5<(market==='us'?1000:440)){
+      const c=[];for(let t=mvDay(to);c.length<6;t-=864e5){const w=new Date(t).getUTCDay();if(w&&w<6&&!/-(12-31|01-0[1-3])$/.test(market==='jp'?mvIso(t):''))c.push(mvIso(t));}
+      for(let i=0;i<6&&!hit;i+=2){const j=await mvGet({code,market,lite:'2',dates:c[i]+','+c[i+1]});hit=[c[i],c[i+1]].map(x=>(j.days||[]).find(y=>y&&y.date===x&&mvNum(y.close))).find(Boolean)||null;}
+    }
+    if(hit)inf.base={date:hit.date,price:mvNum(hit.close)};
+  }
+  return {inf,name:d.name||''};
+}
+async function mvFetchAll(btn){
+  const list=mvActive(),seq=_mvSeq;if(!list.length){alert('証券コードを入れてください');return;}
+  const errs=[];rkBusy(btn,true,'取得中');
+  try{
+    for(const [n,r] of list.entries()){
+      mvStatus((n+1)+'/'+list.length+' '+r.code+' の株価を取っています…','info');
+      try{
+        const g=await mvFetchOne(r);if(seq!==_mvSeq)return;   // 途中で PJ を替えた
+        const a=mvRows(),x=a.find(y=>y.code===r.code);if(!x||mvKey(x)!==g.inf.key)continue;   // 途中で期間を変えた
+        x.info=g.inf;if(!String(x.name||'').trim())x.name=ktShortName(g.name);mvSetRows(a);
+        if(!g.inf.base)errs.push((x.name||r.code)+'：基準の日の株価が株探にありません。「📈 チャート」で TradingView を撮るか、手で入れてください');
+      }catch(e){if(seq!==_mvSeq)return;errs.push(r.code+'：'+((e&&e.message)||e));}
+    }
+    mvTouch();mvStatus(errs.length?errs.join('\n'):'株価を入れました',errs.length?'error':'ok');
+    mvRenderAll();mvMount();
+  }finally{rkBusy(btn,false);}
+}
+
+// ---- 理由と注目点（外の AI に Web で調べてもらい、答えを貼る） ----
+function mvAnaPrompt(){
+  const rows=mvActive();
+  const list=rows.map((r,i)=>{const q=mvPct(r);return `${i+1}. ${r.name||''}（${r.code}・${rkMarket(r.code)==='us'?'米国株':'日本株'}）：${mvBasis(r,q)||''}${q.price_date?' '+q.price_date+' まで':''}${q.pct!=null?' '+(q.pct>0?'+':'')+q.pct.toFixed(1)+'%':''}`;}).join('\n');
+  return `次の${rows.length}銘柄について、株価が動いた理由と今後の注目点を Web で調べてください。投資家向けの動画と画像投稿（1銘柄1枚のスライド）に使います。
+
+## 銘柄と期間（変動率は計算済み。直さないでください）
+${list}
+
+## 調べ方
+- 期間中の値動きの大きかった日を確かめ、その日に出た会社の発表・決算・業績予想の修正・証券会社の評価の変更・業界や市場全体の動きを調べる。
+- 会社の公式資料（決算短信・適時開示・IR・SEC の提出書類）と、報道機関の記事を使う。まとめサイト・掲示板・個人のブログは使わない。
+- 理由は、その日の値動きとの結びつきが資料や記事で確かめられるものを書く。結びつきが推測のときは「〜との見方が広がった」のように、だれの見方かがわかる書き方にする。
+
+## 書くこと（銘柄ごと）
+- down：下落の理由。株価を下げた材料を、影響の大きい順に1〜3個。
+- up：上昇の理由。株価を上げた・支えた材料を、影響の大きい順に1〜3個。
+- 株価が動いた向きの理由（下がった銘柄なら down、上がった銘柄なら up）は必ず2〜3個。反対の向きは、期間中に実際に材料があったものだけにし、無ければ空の配列にする。
+- watch：今後の注目点を2〜3個。決算発表・新製品・制度の変更など、これから株価を動かしそうなことと、何を見るか。日付がわかる予定は date に入れる。
+- short：動いた向きのいちばんの理由を、名詞で終わる短い言葉で（18字以内）。
+- sources：使った資料・記事の名前・日付・URL。
+
+## 書き方
+- 1個は1文で、40字以内。やさしい日本語で、具体的な数字や出来事を入れる。文の最後の「。」は付けない。
+- 無いこと自体を文にしない（「材料は見当たらない」のような文は入れない）。
+- 買い・売りをすすめる言い方、目標株価を根拠にした割安・割高の判断、株価の予想は書かない。
+- 引用の印・脚注・リンクを文の中に入れない。
+
+## 動画の題（title）
+- 全銘柄に合う、何の動画かが一目でわかる題。2行、1行12字以内で「\\n」で分ける。社名は${rows.length===1?'入れてよい':'入れない'}。
+
+## 出力
+説明のあと、最後に次の形の JSON を、\`\`\`json 〜 \`\`\` のコードブロックに入れて出してください（銘柄は上の順のまま、${rows.length}銘柄すべて。code は上のとおり）。
+\`\`\`json
+{"title":"1行目\\n2行目","stocks":[{"code":"${rows[0]?rows[0].code:'コード'}","down":[{"text":"理由"}],"up":[{"text":"理由"}],"watch":[{"date":"M/D か M月","text":"注目点"}],"short":"いちばんの理由","sources":[{"name":"資料・記事の名前","date":"YYYY-MM-DD","url":"https://…"}]}]}
+\`\`\``;
+}
+function mvCopyAna(btn){if(!mvActive().length){alert('証券コードを入れてください');return;}copyText(mvAnaPrompt(),btn);}
+function mvFcAna(btn){const r=rkV('mv-ana-paste').trim();if(!r){alert('分析の答えを貼り付けてください');return;}copyText(rkFcPrompt(mvAnaPrompt(),r),btn);}
+let _mvAnaLast='';
+function mvApplyAna(text){
+  if(!String(text||'').trim())return;
+  const j=rkParseJson(text),list=j&&(Array.isArray(j.stocks)?j.stocks:null);
+  if(!list){mvStatus('❌ 答えの形が違います（銘柄の JSON がありません）','error');return;}
+  const rows=mvActive(),codes=new Set(rows.map(r=>r.code)),ana=mvAna(),got=[],other=[];
+  const items=a=>(Array.isArray(a)?a:a?[a]:[]).map(x=>typeof x==='string'?{text:x}:x||{}).map(x=>({text:String(x.text||'').replace(/【[^】]*†[^】]*】|\s*\[\d+\]/g,'').replace(/[。\s]+$/,'').trim(),date:String(x.date||'').trim()})).filter(x=>x.text).slice(0,3);
+  for(const s of list){const c=mvNorm(s&&s.code);if(!codes.has(c)){other.push(String((s&&s.code)||'コードなし'));continue;}
+    ana[c]={down:items(s.down),up:items(s.up),watch:items(s.watch),short:String(s.short||'').trim(),sources:(Array.isArray(s.sources)?s.sources:[]).map(x=>typeof x==='string'?{name:x}:{name:String((x&&x.name)||'').trim(),date:String((x&&x.date)||'').trim(),url:/^https?:\/\//.test((x&&x.url)||'')?x.url:''}).filter(x=>x.name)};got.push(c);}
+  if(!got.length){mvStatus('❌ いまの銘柄と合うコードがありません（答え：'+other.join('・')+'）','error');return;}
+  rkSetJson('mv-ana',ana);
+  const t=String(j.title||'').replace(/\\n|／/g,'\n').trim(),cur=rkV('mv-title');
+  if(t&&(!cur.trim()||cur===rkV('mv-title-auto')))rkSet('mv-title',t);if(t)rkSet('mv-title-auto',t);   // 手で直した題は残す
+  mvTouch();
+  const miss=rows.filter(r=>!got.includes(r.code)).map(r=>r.name||r.code);
+  mvStatus(got.length+'銘柄の理由と注目点を入れました'+(miss.length?'\n⚠ 答えに無い銘柄：'+miss.join('・'):'')+(other.length?'\n⚠ 使わなかった銘柄：'+other.join('・'):''),miss.length?'error':'ok');
+  mvRenderAll();mvMount();
+}
+const mvLines=a=>(a||[]).map(x=>(x.date?x.date+'｜':'')+x.text).join('\n');
+function mvAnaEdit(code,k,v){
+  const n=mvAna(),a=n[code]||(n[code]={down:[],up:[],watch:[],short:'',sources:[]});
+  if(k==='short')a.short=v.trim();
+  else a[k]=v.split('\n').map(l=>{const m=l.match(/^\s*([^｜|]{1,12})[｜|]\s*(.*)$/);return m?{date:m[1].trim(),text:m[2].trim()}:{date:'',text:l.trim()};}).filter(x=>x.text);
+  rkSetJson('mv-ana',n);mvChanged();
+}
+const mvAnaHead=r=>{const a=mvAna()[r.code];return esc(r.name||r.code)+(a?' <span style="color:#16a34a;">✓</span>':' <span style="color:var(--text-sub);">まだ</span>');};
+function mvRenderAnaHeads(){const rows=mvActive();document.querySelectorAll('#mv-ana-view summary[data-code]').forEach(s=>{const r=rows.find(x=>x.code===s.dataset.code);if(r)s.innerHTML=mvAnaHead(r);});}
+function mvRenderAna(){
+  const el=document.getElementById('mv-ana-view');if(!el)return;const n=mvAna();
+  const ta=(c,k,l,v,h)=>`<label style="font-size:11px;color:#555;font-weight:bold;">${l}</label><textarea rows="3" style="font-size:12px;resize:vertical;" title="${h}" oninput="mvAnaEdit('${c}','${k}',this.value)">${esc(v)}</textarea>`;
+  el.innerHTML=mvActive().map(r=>{const a=n[r.code]||{},c=esc(r.code);
+    return `<details${_mvOpen[r.code]?' open':''} ontoggle="_mvOpen['${c}']=this.open" style="border:1px solid var(--border);border-radius:6px;padding:4px 6px;"><summary data-code="${c}" style="cursor:pointer;font-size:12px;font-weight:700;">${mvAnaHead(r)}</summary><div style="display:flex;flex-direction:column;gap:3px;margin-top:4px;">`
+      +ta(c,'down','下落の理由（1行に1つ・3つまで）',mvLines(a.down),'')+ta(c,'up','上昇の理由（1行に1つ・3つまで）',mvLines(a.up),'')+ta(c,'watch','今後の注目点（「2/5｜文」で日付つき）',mvLines(a.watch),'日付は「｜」の前に書きます')
+      +`<label style="font-size:11px;color:#555;font-weight:bold;">まとめに出すひとこと</label><input type="text" value="${esc(a.short||'')}" style="font-size:12px;" oninput="mvAnaEdit('${c}','short',this.value)">`
+      +((a.sources||[]).length?'<div style="font-size:11px;">出典：'+a.sources.map(s=>s.url?`<a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.name)}</a>`:esc(s.name||s)).join('、')+'</div>':'')+'</div></details>';}).join('');
+}
+
+// ---- チャート：TradingView（拡張。撮るのは緑のボタンを押したときだけ）／株探の履歴 ----
+function mvSay(m,err){const el=document.getElementById('mv-tv-msg');if(!el)return;el.textContent=m||'';el.style.display=m?'block':'none';el.style.color=err?'#ef4444':'var(--text-main)';}
+function mvChartState(r){
+  const sp=mvSpec(r),g=_mvTv[r.code],k=_mvKabu[r.code];
+  if(!sp)return ['株価の取得が先です','#d97706'];
+  if(g&&g.sig===sp.sig)return ['✓ TradingView','#16a34a'];
+  if(k&&k.sig===sp.sig)return ['✓ 株探','#16a34a'];
+  if(g)return ['期間・日付・足が変わりました（撮り直し）','#ef4444'];
+  if(k)return ['期間・日付・足が変わりました（取り直し）','#ef4444'];
+  return ['未設定','var(--text-sub)'];
+}
+function mvRenderCharts(){
+  const el=document.getElementById('mv-charts');if(!el)return;
+  if(el.contains(document.activeElement)&&document.activeElement.tagName==='INPUT'&&el._codes===mvActive().map(r=>r.code).join()){   // 手入力の途中：表示だけ直す
+    mvActive().forEach((r,i)=>{const s=el.querySelector('[data-st="'+i+'"]');if(s){const [t,c]=mvChartState(r);s.textContent=t;s.style.color=c;}});return;}
+  const all=mvRows();el._codes=mvActive().map(r=>r.code).join();
+  el.innerHTML=mvActive().map((r,n)=>{const i=all.findIndex(x=>x.code===r.code),[t,c]=mvChartState(r),sp=mvSpec(r),q=mvPct({...r,pct:''});
+    return `<div style="border:1px solid var(--border);border-radius:6px;padding:4px 6px;display:flex;flex-direction:column;gap:3px;font-size:11px;">
+<div style="display:flex;gap:4px;align-items:center;"><b style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(r.name||r.code)}</b><span data-st="${n}" style="flex:none;color:${c};">${t}</span></div>
+<div style="display:flex;gap:4px;align-items:center;flex-wrap:wrap;"><button class="btn-sm" style="flex:none;background:#0891b2;color:#fff;" onclick="mvTvOpen('${esc(r.code)}')" title="この銘柄の TradingView を開きます。緑のボタンを押すと、画像と変動率が入ります">開く</button><button class="btn-sm" style="flex:none;" onclick="mvKabu('${esc(r.code)}',this)" title="株探から株価の履歴を取って、ツールがチャートを描きます（スマホなど、TradingView を撮れないとき用）">株探で描く</button><select style="flex:none;font-size:11px;padding:3px;" title="チャートの足。自動は、期間が3か月までなら日足、それより長ければ週足" onchange="mvEdit(${i},'ashi',this.value)"><option value="">自動${sp?'（'+(sp.ashi==='D'?'日足':'週足')+'）':''}</option><option value="D"${r.ashi==='D'?' selected':''}>日足</option><option value="W"${r.ashi==='W'?' selected':''}>週足</option></select>
+<label style="flex:none;" title="入れると、計算した値より優先します。空にすると計算した値に戻ります">変動率 <input type="text" inputmode="decimal" value="${esc(r.pct||'')}" placeholder="${q.pct!=null?q.pct.toFixed(1):'手入力'}" style="width:4.6em;font-size:11px;padding:3px 5px;" oninput="mvEdit(${i},'pct',this.value)">％</label></div></div>`;}).join('');
+}
+/** TradingView のスクリプトに渡す1行（0 コード・12 基準の日・14 株価の日・15 基準の決め方。並びは pine/株価分析スライド用.pine） */
+function mvLine(r,sp){const a=Array(16).fill('');a[0]=r.code;a[12]=sp.base;a[14]=sp.asof;a[15]=sp.how;return a.join(';');}
+function mvTvReady(){
+  if(!_tvcExt){alert('Chrome の拡張「決算ツール：TradingView の画像」が必要です。入れたあと、この画面を再読み込みしてください。\nスマホでは「株探の履歴でチャートを描く」を使ってください。');return false;}
+  const ev=_tvcExtV.split('.').map(Number);if(!(ev[0]>1||(ev[0]===1&&ev[1]>=8))){alert('Chrome の拡張が古いままです。chrome://extensions で「決算ツール：TradingView の画像」を更新し、この画面を再読み込みしてください（1.8 以上が必要です）。');return false;}
+  if(!tvcUrl()){alert('⚙ 設定の「TradingView」の URL を確かめてください');return false;}
+  return true;
+}
+function mvTvOpen(code,auto){
+  if(!mvTvReady())return;
+  const r=mvActive().find(x=>x.code===code),sp=r&&mvSpec(r);
+  if(!sp){alert((r&&r.name||code)+'：先に「📥 株価を取得」を押してください（株価の日付に合わせて撮ります）');return;}
+  if(!auto)_mvQueue=false;
+  const sym=tvcSymbolOf(code),line=mvLine(r,sp),k=(sp.ashi==='D'?'m1:':'m2:')+code;
+  window.postMessage({ktTvc:'tool',t:'open',items:[{k,w:960,h:560,name:(r.name||code)+(sp.ashi==='D'?' 日足':' 週足'),weeks:sp.bars,code,sym,line}],url:tvcUrl(),sym,line,code,pj:KTStore.cur.movers||'',tok:_mvTok},location.origin);
+  tvcSent(m=>mvSay((r.name||code)+'：'+m));
+}
+const mvTodo=()=>mvActive().filter(r=>{const sp=mvSpec(r),g=_mvTv[r.code];return sp&&!(g&&g.sig===sp.sig);});
+function mvTvAll(){
+  if(!mvTvReady())return;
+  const t=mvTodo();if(!t.length){alert(mvActive().some(r=>!mvSpec(r))||!mvActive().length?'先に「📥 株価を取得」を押してください':'全部の銘柄を撮ってあります。撮り直すときは、銘柄の「開く」を押してください');return;}
+  _mvQueue=true;mvTvOpen(t[0].code,true);
+}
+/** 拡張から届いた画像。別の PJ・別の銘柄・前の期間のものは入れない */
+async function mvTvShot(m,done){
+  const [mk,code]=String(m.k).split(/:(.*)/),r=mvActive().find(x=>x.code===code),seq=_mvSeq;
+  if(window._ktKind!=='movers'||!r||m.code!==code||(m.pj?m.pj!==KTStore.cur.movers:m.tok!==_mvTok)||window._ktSwitching){done(false,'ツールで別のPJを開いています。元のPJを開いてください');return;}
+  try{
+    const sp=mvSpec(r),meta=m.meta;
+    if(!sp||(sp.ashi==='D'?'m1':'m2')!==mk||(meta&&meta.weeks!==sp.bars))throw new Error('ツールで期間か足が変わっています。もう一度「開く」から撮ってください');
+    if(!meta||(mk==='m1'&&!Array.isArray(meta.dates)))throw new Error('拡張が古いままです。chrome://extensions で更新してください');
+    const v=meta.values,g=await mvTvRead(await (await fetch(m.url)).blob(),meta);
+    if(seq!==_mvSeq)throw new Error('ツールで別のPJを開いています。元のPJを開いてください');
+    const a=mvRows(),x=a.find(y=>y.code===code),now=x&&mvSpec(x);if(!now||now.sig!==sp.sig)throw new Error('ツールで期間か足が変わっています。もう一度「開く」から撮ってください');
+    g.sig=sp.sig;g.code=code;_mvTv[code]=g;
+    if(v&&isFinite(v.pct)&&v.base>0&&v.now>0)x.tv={sig:sp.sig,pct:v.pct,base:v.base,base_date:v.base_date,now:v.now,now_date:v.now_date};else delete x.tv;
+    mvSetRows(a);mvTouch();
+    try{await KT_FILES.put('mv:tv:'+code,g);}catch(e){console.warn('[mv] 保存',e);mvStatus('画像を保存できませんでした','error');}
+    done(true);
+    if(seq!==_mvSeq)return;
+    mvSay('✓ '+(x.name||code)+(x.tv?'：画像と変動率（'+(v.pct>0?'+':'')+v.pct.toFixed(1)+'%）を入れました':'：画像を入れました。変動率は TradingView から読めなかったので、株探の値を使います'));
+    mvRenderInfo();mvRenderCheck();mvMount();
+    if(_mvQueue){const t=mvTodo()[0];if(t)setTimeout(()=>{if(_mvQueue&&seq===_mvSeq)mvTvOpen(t.code,true);},900);else{_mvQueue=false;mvSay('✓ 全部の銘柄を撮りました');}}
+  }catch(e){done(false,(e&&e.message)||String(e));}
+}
+/** 白を透明にし、ローソク足の上下から株価の範囲を読む（決算分析の日足 evTvPut と同じ） */
+async function mvTvRead(blob,meta){
+  const bm=await createImageBitmap(blob),W=bm.width,H=bm.height,cv=document.createElement('canvas');cv.width=W;cv.height=H;
+  const c=cv.getContext('2d',{willReadFrequently:true});c.drawImage(bm,0,0);const im=c.getImageData(0,0,W,H),p=im.data;tvcInk(p);c.putImageData(im,0,0);
+  let y0=-1,y1=-1;for(let y=0;y<H;y++){let q=0;for(let x=0;x<W;x++)if(p[(y*W+x)*4+3]>40)q++;if(q){if(y0<0)y0=y;y1=y;}}
+  if(y0<0||y1-y0<H*.3)throw new Error('ローソク足が写っていません。撮り直してください');
+  const price=y=>meta.hi+(meta.lo-meta.hi)*y/H,top=price(y0),base=price(y1+1),low=base+(top-base)*.22/1.22;   // 下端＝出来高の下（スクリプトの yVol と組）
+  return {url:cv.toDataURL('image/png'),w:W,h:H,t:Date.now(),meta:{hi:meta.hi,lo:meta.lo,left:meta.left,right:meta.right,dates:meta.dates||null,end:meta.end,weeks:meta.weeks,top,low,base}};
+}
+/** 株探の日足 → 日足か週足（週は月曜の日付） */
+function mvBars(rows,ashi,n){
+  const d=rows.map(l=>{const [t,o,h,lo,c,v]=l.split(',');return {d:t,o:+o,h:+h,l:+lo,c:+c,v:+v||0};}).filter(b=>b.d&&[b.o,b.h,b.l,b.c].every(x=>x>0)).sort((a,b)=>a.d<b.d?-1:1);
+  if(ashi==='D')return d.slice(-n);
+  const w=[];for(const b of d){const t=mvDay(b.d),k=mvIso(t-((new Date(t).getUTCDay()+6)%7)*864e5),x=w[w.length-1];if(x&&x.d===k){x.h=Math.max(x.h,b.h);x.l=Math.min(x.l,b.l);x.c=b.c;x.v+=b.v;}else w.push({...b,d:k});}
+  return w.slice(-n);
+}
+async function mvKabuGet(code){
+  const r=mvActive().find(x=>x.code===code),sp=r&&mvSpec(r),seq=_mvSeq;if(!sp)throw new Error('先に「📥 株価を取得」を押してください');
+  const market=rkMarket(code),need=Math.min(market==='us'?720:290,sp.ashi==='D'?sp.bars:sp.bars*5);
+  const bars=mvBars(await histRows(code,market,need,sp.asof),sp.ashi,sp.bars);
+  if(seq!==_mvSeq)return false;
+  if(bars.length<5)throw new Error('株価の履歴が足りません');
+  const now=mvActive().find(x=>x.code===code);if(!now||(mvSpec(now)||{}).sig!==sp.sig)return false;
+  _mvKabu[code]={sig:sp.sig,bars,t:Date.now()};await KT_FILES.put('mv:kabu:'+code,_mvKabu[code]);
+  return true;
+}
+async function mvKabuRun(codes,btn){
+  if(!codes.length){alert('チャートはそろっています');return;}
+  if(!histAsk())return;
+  const errs=[],seq=_mvSeq;rkBusy(btn,true,'取得中');
+  try{for(const c of codes){mvStatus(c+' の履歴を取っています…','info');try{await mvKabuGet(c);}catch(e){errs.push(c+'：'+((e&&e.message)||e));}if(seq!==_mvSeq)return;}
+    mvStatus(errs.length?errs.join('\n'):'チャートを入れました',errs.length?'error':'ok');mvTouch();
+  }finally{rkBusy(btn,false);}
+  mvRenderInfo();mvRenderCheck();mvMount();
+}
+const mvKabu=(code,btn)=>mvKabuRun([code],btn);
+const mvKabuAll=btn=>mvKabuRun(mvActive().filter(r=>!mvChart(r)).map(r=>r.code),btn);
+
+// ---- PJ を開いた・替えた ----
+function mvReset(){
+  _mvSeq++;_mvTok=String(Math.random());_mvQueue=false;_mvTv={};_mvKabu={};_mvOpen={};
+  if(_mvImgOut){_mvImgOut.files.forEach(f=>URL.revokeObjectURL(f.url));_mvImgOut=null;}
+  const ir=document.getElementById('mv-img-result');if(ir)ir.innerHTML='';const is=document.getElementById('mv-img-status');if(is)is.textContent='';
+  if(_mvHandle){try{_mvHandle.unmount();}catch(e){}_mvHandle=null;}
+  const host=document.getElementById('mv-mount');if(host)host.innerHTML='';
+  mvStatus('');mvSay('');_gtCands.mv=[];gtRenderCands('mv',0);
+}
+function mvAfterOpen(){mvReset();if(!mvRows().length)mvSetRows([{code:'',name:'',period:'1m',date:'',ashi:'',pct:''}]);mvRenderAll();}
+async function mvLoadMedia(){
+  const seq=_mvSeq,tv={},kb={};
+  await Promise.all(mvActive().map(async r=>{
+    try{const g=await KT_FILES.get('mv:tv:'+r.code);if(g&&g.url&&g.meta)tv[r.code]=g;}catch(e){}
+    try{const g=await KT_FILES.get('mv:kabu:'+r.code);if(g&&Array.isArray(g.bars))kb[r.code]=g;}catch(e){}}));
+  if(seq!==_mvSeq)return;_mvTv={...tv,..._mvTv};_mvKabu={...kb,..._mvKabu};
+}
+async function ktReloadMovers(){await mvLoadMedia();mvRenderAll();await mvMount();mvRenderCheck();}
+function mvShow(){mvVoiceInit();mvTab(ktTabGet('kt-mv-tab')||'stocks');if(!mvRows().length)mvSetRows([{code:'',name:'',period:'1m',date:'',ashi:'',pct:''}]);mvRenderAll();mvLoadMedia().then(async()=>{mvRenderInfo();await mvMount();mvRenderCheck();});}
+
+// ---- 声（企業比較と同じ） ----
+const mvEngine=()=>rkV('mv-voice-engine')||'gemini';
+async function mvVoiceInit(){
+  const id=mvEngine(),sel=document.getElementById('mv-voice-sel'),info=document.getElementById('mv-voice-info');if(!sel)return;
+  const local=id!=='gemini',say=t=>{if(info)info.textContent=t;};sel.style.display=local?'':'none';
+  if(!local){say('Gemini の声（⚙ 設定の声・モデル）。読み上げは1回で作って場面ごとに切ります。速さは目安です');return;}
+  const url=await rkEngineUrl(id);
+  if(!url){say(RK_ENGINES[id].name+' が動いていません（この PC でエンジンを起動してください）');sel.innerHTML='';return;}
+  let list=[];try{const r=await fetch(url+'/speakers');list=r.ok?await r.json():[];}catch(e){}
+  const opts=[];(list||[]).forEach(s=>(s.styles||[]).forEach(st=>opts.push({id:String(st.id),name:s.name+((s.styles||[]).length>1?'（'+st.name+'）':'')})));
+  const cur=rkV('mv-voice-speaker'),def=id==='voicevox'?'14':'',has=v=>v&&opts.some(o=>o.id===v);
+  sel.innerHTML=opts.map(o=>'<option value="'+o.id+'">'+esc(o.name)+'</option>').join('');
+  sel.value=has(cur)?cur:has(def)?def:(opts[0]||{}).id||'';
+  rkSet('mv-voice-speaker',sel.value);rkSet('mv-voice-name',sel.selectedOptions[0]?sel.selectedOptions[0].textContent:'');
+  mvDescRender(false);say(RK_ENGINES[id].name+' が動いています（'+url.replace('http://','')+'）。場面ごとに作ります');
+}
+async function mvTts(text){
+  const id=mvEngine();if(id==='gemini')return dgTts(geminiSpeedText(text,rkV('mv-voice-speed')));
+  const url=await rkEngineUrl(id);if(!url)throw new Error(RK_ENGINES[id].name+' が動いていません');
+  const sp=rkV('mv-voice-speaker')||'14';await ktDictApply(url,ktDictParse(rkV('mv-dict')));
+  const q=await fetch(url+'/audio_query?text='+encodeURIComponent(ktTtsText(text))+'&speaker='+sp,{method:'POST'});
+  if(!q.ok)throw new Error(RK_ENGINES[id].name+' が '+q.status+' を返しました（audio_query）');
+  const query=await q.json();query.speedScale=Number(rkV('mv-voice-speed'))||1;
+  const r=await fetch(url+'/synthesis?speaker='+sp,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(query)});
+  if(!r.ok)throw new Error(RK_ENGINES[id].name+' が '+r.status+' を返しました（synthesis）');
+  return {blob:new Blob([await r.arrayBuffer()],{type:'audio/wav'}),seconds:null};
+}
+const mvAudioStore={
+  get:async k=>{try{return k==='bgm'?await ktBgmGet('bgm:mv'):await KT_TTS.get('mv:'+k);}catch(e){return null;}},
+  put:async(k,rec)=>{if(k==='bgm')await KT_YN.put('bgm:mv',rec);else await KT_TTS.put('mv:'+k,rec);},
+  del:async k=>{if(k==='bgm')await KT_YN.del('bgm:mv');else await KT_TTS.del('mv:'+k);},
+};
+
+// ---- プレビュー ----
+/** 部品に渡す設定（note の案内の台本は決まった文。手で直した文は残す）。qr＝note の案内の QR も用意する */
+async function mvSettings(KV){
+  let s=KV.movers.ensureSettings(rkJson('mv-settings',null)),ch=false;const nt=ntConf('mv'),n=(s.narration||{}).promo;
+  const nsc=nt.script.replace(/(プロフィール|概要欄)(のリンク)/g,'リンク');   // 横と縦で同じ声を使うので、どちらかの言い方にしない（画面の帯は向きに合わせて部品が出す）
+  if(!n||!String(n.text||'').trim()||(n.fixed&&n.text!==nsc)){s={...s,narration:{...s.narration,promo:{text:nsc,seconds:null,cues:null,fixed:true}}};ch=true;}
+  if(!s.note_qr||s.note_qr_url!==nt.url){s={...s,note_qr:await ntQr(nt.url),note_qr_url:nt.url};ch=true;}
+  if(ch)rkSetJson('mv-settings',s);
+  return {...s,readings:ktDictParse(rkV('mv-dict')),note_promo:{title:nt.title,sub:nt.sub,caption:nt.caption}};
+}
+const mvFileBase=()=>'個別分析まとめ_'+(mvActive().slice(0,3).map(r=>r.name||r.code).join('・')||'無題').replace(/[\/:*?"<>|\s]/g,'');
+async function mvMount(){
+  if(window._ktKind!=='movers')return;
+  const seq=_mvSeq,ready=mvActive().length>0,empty=document.getElementById('mv-empty'),host=document.getElementById('mv-mount');
+  if(empty)empty.style.display=ready?'none':'';
+  if(!ready){if(_mvHandle){try{_mvHandle.unmount();}catch(e){}_mvHandle=null;}return;}
+  let KV;try{KV=await evVizLoad();}catch(e){mvStatus(e.message,'error');return;}
+  if(!KV.movers){mvStatus('描画の部品が古いままです。画面を読み込み直してください','error');return;}
+  const settings=await mvSettings(KV);if(seq!==_mvSeq||window._ktKind!=='movers'||!mvActive().length)return;
+  const props={data:mvData(),settings,controlsEl:document.getElementById('mv-controls'),exportEl:document.getElementById('mv-export'),tts:mvTts,ttsPerScene:mvEngine()!=='gemini',audioStore:mvAudioStore,transcribe:evVizTranscribe,importBgm:evVizImportBgm,
+    fileName:mvFileBase(),onChange:st=>{if(seq!==_mvSeq)return;rkSetJson('mv-settings',st);mvTouch();mvDescRender(false);},
+    // 縦は「⬇ 縦のサムネ」と同じ画像。横はツールにサムネが無いので、部品が表紙のコマを使う
+    thumbBlob:async o=>{if(o!=='portrait')return null;const p=gtParts('mv');if(!p.top&&!p.bot)return null;return await renderVideoToBlob({html:gtBuild(p),thumb:true});}};
+  if(_mvHandle)_mvHandle.update(props);else if(host)_mvHandle=KV.movers.mount(host,props);
+  mvRenderCheck();
+  ktBgmPick('mv-controls','bgm:mv',()=>{if(_mvHandle){try{_mvHandle.unmount();}catch(e){}_mvHandle=null;}return mvMount();});
+}
+
+// ---- 台本・投稿文 ----
+async function mvScriptPrompt(){
+  const KV=await evVizLoad(),d=mvData(),sc=KV.movers.scenes(d);
+  const L=(t,a)=>a.length?'\n  - '+t+'：'+a.map(x=>(x.date?x.date+' ':'')+x.text).join('／'):'';
+  const mat=d.stocks.map(s=>`- ${s.name}（${s.code}）：${s.basis} ${KV.movers.pctText(s.pct)}${L('下落の理由',s.down)}${L('上昇の理由',s.up)}${L('今後の注目点',s.watch)}`).join('\n');
+  return `株価が大きく動いた${d.stocks.length}銘柄について、理由と今後の注目点を紹介する動画の台本と、投稿文を作ってください。
+
+## 材料（画面にも同じ内容が出ます）
+- 動画の題：${d.title.replace(/\n/g,' ')}
+- 株価：${d.date_label||''}
+${mat}
+
+## 場面（この順に流れます）
+${sc.filter(s=>s.kind!=='promo').map(s=>'- "'+s.id+'"：'+KV.movers.sceneTitle(s,d)).join('\n')}
+
+## 台本の決まり
+- です・ます調の話し言葉で、やさしい日本語。材料に無い数字・出来事・見方を足さない。
+- "intro"：何を紹介する動画かを1文（40字以内）。銘柄が多いときは、社名を全部は並べない。
+- 銘柄の場面：社名と、いつからどれだけ動いたか（数字は1つ）→ いちばんの理由 → ほかの理由か、反対向きの材料 → 今後の注目点、の順。3〜4文、${d.stocks.length>5?'90〜130':'120〜170'}字。箇条書きを読み上げるだけにせず、理由と注目点がつながるように話す。
+- 変動率は「〜から約〇%下落しました」のように、小数点以下を四捨五入して読む。マイナスの記号は読まない。
+${sc.some(s=>s.kind==='summary')?'- "summary"：銘柄に共通すること、または違いを1〜2文（80字以内）。どの銘柄が良い・買いとは言わない。\n':''}- 売買をすすめる言い方（買い時・狙い目・おすすめ など）、株価の予想、「圧倒的」「最強」などの評価の言葉は使わない。
+- 無いこと自体を文にしない。
+
+## 投稿文（目的は note への誘導。冒頭は動画の中身）
+- yt_title：YouTube のタイトル（50字以内。代表の社名を1〜3社入れる）。
+- description：概要欄の冒頭の本文（3〜4文）。最初の1文で何の動画かを言い、社名と動いた理由のテーマを自然に入れる。目次・note の案内・出典・タグはツールが足すので書かない。
+- note_hook：note の案内（1文）。「個別銘柄の分析は note で発信しています」という意味のことだけを言う。URL は書かない。
+- ig_caption：Instagram・TikTok の説明文（5〜8文。画像投稿にも使う）。最初の1文は中身。各銘柄の動いた理由を短く入れ、最後にプロフィールのリンクの note の案内。URL・タグは書かない。
+- tags：ハッシュタグにする、銘柄に共通するテーマ（1〜2個。社名・コードは入れない。# は付けない）。
+
+## 読み方（dict）
+- 台本に出てくる語のうち、読み上げの音声が読み間違えやすい社名・英字・略語・業界の言葉だけを、表記と読み（カタカナ）の組で出す。
+
+## 出力（JSON だけ。\`\`\`json 〜 \`\`\` のコードブロックに入れる）
+{"narration":{${sc.filter(s=>s.kind!=='promo').map(s=>'"'+s.id+'":"台本"').join(',')}},"dict":[{"surface":"表記","pronunciation":"ヨミ"}],"yt_title":"…","description":"…","note_hook":"…","ig_caption":"…","tags":["…"]}`;
+}
+function mvScriptReady(){const d=mvData();if(!d.stocks.length||!d.stocks.some(s=>s.down.length||s.up.length)){alert('先に「📑 銘柄・分析」で、理由と注目点を入れてください');return false;}return true;}
+async function mvCopyScriptPrompt(btn){if(!mvScriptReady())return;try{copyText(await mvScriptPrompt(),btn);}catch(e){alert(e.message||e);}}
+async function mvScript(btn){
+  if(!mvScriptReady())return;const s=rkJson('mv-settings',null),seq=_mvSeq;
+  if(s&&s.narration&&Object.values(s.narration).some(n=>n&&n.text&&!n.fixed)&&!confirm('いまの台本を作り直しますか？（手で直した台本も上書きします）'))return;
+  rkBusy(btn,true,'台本を作っています');mvStatus('台本を作っています…（1回）','info');
+  try{
+    const res=await aiFetch('/api/analyze',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({prompt:await mvScriptPrompt(),models:saAutoModelChain('high'),json:true,temperature:0.5})}),d=await res.json();
+    if(seq!==_mvSeq)return;if(!d.ok)throw new Error(d.error||'台本を作れませんでした');
+    await mvApplyScript(d.text);
+  }catch(e){if(seq===_mvSeq)mvStatus('❌ '+(e.message||e),'error');}finally{rkBusy(btn,false);}
+}
+async function mvApplyScript(text){
+  if(!String(text||'').trim())return;
+  const j=rkParseJson(text);if(!j||!j.narration){mvStatus('❌ 答えの形が違います（narration がありません）','error');return;}
+  const seq=_mvSeq,KV=await evVizLoad();if(seq!==_mvSeq)return;
+  const d=mvData(),st=KV.movers.ensureSettings(rkJson('mv-settings',null)),nar={},miss=[];
+  for(const s of KV.movers.scenes(d)){if(s.kind==='promo'){if(st.narration.promo)nar.promo=st.narration.promo;continue;}
+    const t=String(j.narration[s.id]||j.narration[s.code]||'').trim(),old=st.narration[s.id];
+    if(!t)miss.push(KV.movers.sceneTitle(s,d));nar[s.id]=old&&old.text===t?old:{text:t,seconds:null,cues:null};}   // 文が同じ場面は、作ってある音声をそのまま使う
+  rkSetJson('mv-ai',j);rkSetJson('mv-settings',{...st,narration:nar});
+  if(Array.isArray(j.dict))ktDictMerge('mv-dict',j.dict);
+  if(j.yt_title)rkSet('mv-yt-title',j.yt_title);
+  await mvDescRender(true);mvTouch();
+  mvStatus(miss.length?'⚠ 台本が無い場面：'+miss.join('・'):'台本・投稿文を入れました。下の「動画」で音声を作ってください（音声なしでも動画は作れます）',miss.length?'error':'ok');
+  if(_mvHandle){_mvHandle.unmount();_mvHandle=null;}
+  mvMount();
+}
+const MV_SNS_KEYS=['yt_title','description','note_hook','ig_caption','tags'];
+async function mvSnsPrompt(){return snsOnlyPrompt(await mvScriptPrompt(),(rkJson('mv-settings',{})||{}).narration,MV_SNS_KEYS);}
+async function mvSnsOnly(btn){if(!mvScriptReady())return;const seq=_mvSeq;snsOnlyRun(btn,await mvSnsPrompt(),t=>seq===_mvSeq?mvApplySnsOnly(t):null,(m,k)=>{if(seq===_mvSeq)mvStatus(m,k);});}
+async function mvCopySnsPrompt(btn){if(!mvScriptReady())return;try{copyText(await mvSnsPrompt(),btn);}catch(e){alert(e.message||e);}}
+async function mvApplySnsOnly(text){
+  if(!String(text||'').trim())return;
+  if(snsOnlyMerge(text,'mv-ai',MV_SNS_KEYS)<=0){mvStatus('❌ 答えの中に投稿文がありません（JSON を確かめてください）','error');return;}
+  const ai=rkJson('mv-ai',{})||{};if(ai.yt_title)rkSet('mv-yt-title',ai.yt_title);
+  await mvDescRender(true);mvTouch();mvStatus('SNS の文を作り直しました（台本・音声はそのまま）','ok');
+}
+/** 概要欄：本文 → 目次（動画の長さから） → note → ブログ → 出典 → 固定文 → タグ。手で直した欄は、作り直すまで触らない */
+async function mvDescRender(force){
+  const seq=_mvSeq;let KV;try{KV=await evVizLoad();}catch(e){return;}
+  if(seq!==_mvSeq||!KV.movers)return;
+  const ai=rkJson('mv-ai',null);if(!ai&&!force)return;
+  const a=ai||{},d=mvData(),ana=mvAna();if(!d.stocks.length)return;
+  const tag=t=>{const x=rkTagName(t);return x?'#'+x:'';};
+  const tags=n=>[...new Set([...(Array.isArray(a.tags)?a.tags:[]).slice(0,2).map(tag),...d.stocks.map(s=>tag(s.name))].filter(Boolean))].slice(0,n).join(' ');
+  const src=[...new Map(d.stocks.flatMap(s=>((ana[s.code]||{}).sources||[]).filter(x=>x&&x.name).map(x=>[x.url||x.name,'・'+x.name+(x.date?'（'+x.date+'）':'')+(x.url?'\n'+x.url:'')]))).values()];
+  const credit=[...new Set(d.stocks.map(s=>s.chart&&s.chart.credit).filter(Boolean))].join('、');
+  let fixed='';try{fixed=String(kgGet('dg-fixed')||DG_FIXED_DEF).trim();}catch(e){}
+  const eng=mvEngine();if(eng!=='gemini'&&rkV('mv-voice-name'))fixed=[fixed,'音声：'+RK_ENGINES[eng].name+':'+rkV('mv-voice-name').replace(/（.*）$/,'')].filter(Boolean).join('\n');
+  const st=KV.movers.ensureSettings(rkJson('mv-settings',null));
+  const head=[snsBreak(a.description),'■ 目次\n'+KV.movers.chapters(d,st),[String(a.note_hook||'').trim()||'note では個別銘柄の分析をしています。','▼ 個別銘柄の分析（note）\n'+dgNoteUrl('mv')].join('\n'),snsBlogBlock(),'■ データ\n株価：'+(d.date_label||'')+(credit?'\n'+credit:'')].filter(Boolean),tail=[fixed,tags(12)].filter(Boolean);
+  // YouTube の概要欄は5,000字まで。出典が多いときは、入る分だけにする
+  let left=4900-[...head,...tail].join('\n\n').length-12,ss=[];for(const x of src){if(left<x.length+1)break;ss.push(x);left-=x.length+1;}
+  const desc=[...head,ss.length?'■ 出典\n'+ss.join('\n'):'',...tail].filter(Boolean).join('\n\n');
+  const put=(id,v)=>{const cur=rkV(id);if(force||!cur.trim()||cur===rkV(id+'-auto'))rkSet(id,v);rkSet(id+'-auto',v);};
+  put('mv-desc',desc);put('mv-ig-caption',[snsBreak(a.ig_caption),tags(5)].filter(Boolean).join('\n\n'));
+  if(force)mvTouch();
+}
+
+// ---- 画像投稿（4:5・3:4）：表紙・各銘柄・まとめ・note の案内 ----
+function mvImgStatus(m,c){const el=document.getElementById('mv-img-status');if(!el)return;el.textContent=m||'';el.style.color=c==='error'?'#dc2626':c==='ok'?'#16a34a':'var(--text-sub)';}
+async function mvImgMake(btn){
+  const seq=_mvSeq;if(!mvActive().length){mvImgStatus('先に銘柄を入れてください','error');return;}
+  const sz=EV_IMG_SIZES[rkV('mv-img-ratio')]||EV_IMG_SIZES['45'];
+  if(btn)btn.disabled=true;
+  try{
+    mvImgStatus('画像を作っています…');
+    const KV=await evVizLoad(),data=mvData(),settings=await mvSettings(KV),noteOn=String(kgGet('nt-img'))!=='0';
+    const ids=KV.movers.scenes(data).filter(s=>noteOn||s.kind!=='promo').map(s=>s.id);
+    const list=await KV.movers.stills({data,settings,width:sz.w,height:sz.h,ids,onProgress:(a,b)=>{if(seq===_mvSeq)mvImgStatus(`画像を作っています… ${a}/${b}（このタブを表示したままにしてください）`);}});
+    if(seq!==_mvSeq)return;
+    if(_mvImgOut)_mvImgOut.files.forEach(f=>URL.revokeObjectURL(f.url));
+    const base=mvFileBase()+'_'+sz.label.replace(':','x');
+    _mvImgOut={base,files:list.map((f,i)=>({title:f.title,blob:f.blob,url:URL.createObjectURL(f.blob),name:`${base}_${String(i+1).padStart(2,'0')}_${eaSafeName(f.title)}.png`}))};
+    const o=_mvImgOut,share=!!(navigator.canShare&&window.File),g='background:#0d9488;color:#fff;';
+    document.getElementById('mv-img-result').innerHTML=`<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:6px;"><button class="btn-sm" onclick="mvImgSave()" style="${g}" title="画像を1枚ずつのファイルで続けて保存">⬇ まとめて保存</button>${share?`<button class="btn-sm" onclick="mvImgShare()" style="${g}" title="画像を、ほかのアプリ（各 SNS）に渡します。説明文はクリップボードにコピーしておきます">📤 共有</button>`:''}<button class="btn-sm" onclick="mvImgZip(this)" style="${g}" title="画像と説明文を1つの ZIP にまとめて保存">📦 ZIP</button></div><div style="display:flex;gap:6px;overflow-x:auto;padding:4px 0;">${o.files.map(f=>`<a href="${f.url}" target="_blank" title="${esc(f.name)}" style="flex:none;"><img src="${f.url}" alt="${esc(f.title)}" style="height:180px;border:1px solid var(--border,#e2e8f0);border-radius:4px;display:block;"></a>`).join('')}</div>`;
+    mvImgStatus(`✅ ${list.length}枚できました（${sz.label}）。説明文は下の「Instagram・TikTok」の欄です`,'ok');
+  }catch(e){if(seq===_mvSeq)mvImgStatus('❌ '+((e&&e.message)||e),'error');}
+  finally{if(btn)btn.disabled=false;}
+}
+async function mvImgSave(){for(const f of (_mvImgOut||{files:[]}).files){const a=document.createElement('a');a.href=f.url;a.download=f.name;a.click();await new Promise(r=>setTimeout(r,400));}}
+async function mvImgShare(){
+  if(!_mvImgOut)return;const files=_mvImgOut.files.map(f=>new File([f.blob],f.name,{type:'image/png'}));
+  try{await navigator.clipboard.writeText(rkV('mv-ig-caption'));}catch(e){}
+  try{if(!navigator.canShare({files}))throw new Error('この端末では画像を共有できません（⬇ まとめて保存を使ってください）');await navigator.share({files});}
+  catch(e){if(e.name!=='AbortError')mvImgStatus('❌ '+e.message,'error');}
+}
+async function mvImgZip(btn){
+  if(!_mvImgOut)return;if(typeof JSZip==='undefined'){alert('ZIP の部品を読めていません。ページを再読み込みしてください');return;}
+  btn.disabled=true;
+  try{const zip=new JSZip();for(const f of _mvImgOut.files)zip.file(f.name,f.blob);zip.file('説明文.txt',rkV('mv-ig-caption'));
+    const a=document.createElement('a');a.href=URL.createObjectURL(await zip.generateAsync({type:'blob'}));a.download=_mvImgOut.base+'.zip';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+  }catch(e){mvImgStatus('❌ '+e.message,'error');}finally{btn.disabled=false;}
+}
+
 // ============================================================
 let _cpHandle=null,_cpImg={},_cpFin={},_cpMediaKey='',_cpMountTimer=null,_cpQr={};
 function cpJson(id,def){try{const v=JSON.parse(rkV(id)||'null');return v==null?def:v;}catch(e){return def;}}
@@ -22360,6 +23133,9 @@ const KB_SECS={
   cpr:{name:'企業比較 調査',key:'cp',make:'cpCopyResearch(',fc:'cpFcResearch(',ck:'rkFcCk(',fix:'rkFix(',paste:"cpPasteTo('cp-research')"},
   cpf:{name:'企業比較 決算',key:'cp',make:'cpCopyFinPrompt(',fc:'cpFcFin(',ck:'rkFcCk(',fix:'rkFix(',zip:['make'],paste:"cpPasteTo('cp-fin-paste').then(()=>cpApplyFin(document.getElementById('cp-fin-paste').value))"},
   cps:{name:'企業比較 台本',key:'cp',make:'cpCopyScriptPrompt(',paste:"cpPasteTo('cp-script-paste').then(()=>cpApplyScript(document.getElementById('cp-script-paste').value))"},
+  mva:{name:'個別分析まとめ 分析',key:'mv',make:'mvCopyAna(',fc:'mvFcAna(',ck:'rkFcCk(',fix:'rkFix(',paste:"mvPasteTo('mv-ana-paste').then(()=>mvApplyAna(document.getElementById('mv-ana-paste').value))"},
+  mvs:{name:'個別分析まとめ 台本',key:'mv',make:'mvCopyScriptPrompt(',paste:"mvPasteTo('mv-script-paste').then(()=>mvApplyScript(document.getElementById('mv-script-paste').value))"},
+  mvsn:{name:'個別分析まとめ SNS の投稿文',key:'mv',make:'mvCopySnsPrompt(',paste:"mvPasteTo('mv-sns-paste').then(()=>mvApplySnsOnly(document.getElementById('mv-sns-paste').value))"},
   // 2026-12-01 すみぽん「ここ漏れてない？」で見直して足したもの：
   // 株価 → 動画 → 縦（自動）の「手動で作る」、ランキング・企業比較の SNS の投稿文、株分析（個別）の ChatGPT 用（FC CK のボタンが無いので、全自動ではなく 1 段ずつ）
   vdv:{name:'株価分析 縦（自動）',key:'sa',make:"vdCopyVideoPrompt('vd'",paste:"vdPasteVideo('vd')"},
@@ -22373,6 +23149,7 @@ function kbKey(kind){
   if(kind==='sa')return String((typeof getTicker==='function'&&getTicker())||(typeof getName==='function'&&getName())||'').trim();
   if(kind==='rk')return kbVal('rk-theme');
   if(kind==='cp')return kbVal('cp-theme');
+  if(kind==='mv')return mvActive().map(r=>r.code).join('_');
   if(kind==='yt')return(typeof ytVal==='function')?[ytVal('code'),ytVal('name')].map(s=>String(s||'').trim()).filter(Boolean).join('_'):'';
   return[kbVal('p-code'),kbVal('p-name')].filter(Boolean).join('_');
 }
@@ -22671,6 +23448,14 @@ const KB_SNS={
     if(!last)why.push('動画をこのタブでまだ書き出していません');
     else if(last.orient==='portrait')out.push({sns:'youtube',title:v('cp-yt-title'),description:v('cp-desc'),video:last.file},{sns:'instagram',text:v('cp-ig-caption'),video:last.file},{sns:'tiktok',text:v('cp-tt-caption'),video:last.file});
     else why.push('直前の動画（'+last.file.name+'）は横の動画です。企業比較は縦の動画を書き出してください');
+    return {out,why};
+  }},
+  // 個別分析まとめ：横の動画 → YouTube。縦の動画 → Instagram（個別の銘柄の値動きの動画は TikTok で止められたことがあるので、自動では入れない）
+  'mv-yt-title':{name:'個別分析まとめ',key:'mv',plan:(v,last)=>{
+    const out=[],why=[];
+    if(!last)why.push('動画をこのタブでまだ書き出していません');
+    else if(last.orient==='landscape')out.push({sns:'youtube',title:v('mv-yt-title'),description:v('mv-desc'),video:last.file});
+    else{out.push({sns:'instagram',text:v('mv-ig-caption'),video:last.file});why.push('TikTok（銘柄の値動きの動画は止められることがあるので、出すときは手で）');}
     return {out,why};
   }},
   // 決算まとめ：横の動画 → YouTube。縦の動画 → Instagram・TikTok。
@@ -23021,6 +23806,8 @@ async function dgCopy(id,btn){
       <div id="kg-g-model-rk"></div>
       <h4>企業比較</h4>
       <div id="kg-g-model-cp"></div>
+      <h4>個別分析まとめ</h4>
+      <div id="kg-g-model-mv"></div>
       <h4>YT動画（横動画）</h4>
       <div class="kg-note" title="回数の上限・混雑・時間切れのときは、同じモデルでやり直さずに、選んだモデルから一覧の順に下のモデルへ自動で切り替えます（Lite には切り替えません。読み取りの位置が大きくずれて使えなかったため）。すべてだめで止まったら、ここで別のモデルを選んでもう一度押してください。">横動画はPJごとではなく、いつもここのモデルを使います。上限・混雑のときは下のモデルへ自動で切り替え（Lite除く）。止まったら、別のモデルを選んでもう一度。</div>
       <div id="kg-g-ytmodel"></div>
@@ -23055,6 +23842,8 @@ async function dgCopy(id,btn){
       <div id="kg-g-note-digest"></div>
       <h4>企業比較</h4>
       <div id="kg-g-note-cp"></div>
+      <h4>個別分析まとめ</h4>
+      <div id="kg-g-note-mv"></div>
       <h4>ランキング</h4>
       <div id="kg-g-note-rk"></div>
     </div>
