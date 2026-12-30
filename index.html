@@ -1344,6 +1344,12 @@ body:not(.kt-yt) #yt-root>.sa-subtabs{position:static;}
       /* 手動で作る：答えを貼り付け済みなら、次に押すのは「貼り付け」。「プロンプトをコピー」（毎回 ZIP も保存）は白にして目立たせない（すみぽん 2026-11-12） */
       /* 印（km-filled）は kmWatch がボタン自体に付ける（:has や、外側の囲みへの印では、Chrome で色が切り替わらないことがあった） */
       .km-copy.km-filled { background:#fff !important; color:#475569 !important; border:1px solid #cbd5e1 !important; }
+      /* 自動生成のボタン（km-auto）の右に「プロンプト(手動)」（km-go）。手動を押すと下の「手動で作る」（km-box）が開き、自動の色は薄くなる（押せるまま）。すみぽん 2026-12-30 */
+      .km-row { display:flex; flex-wrap:nowrap; gap:6px; align-items:stretch; }
+      .km-row > button { flex:1 !important; min-width:0; width:auto; margin-top:0 !important; margin-bottom:0 !important; white-space:normal; }
+      .km-auto { transition:opacity .15s; }
+      .km-auto.km-dim { opacity:.4 !important; }
+      .km-auto.km-dim:hover { opacity:.75 !important; }
       .km-paste.km-filled { background:#111827 !important; color:#fff !important; border-color:#111827 !important; }
 
     </style>
@@ -1484,15 +1490,15 @@ body:not(.kt-yt) #yt-root>.sa-subtabs{position:static;}
                     <option value="claude-opus-5-5">Claude Opus 5.5</option>
                 </select>
             </div>
-            <div class="input-row" style="margin-top: 4px;">
-                <button class="main-btn" onclick="geminiFormatEarn(this)" style="flex:1; background:#4f46e5;">📤 出力データ作成</button>
+            <div class="input-row km-row" style="margin-top: 4px;">
+                <button class="main-btn km-auto" onclick="geminiFormatEarn(this)" style="flex:1; background:#4f46e5;">📤 出力データ作成</button>
+                <button class="btn-prompt km-go km-copy" onclick="earnManualCopy(this)" onpointerenter="evVizLoad().catch(()=>{})" title="プロンプトをコピーし、添付ZIP（決算資料・株探の取得データ・分析レポート）も保存します。下に貼り付けの欄が開きます">💬 プロンプト(手動)</button>
             </div>
             <div id="gem-earn-status" style="display:none; font-size:11px; margin-top:3px;"></div>
-            <details class="km-manual" style="margin-top:4px;" ontoggle="if(this.open)evVizLoad().catch(()=>{})">
-                <summary style="font-size:11px; color:var(--text-sub); cursor:pointer;" title="「💬 プロンプトをコピー」でプロンプトのコピーと添付ZIP（決算資料・株探の取得データ・分析レポート）の保存が同時に行われます。ChatGPTにZIPを添付してプロンプトを貼り、返ってきた答えを全部コピーして「📋 貼り付けて展開」を押すと、2. の欄と分析動画のデータに入ります。">手動で作る（ChatGPT など。APIが混んでいるとき）</summary>
+            <details class="km-manual km-box" style="margin-top:4px;" ontoggle="if(this.open)evVizLoad().catch(()=>{})">
+                <summary style="font-size:11px; color:var(--text-sub); cursor:pointer;" title="「💬 プロンプト(手動)」でプロンプトのコピーと添付ZIP（決算資料・株探の取得データ・分析レポート）の保存が同時に行われます。ChatGPTにZIPを添付してプロンプトを貼り、返ってきた答えを全部コピーして「📋 貼り付けて展開」を押すと、2. の欄と分析動画のデータに入ります。">手動で作る（ChatGPT など。APIが混んでいるとき）</summary>
                 <div style="font-size:11px; color:var(--text-sub); margin-top:4px;" title="ChatGPTの答えは、右下のコピーボタンで全部コピーしてください。">ZIPを添付してプロンプトを貼り、答えを全部コピーして貼り付け。</div>
                 <div class="input-row" style="margin-top:4px;">
-                    <button class="btn-sm km-copy" onclick="earnManualCopy(this)" style="flex:1; min-width:0; background:#334155; color:#fff;">💬 プロンプトをコピー</button>
                     <button class="btn-sm km-paste" onclick="earnManualPaste()" style="flex:1; min-width:0;">📋 貼り付けて展開</button>
                 </div>
                 <textarea id="earn-manual-paste" class="km-ta" placeholder="ChatGPT の答え（テキストと json のコードブロック）をここに貼り付け" style="font-size:11px; height:52px; min-height:40px; margin-top:4px; font-family:monospace;"></textarea>
@@ -1563,14 +1569,14 @@ body:not(.kt-yt) #yt-root>.sa-subtabs{position:static;}
                 <option value="claude-opus-5-5">Claude Opus 5.5</option>
               </select>
             </div>
-            <div class="input-row" style="margin-top:4px;">
-              <button class="main-btn" onclick="evVizGenerate(this)" style="flex:1;background:#4f46e5;" title="「📤 出力データ作成」で分析動画のデータも同時に作られます。このボタンは作り直し用です">🎬 Gemini で動画データを作る</button>
+            <div class="input-row km-row" style="margin-top:4px;">
+              <button class="main-btn km-auto" onclick="evVizGenerate(this)" style="flex:1;background:#4f46e5;" title="「📤 出力データ作成」で分析動画のデータも同時に作られます。このボタンは作り直し用です">🎬 Gemini で動画データを作る</button>
+              <button class="btn-prompt km-go km-copy" onclick="evVizCopyPrompt(this)" onpointerenter="evVizLoad().catch(()=>{})" title="プロンプトをコピーし、添付 ZIP（決算資料）も保存します。ChatGPT に ZIP を添付してプロンプトを貼ってください。下に貼り付けの欄が開きます">💬 プロンプト(手動)</button>
             </div>
             <div id="ev-viz-status" style="display:none;font-size:11px;margin-top:3px;"></div>
-            <details class="km-manual" style="margin-top:6px;">
-              <summary style="font-size:11px;color:var(--text-sub);cursor:pointer;" title="「💬 プロンプトをコピー」でプロンプトのコピーと添付ZIP（決算資料）の保存が同時に行われます。ChatGPT に ZIP を添付してプロンプトを貼り、返ってきた JSON を貼り付けます">手動で作る（ChatGPT など。API が混んでいるとき）</summary>
+            <details class="km-manual km-box" style="margin-top:6px;">
+              <summary style="font-size:11px;color:var(--text-sub);cursor:pointer;" title="「💬 プロンプト(手動)」でプロンプトのコピーと添付ZIP（決算資料）の保存が同時に行われます。ChatGPT に ZIP を添付してプロンプトを貼り、返ってきた JSON を貼り付けます">手動で作る（ChatGPT など。API が混んでいるとき）</summary>
               <div class="input-row" style="margin-top:4px;">
-                <button class="btn-sm km-copy" onclick="evVizCopyPrompt(this)" style="flex:1;min-width:0;background:#334155;color:#fff;" title="プロンプトをコピーし、添付 ZIP（決算資料）も保存します。ChatGPT に ZIP を添付してプロンプトを貼ってください">💬 プロンプトをコピー</button>
                 <button class="btn-sm km-paste" onclick="evVizPaste()" style="flex:1;min-width:0;" title="クリップボードの答え（json）を下の欄に貼ります">📋 貼り付け</button>
               </div>
               <textarea id="ev-viz-paste" class="km-ta" placeholder="AI の出力（json のコードブロックのまま）をここに貼り付け" style="font-size:11px;height:60px;min-height:40px;margin-top:4px;font-family:monospace;"></textarea>
@@ -1661,12 +1667,12 @@ body:not(.kt-yt) #yt-root>.sa-subtabs{position:static;}
               <button class="btn-sm" onclick="eaPaste('ea-yt-url',()=>eaYtUrlApply(true))" style="flex:none;">📋 貼付</button>
               <button class="btn-sm" onclick="eaYtUrlApply(true)" style="flex:none;background:#0d9488;color:#fff;" title="note 記事の本文の最初の段落のあとに、この URL を入れます（前の URL は差し替え）。ブログは ZIP の【YouTube】に入ります">🔁 差し替え</button>
             </div>
-            <div class="input-row" style="margin-top:8px;">
-              <button class="main-btn" onclick="eaArtAi(this)" style="flex:1;background:#4f46e5;" title="1回の呼び出しで note とブログの両方を作り、下の欄に分けて入れます。そのあと売買をすすめる表現のチェックと、note の関連記事まで行います">🤖 note・ブログをまとめて作る</button>
+            <div class="input-row km-row" style="margin-top:8px;">
+              <button class="main-btn km-auto" onclick="eaArtAi(this)" style="flex:1;background:#4f46e5;" title="1回の呼び出しで note とブログの両方を作り、下の欄に分けて入れます。そのあと売買をすすめる表現のチェックと、note の関連記事まで行います">🤖 note・ブログをまとめて作る</button>
+              <button class="btn-prompt km-go" onclick="eaCopyPrompt(this)" title="プロンプトをコピーします。下に貼り付けの欄が開きます">💬 プロンプト(手動)</button>
             </div>
-            <details style="margin-top:4px;"><summary style="font-size:11px;color:var(--text-sub);cursor:pointer;" title="ChatGPT にプロンプトを貼り、返ってきた文をまるごとコピーして「📋 貼り付け」を押すと、note とブログの欄に分けて入ります">手動で作る（ChatGPT など。APIが混んでいるとき）</summary>
+            <details class="km-box" style="margin-top:4px;"><summary style="font-size:11px;color:var(--text-sub);cursor:pointer;" title="ChatGPT にプロンプトを貼り、返ってきた文をまるごとコピーして「📋 貼り付け」を押すと、note とブログの欄に分けて入ります">手動で作る（ChatGPT など。APIが混んでいるとき）</summary>
               <div class="input-row" style="margin-top:4px;">
-                <button class="btn-sm" onclick="eaCopyPrompt(this)" style="flex:1;min-width:0;background:#334155;color:#fff;">💬 プロンプト</button>
                 <button class="btn-sm" onclick="eaArtPaste()" style="flex:1;min-width:0;">📋 貼り付け</button>
               </div>
             </details>
@@ -1685,13 +1691,13 @@ body:not(.kt-yt) #yt-root>.sa-subtabs{position:static;}
             <!-- 決算の note 記事は書かないので閉じておく（2026-11-01 すみぽん）。開けば今までどおり使える -->
             <details><summary class="section-heading" style="cursor:pointer;">2. note 記事</summary>
             <div style="font-size:11px;color:var(--text-sub);" title="表は使わない（noteは表を表示できない）。最初の段落のあとに注意書きが入ります">表なし。最初の段落のあとに注意書きが入ります。</div>
-            <div class="input-row" style="margin-top:4px;">
-              <button class="btn-sm" onclick="eaArtAi(this,'n')" style="flex:1;min-width:0;background:#4f46e5;color:#fff;" title="noteだけを API で作り直します（もう一方の記事はそのまま）">🤖 noteだけ作る</button>
+            <div class="input-row km-row" style="margin-top:4px;">
+              <button class="btn-sm km-auto" onclick="eaArtAi(this,'n')" style="flex:1;min-width:0;background:#4f46e5;color:#fff;" title="noteだけを API で作り直します（もう一方の記事はそのまま）">🤖 noteだけ作る</button>
+              <button class="btn-prompt km-go" onclick="eaCopyPrompt(this,'n')" title="プロンプトをコピーします。下に貼り付けの欄が開きます">💬 プロンプト(手動)</button>
               <button class="btn-sm" onclick="eaNoteThumbDownload(this)" style="background:#0d9488;color:#fff;flex:none;" title="note に上げるサムネ（1920×1080・jpg）。ブログのアイキャッチと同じ画像で、3段目は ⚙ 共通設定「決算のブログ：アイキャッチの3段目」">🖼 サムネ</button>
             </div>
-            <details style="margin-top:4px;"><summary style="font-size:11px;color:var(--text-sub);cursor:pointer;">noteだけ手動で作る</summary>
+            <details class="km-box" style="margin-top:4px;"><summary style="font-size:11px;color:var(--text-sub);cursor:pointer;">noteだけ手動で作る</summary>
               <div class="input-row" style="margin-top:4px;">
-                <button class="btn-sm" onclick="eaCopyPrompt(this,'n')" style="flex:1;min-width:0;background:#334155;color:#fff;">💬 プロンプト</button>
                 <button class="btn-sm" onclick="eaArtPaste('n')" style="flex:1;min-width:0;">📋 貼り付け</button>
               </div>
             </details>
@@ -1726,12 +1732,12 @@ body:not(.kt-yt) #yt-root>.sa-subtabs{position:static;}
             <div class="section-heading">3. ブログ記事</div>
             <div style="font-size:11px;color:var(--text-sub);line-height:1.6;" title="分析動画の場面ごとに [ここに「場面名」のスライド画像を挿入] の行が入り、ZIP の画像と対応します。動画の行は最初の段落のあとに入ります">表あり。本文に、分析動画の各場面の画像と動画を入れる位置が入ります。</div>
             <div id="ea-scene-hint" style="font-size:10px;color:var(--text-sub);margin-top:2px;"></div>
-            <div class="input-row" style="margin-top:4px;">
-              <button class="btn-sm" onclick="eaArtAi(this,'b')" style="flex:1;min-width:0;background:#4f46e5;color:#fff;" title="ブログだけを API で作り直します（もう一方の記事はそのまま）">🤖 ブログだけ作る</button>
+            <div class="input-row km-row" style="margin-top:4px;">
+              <button class="btn-sm km-auto" onclick="eaArtAi(this,'b')" style="flex:1;min-width:0;background:#4f46e5;color:#fff;" title="ブログだけを API で作り直します（もう一方の記事はそのまま）">🤖 ブログだけ作る</button>
+              <button class="btn-prompt km-go" onclick="eaCopyPrompt(this,'b')" title="プロンプトをコピーします。下に貼り付けの欄が開きます">💬 プロンプト(手動)</button>
             </div>
-            <details style="margin-top:4px;"><summary style="font-size:11px;color:var(--text-sub);cursor:pointer;">ブログだけ手動で作る</summary>
+            <details class="km-box" style="margin-top:4px;"><summary style="font-size:11px;color:var(--text-sub);cursor:pointer;">ブログだけ手動で作る</summary>
               <div class="input-row" style="margin-top:4px;">
-                <button class="btn-sm" onclick="eaCopyPrompt(this,'b')" style="flex:1;min-width:0;background:#334155;color:#fff;">💬 プロンプト</button>
                 <button class="btn-sm" onclick="eaArtPaste('b')" style="flex:1;min-width:0;">📋 貼り付け</button>
               </div>
             </details>
@@ -1864,9 +1870,15 @@ body:not(.kt-yt) #yt-root>.sa-subtabs{position:static;}
                     <option value="claude-opus-5-5">Claude Opus 5.5</option>
                 </select>
             </div>
-            <div class="input-row" style="margin-top: 4px;">
-                <button class="main-btn" onclick="geminiFormatSa(this)" style="flex:1; background:#4f46e5;">📤 出力データ作成</button>
+            <div class="input-row km-row" style="margin-top: 4px;">
+                <button class="main-btn km-auto" onclick="geminiFormatSa(this)" style="flex:1; background:#4f46e5;">📤 出力データ作成</button>
+                <button class="btn-prompt km-go" onclick="copySaFormatPrompt(this)" title="プロンプト（株探の取得データとレポート入り）をコピーします。下に貼り付けのボタンが開きます">💬 プロンプト(手動)</button>
             </div>
+            <details class="km-box" style="margin-top:4px;"><summary style="font-size:11px; color:var(--text-sub); cursor:pointer;" title="ChatGPT などに貼って、返ってきた文をコピーしてから「📋 貼り付け」を押すと「2.」の欄に入ります">手動で作る（ChatGPT など。APIが混んでいるとき）</summary>
+                <div class="input-row" style="margin-top:4px;">
+                    <button class="btn-sm" onclick="pasteSaFormat()" style="flex:1; min-width:0;">📋 貼り付け</button>
+                </div>
+            </details>
             <div id="gem-sa-status" style="display:none; font-size:11px; margin-top:3px;"></div>
         </div>
 
@@ -1984,10 +1996,12 @@ body:not(.kt-yt) #yt-root>.sa-subtabs{position:static;}
             <div class="tool-section">
               <div class="section-heading">3. 決算の数字（3〜1位）</div>
               <div style="font-size:11px;color:var(--text-sub);" title="日本株は決算短信、米国株は 8-K の Exhibit 99.1、それ以外は会社の決算発表資料（英語でよい）">決算資料は「🔎 調査」の各社の欄（🔍 IR・📎 添付）で入れます</div>
-              <button class="btn-sub" onclick="rkReadFin(this)" style="background:#4f46e5;color:#fff;" title="添付した3社分の決算資料から、まとめて1回で数字を読みます">✨ 決算の数字を読む</button>
-              <details><summary style="font-size:11px;color:var(--text-sub);cursor:pointer;">手で作る（ChatGPT など。APIが混んでいるとき）</summary>
+              <div class="input-row km-row">
+                <button class="btn-sub km-auto" onclick="rkReadFin(this)" style="background:#4f46e5;color:#fff;" title="添付した3社分の決算資料から、まとめて1回で数字を読みます">✨ 決算の数字を読む</button>
+                <button class="btn-prompt km-go" onclick="rkCopyFinPrompt(this)" title="プロンプトをコピーし、決算資料の ZIP を保存します。ChatGPT に ZIP を添付してプロンプトを貼ってください">💬 プロンプト(手動)</button>
+              </div>
+              <details class="km-box"><summary style="font-size:11px;color:var(--text-sub);cursor:pointer;">手動で作る（ChatGPT など。APIが混んでいるとき）</summary>
                 <div style="display:flex;flex-direction:column;gap:4px;margin-top:4px;">
-                  <button class="btn-prompt" onclick="rkCopyFinPrompt(this)" title="プロンプトをコピーし、決算資料の ZIP を保存します。ChatGPT に ZIP を添付してプロンプトを貼ってください">💬 ChatGPT用</button>
                   <div class="input-row" style="align-items:center;justify-content:space-between;">
                     <label style="font-size:11px;color:#555;font-weight:bold;">決算の数字 貼付欄</label>
                     <button class="btn-sub" onclick="rkPasteTo('rk-fin-paste').then(()=>rkApplyFin(document.getElementById('rk-fin-paste').value))" style="padding:3px 10px;font-size:11px;flex:none;">📋 貼付</button>
@@ -2007,10 +2021,12 @@ body:not(.kt-yt) #yt-root>.sa-subtabs{position:static;}
           <div id="rk-pane-script" style="display:none;flex-direction:column;gap:6px;">
             <div class="tool-section">
               <div class="section-heading">4. 台本・投稿文</div>
-              <button class="btn-sub" onclick="rkScript(this)" style="background:#4f46e5;color:#fff;" title="調査・決算をもとに、場面ごとの台本・タイトル・概要欄・コメントを作ります（作り直すと台本は上書きします）">✨ 台本作成</button>
-              <details><summary style="font-size:11px;color:var(--text-sub);cursor:pointer;">手で作る（ChatGPT など。APIが混んでいるとき）</summary>
+              <div class="input-row km-row">
+                <button class="btn-sub km-auto" onclick="rkScript(this)" style="background:#4f46e5;color:#fff;" title="調査・決算をもとに、場面ごとの台本・タイトル・概要欄・コメントを作ります（作り直すと台本は上書きします）">✨ 台本作成</button>
+                <button class="btn-prompt km-go" onclick="rkCopyScriptPrompt(this)" title="プロンプトをコピーします。下に貼り付けの欄が開きます">💬 プロンプト(手動)</button>
+              </div>
+              <details class="km-box"><summary style="font-size:11px;color:var(--text-sub);cursor:pointer;">手動で作る（ChatGPT など。APIが混んでいるとき）</summary>
                 <div style="display:flex;flex-direction:column;gap:4px;margin-top:4px;">
-                  <button class="btn-prompt" onclick="rkCopyScriptPrompt(this)">💬 ChatGPT用</button>
                   <div class="input-row" style="align-items:center;justify-content:space-between;">
                     <label style="font-size:11px;color:#555;font-weight:bold;">台本 貼付欄</label>
                     <button class="btn-sub" onclick="rkPasteTo('rk-script-paste').then(()=>rkApplyScript(document.getElementById('rk-script-paste').value))" style="padding:3px 10px;font-size:11px;flex:none;">📋 貼付</button>
@@ -2057,10 +2073,12 @@ body:not(.kt-yt) #yt-root>.sa-subtabs{position:static;}
             </div>
             <div class="tool-section">
               <div class="section-heading">SNS の文</div>
-              <button class="btn-sub" onclick="rkSnsOnly(this)" style="background:#4f46e5;color:#fff;" title="台本・音声・字幕はそのままで、タイトル・概要欄・インスタ・TikTok・コメントの文だけを AI で作り直します（1回）">✨ SNS の文だけ作る</button>
-              <details><summary style="font-size:11px;color:var(--text-sub);cursor:pointer;">手で作る（ChatGPT など。APIが混んでいるとき）</summary>
+              <div class="input-row km-row">
+                <button class="btn-sub km-auto" onclick="rkSnsOnly(this)" style="background:#4f46e5;color:#fff;" title="台本・音声・字幕はそのままで、タイトル・概要欄・インスタ・TikTok・コメントの文だけを AI で作り直します（1回）">✨ SNS の文だけ作る</button>
+                <button class="btn-prompt km-go" onclick="rkCopySnsPrompt(this)" title="プロンプトをコピーします。下に貼り付けの欄が開きます">💬 プロンプト(手動)</button>
+              </div>
+              <details class="km-box"><summary style="font-size:11px;color:var(--text-sub);cursor:pointer;">手動で作る（ChatGPT など。APIが混んでいるとき）</summary>
                 <div style="display:flex;flex-direction:column;gap:4px;margin-top:4px;">
-                  <button class="btn-prompt" onclick="rkCopySnsPrompt(this)">💬 ChatGPT用</button>
                   <div class="input-row" style="align-items:center;justify-content:space-between;">
                     <label style="font-size:11px;color:#555;font-weight:bold;">SNS の文 貼付欄</label>
                     <button class="btn-sub" onclick="rkPasteTo('rk-sns-paste').then(()=>rkApplySnsOnly(document.getElementById('rk-sns-paste').value))" style="padding:3px 10px;font-size:11px;flex:none;">📋 貼付</button>
@@ -2178,10 +2196,12 @@ body:not(.kt-yt) #yt-root>.sa-subtabs{position:static;}
             <div class="tool-section">
               <div class="section-heading">3. 比べる指標と数字</div>
               <div style="font-size:11px;color:var(--text-sub);">決算資料は「🔎 調査」の各社の欄（🔍 IR・📎 添付 など）で入れます。AI が共通の事業から比べられる指標を選び、数字と出典、指標ごとのラベル（GOOD・DRAW）を出します</div>
-              <button class="btn-sub" onclick="cpReadFin(this)" style="background:#4f46e5;color:#fff;" title="添付した決算資料から、まとめて1回で指標を選んで数字を読みます">✨ 指標を選んで数字を読む</button>
-              <details><summary style="font-size:11px;color:var(--text-sub);cursor:pointer;">手で作る（ChatGPT など。APIが混んでいるとき）</summary>
+              <div class="input-row km-row">
+                <button class="btn-sub km-auto" onclick="cpReadFin(this)" style="background:#4f46e5;color:#fff;" title="添付した決算資料から、まとめて1回で指標を選んで数字を読みます">✨ 指標を選んで数字を読む</button>
+                <button class="btn-prompt km-go" onclick="cpCopyFinPrompt(this)" title="プロンプトをコピーし、決算資料の ZIP を保存します。ChatGPT に ZIP を添付してプロンプトを貼ってください">💬 プロンプト(手動)</button>
+              </div>
+              <details class="km-box"><summary style="font-size:11px;color:var(--text-sub);cursor:pointer;">手動で作る（ChatGPT など。APIが混んでいるとき）</summary>
                 <div style="display:flex;flex-direction:column;gap:4px;margin-top:4px;">
-                  <button class="btn-prompt" onclick="cpCopyFinPrompt(this)" title="プロンプトをコピーし、決算資料の ZIP を保存します。ChatGPT に ZIP を添付してプロンプトを貼ってください">💬 ChatGPT用</button>
                   <div class="input-row" style="align-items:center;justify-content:space-between;">
                     <label style="font-size:11px;color:#555;font-weight:bold;">指標と数字 貼付欄</label>
                     <button class="btn-sub" onclick="cpPasteTo('cp-fin-paste').then(()=>cpApplyFin(document.getElementById('cp-fin-paste').value))" style="padding:3px 10px;font-size:11px;flex:none;">📋 貼付</button>
@@ -2204,10 +2224,12 @@ body:not(.kt-yt) #yt-root>.sa-subtabs{position:static;}
               <div style="font-size:11px;color:var(--text-sub);">音声が中心の動画ではないので、台本は短く（場面ごとに1文ほど）。空の場面は読み上げなし</div>
               <label style="font-size:12px;display:flex;align-items:center;gap:6px;" title="台本作成のときの言い方。声の感じに合わせて選びます（作り直すと反映）。PJ ごとに保存し、新しい PJ は最後に選んだ語尾で始まります">語尾
                 <select id="cp-tone" onchange="kgSet('init-cp-tone',this.value);cpChanged()" style="font-size:12px;"><option value="">ふつう（いまのまま）</option><option value="desu">です・ます調（「〜ね」「〜よ」を使わない）</option></select></label>
-              <button class="btn-sub" onclick="cpScript(this)" style="background:#4f46e5;color:#fff;" title="指標と数字をもとに、場面ごとの短い台本・タイトル・概要欄・コメントを作ります（作り直すと台本は上書きします）">✨ 台本作成</button>
-              <details><summary style="font-size:11px;color:var(--text-sub);cursor:pointer;">手で作る（ChatGPT など。APIが混んでいるとき）</summary>
+              <div class="input-row km-row">
+                <button class="btn-sub km-auto" onclick="cpScript(this)" style="background:#4f46e5;color:#fff;" title="指標と数字をもとに、場面ごとの短い台本・タイトル・概要欄・コメントを作ります（作り直すと台本は上書きします）">✨ 台本作成</button>
+                <button class="btn-prompt km-go" onclick="cpCopyScriptPrompt(this)" title="プロンプトをコピーします。下に貼り付けの欄が開きます">💬 プロンプト(手動)</button>
+              </div>
+              <details class="km-box"><summary style="font-size:11px;color:var(--text-sub);cursor:pointer;">手動で作る（ChatGPT など。APIが混んでいるとき）</summary>
                 <div style="display:flex;flex-direction:column;gap:4px;margin-top:4px;">
-                  <button class="btn-prompt" onclick="cpCopyScriptPrompt(this)">💬 ChatGPT用</button>
                   <div class="input-row" style="align-items:center;justify-content:space-between;">
                     <label style="font-size:11px;color:#555;font-weight:bold;">台本 貼付欄</label>
                     <button class="btn-sub" onclick="cpPasteTo('cp-script-paste').then(()=>cpApplyScript(document.getElementById('cp-script-paste').value))" style="padding:3px 10px;font-size:11px;flex:none;">📋 貼付</button>
@@ -2259,10 +2281,12 @@ body:not(.kt-yt) #yt-root>.sa-subtabs{position:static;}
             <div style="font-size:11px;color:var(--text-sub);">目的は note への誘導。ただし冒頭（検索・一覧で最初に見える）は動画の中身にし、note の案内はそのあとに置きます。</div>
             <div class="tool-section">
               <div class="section-heading">SNS の文</div>
-              <button class="btn-sub" onclick="cpSnsOnly(this)" style="background:#4f46e5;color:#fff;" title="台本・音声・字幕はそのままで、タイトル・概要欄・インスタ・TikTokの文だけを AI で作り直します（1回）">✨ SNS の文だけ作る</button>
-              <details><summary style="font-size:11px;color:var(--text-sub);cursor:pointer;">手で作る（ChatGPT など。APIが混んでいるとき）</summary>
+              <div class="input-row km-row">
+                <button class="btn-sub km-auto" onclick="cpSnsOnly(this)" style="background:#4f46e5;color:#fff;" title="台本・音声・字幕はそのままで、タイトル・概要欄・インスタ・TikTokの文だけを AI で作り直します（1回）">✨ SNS の文だけ作る</button>
+                <button class="btn-prompt km-go" onclick="cpCopySnsPrompt(this)" title="プロンプトをコピーします。下に貼り付けの欄が開きます">💬 プロンプト(手動)</button>
+              </div>
+              <details class="km-box"><summary style="font-size:11px;color:var(--text-sub);cursor:pointer;">手動で作る（ChatGPT など。APIが混んでいるとき）</summary>
                 <div style="display:flex;flex-direction:column;gap:4px;margin-top:4px;">
-                  <button class="btn-prompt" onclick="cpCopySnsPrompt(this)">💬 ChatGPT用</button>
                   <div class="input-row" style="align-items:center;justify-content:space-between;">
                     <label style="font-size:11px;color:#555;font-weight:bold;">SNS の文 貼付欄</label>
                     <button class="btn-sub" onclick="cpPasteTo('cp-sns-paste').then(()=>cpApplySnsOnly(document.getElementById('cp-sns-paste').value))" style="padding:3px 10px;font-size:11px;flex:none;">📋 貼付</button>
@@ -2359,10 +2383,12 @@ body:not(.kt-yt) #yt-root>.sa-subtabs{position:static;}
           <div id="mv-pane-video" style="display:none;flex-direction:column;gap:6px;">
             <div class="tool-section">
               <div class="section-heading">台本・投稿文</div>
-              <button class="btn-sub" onclick="mvScript(this)" style="background:#4f46e5;color:#fff;" title="理由と注目点をもとに、場面ごとの台本・タイトル・概要欄・説明文を作ります（作り直すと台本は上書きします）">✨ 台本作成</button>
-              <details><summary style="font-size:11px;color:var(--text-sub);cursor:pointer;">手で作る（ChatGPT など。APIが混んでいるとき）</summary>
+              <div class="input-row km-row">
+                <button class="btn-sub km-auto" onclick="mvScript(this)" style="background:#4f46e5;color:#fff;" title="理由と注目点をもとに、場面ごとの台本・タイトル・概要欄・説明文を作ります（作り直すと台本は上書きします）">✨ 台本作成</button>
+                <button class="btn-prompt km-go" onclick="mvCopyScriptPrompt(this)" title="プロンプトをコピーします。下に貼り付けの欄が開きます">💬 プロンプト(手動)</button>
+              </div>
+              <details class="km-box"><summary style="font-size:11px;color:var(--text-sub);cursor:pointer;">手動で作る（ChatGPT など。APIが混んでいるとき）</summary>
                 <div style="display:flex;flex-direction:column;gap:4px;margin-top:4px;">
-                  <button class="btn-prompt" onclick="mvCopyScriptPrompt(this)">💬 ChatGPT用</button>
                   <div class="input-row" style="align-items:center;justify-content:space-between;">
                     <label style="font-size:11px;color:#555;font-weight:bold;">台本 貼付欄</label>
                     <button class="btn-sub" onclick="mvPasteTo('mv-script-paste').then(()=>mvApplyScript(document.getElementById('mv-script-paste').value))" style="padding:3px 10px;font-size:11px;flex:none;">📋 貼付</button>
@@ -2418,10 +2444,12 @@ body:not(.kt-yt) #yt-root>.sa-subtabs{position:static;}
             </div>
             <div class="tool-section">
               <div class="section-heading">SNS の文</div>
-              <button class="btn-sub" onclick="mvSnsOnly(this)" style="background:#4f46e5;color:#fff;" title="台本・音声・字幕はそのままで、タイトル・概要欄・説明文だけを AI で作り直します（1回）">✨ SNS の文だけ作る</button>
-              <details><summary style="font-size:11px;color:var(--text-sub);cursor:pointer;">手で作る（ChatGPT など。APIが混んでいるとき）</summary>
+              <div class="input-row km-row">
+                <button class="btn-sub km-auto" onclick="mvSnsOnly(this)" style="background:#4f46e5;color:#fff;" title="台本・音声・字幕はそのままで、タイトル・概要欄・説明文だけを AI で作り直します（1回）">✨ SNS の文だけ作る</button>
+                <button class="btn-prompt km-go" onclick="mvCopySnsPrompt(this)" title="プロンプトをコピーします。下に貼り付けの欄が開きます">💬 プロンプト(手動)</button>
+              </div>
+              <details class="km-box"><summary style="font-size:11px;color:var(--text-sub);cursor:pointer;">手動で作る（ChatGPT など。APIが混んでいるとき）</summary>
                 <div style="display:flex;flex-direction:column;gap:4px;margin-top:4px;">
-                  <button class="btn-prompt" onclick="mvCopySnsPrompt(this)">💬 ChatGPT用</button>
                   <div class="input-row" style="align-items:center;justify-content:space-between;">
                     <label style="font-size:11px;color:#555;font-weight:bold;">SNS の文 貼付欄</label>
                     <button class="btn-sub" onclick="mvPasteTo('mv-sns-paste').then(()=>mvApplySnsOnly(document.getElementById('mv-sns-paste').value))" style="padding:3px 10px;font-size:11px;flex:none;">📋 貼付</button>
@@ -2621,12 +2649,12 @@ body:not(.kt-yt) #yt-root>.sa-subtabs{position:static;}
       <input type="number" id="gem-months" min="1" placeholder="全期間" oninput="debouncedPrev()" style="width:60px;flex:none;font-size:11px;padding:4px;">
       <span style="font-size:11px;color:var(--text-sub);">ヶ月（空欄=全期間）</span>
     </div>
-    <div class="row" style="flex-wrap:nowrap;margin-top:6px;">
-      <button class="btn-sm" onclick="geminiFormatStock(this)" style="flex:1;min-width:0;line-height:1.6;background:#4f46e5;color:#fff;">📤 出力データ作成</button>
+    <div class="row km-row" style="margin-top:6px;">
+      <button class="btn-sm km-auto" onclick="geminiFormatStock(this)" style="line-height:1.6;background:#4f46e5;color:#fff;">📤 出力データ作成</button>
+      <button class="btn-prompt km-go" onclick="saCopyFormatPrompt(this)" title="プロンプト（株探の取得データとレポート入り）をコピーします。下に貼り付けのボタンが開きます">💬 プロンプト(手動)</button>
     </div>
-    <details style="margin-top:4px;"><summary style="font-size:11px;color:var(--text-sub);cursor:pointer;" title="プロンプトには株探の取得データとレポートが入っています。ChatGPTに貼って、返ってきた文をコピーしてから「📋 貼り付け」を押すと「2.」の欄に入ります">手動で作る（ChatGPT など。APIが混んでいるとき）</summary>
+    <details class="km-box" style="margin-top:4px;"><summary style="font-size:11px;color:var(--text-sub);cursor:pointer;" title="プロンプトには株探の取得データとレポートが入っています。ChatGPTに貼って、返ってきた文をコピーしてから「📋 貼り付け」を押すと「2.」の欄に入ります">手動で作る（ChatGPT など。APIが混んでいるとき）</summary>
       <div class="row" style="flex-wrap:nowrap;margin-top:4px;">
-        <button class="btn-sm" onclick="saCopyFormatPrompt(this)" style="flex:1;min-width:0;background:#334155;color:#fff;">💬 プロンプト</button>
         <button class="btn-sm" onclick="saPasteFormat()" style="flex:1;min-width:0;">📋 貼り付け</button>
       </div>
     </details>
@@ -2741,10 +2769,12 @@ FCF|マイナス|黒字化|営業CFが投資CFを上回る状態
         <option value="claude-opus-5-5">Claude Opus 5.5</option>
       </select>
     </div>
-    <button class="btn btn-full" id="art-gen-btn" onclick="geminiArticle(this)" style="background:#4f46e5;color:#fff;margin-top:6px;">📝 記事・SNSを生成</button>
-    <details style="margin-top:4px;"><summary style="font-size:11px;color:var(--text-sub);cursor:pointer;" title="ChatGPTに貼って、返ってきた文をまるごとコピーしてから「📋 貼り付け」を押すと、下の欄に分けて入ります。売買表現チェックは下のボタンで">手動で作る（ChatGPT など。APIが混んでいるとき）</summary>
+    <div class="row km-row" style="margin-top:6px;">
+      <button class="btn btn-full km-auto" id="art-gen-btn" onclick="geminiArticle(this)" style="background:#4f46e5;color:#fff;">📝 記事・SNSを生成</button>
+      <button class="btn-prompt km-go" onclick="saCopyArticlePrompt(this)" title="プロンプトをコピーします。下に貼り付けと FC のボタンが開きます">💬 プロンプト(手動)</button>
+    </div>
+    <details class="km-box" style="margin-top:4px;"><summary style="font-size:11px;color:var(--text-sub);cursor:pointer;" title="ChatGPTに貼って、返ってきた文をまるごとコピーしてから「📋 貼り付け」を押すと、下の欄に分けて入ります。売買表現チェックは下のボタンで">手動で作る（ChatGPT など。APIが混んでいるとき）</summary>
       <div class="row" style="flex-wrap:nowrap;margin-top:4px;">
-        <button class="btn-sm" onclick="saCopyArticlePrompt(this)" style="flex:1;min-width:0;background:#334155;color:#fff;">💬 プロンプト</button>
         <button class="btn-sm" onclick="saPasteArticle()" style="flex:1;min-width:0;">📋 貼り付け</button>
       </div>
       <div style="font-size:11px;color:var(--text-sub);margin-top:6px;" title="貼った記事を、元のレポートと指示に照らしてファクトチェックします。「✅ FC」のプロンプトを新しいチャットに貼る → 指摘が出たら「🔍 FC CK」で検算 →「🔧 修正」で直した全文を出させ、もう一度「📋 貼り付け」。売買表現チェックは貼ったあとに下のボタンで">記事の FC：「✅ FC」を新しいチャットに貼る。直した全文をもう一度「📋 貼り付け」。</div>
@@ -3779,7 +3809,7 @@ FCF|マイナス|黒字化|営業CFが投資CFを上回る状態
 
         // ---- 決算タブ：出力データ作成＋分析動画データを ChatGPT で一括（手動。API が混んでいるとき） ----
         // 中身は geminiFormatEarn と同じプロンプト。資料は API の resources／files の代わりに ZIP で渡す。
-        // 「💬 プロンプトをコピー」でコピーと ZIP の保存を同時に行い、答えは「📋 貼り付けて展開」で 2. の欄と分析動画に分ける
+        // 「💬 プロンプト(手動)」でコピーと ZIP の保存を同時に行い、答えは「📋 貼り付けて展開」で 2. の欄と分析動画に分ける
         const EARN_MANUAL_SRC = '株探取得データ.txt', EARN_MANUAL_REPORT = '分析レポート.md';
         // ZIP の中身の説明（作るときも、答えのファクトチェックのときも同じ）
         function earnManualZipHeader() {
@@ -3812,7 +3842,7 @@ FCF|マイナス|黒字化|営業CFが投資CFを上回る状態
             if (miss.length) { alert('次が必要です：\n・' + miss.join('\n・')); return null; }
             return { src, report, fileList };
         }
-        // 添付 ZIP を保存（「💬 プロンプトをコピー」と「✅ FC」で同じ中身。suffix でファイル名を分ける）
+        // 添付 ZIP を保存（「💬 プロンプト(手動)」と「✅ FC」で同じ中身。suffix でファイル名を分ける）
         async function earnManualZipSave(m, suffix, okMsg) {
             try {
                 const zip = new JSZip();
@@ -3912,17 +3942,34 @@ FCF|マイナス|黒字化|営業CFが投資CFを上回る状態
         }
 
         // 個別銘柄タブ：Geminiで整形 → #sa-input-data に投入して描画
-        async function geminiFormatSa(btnEl) {
+        // 出力データ作成の材料（株探の取得データ＋レポート）。足りなければ知らせて null。自動と手動で同じものを使う
+        function saxFormatResources() {
             const src = getSaSourceText();
             const report = (document.getElementById('sa-fc-report').value || '').trim();
             const miss = [];
             if (src == null) miss.push('株探の取得データ（📥 自動取得）');
             if (!report) miss.push('分析レポート（FCレポート貼付欄）');
-            if (miss.length) { alert('整形には次が必要です：\n・' + miss.join('\n・')); return; }
-            const resources = [
+            if (miss.length) { alert('整形には次が必要です：\n・' + miss.join('\n・')); return null; }
+            return [
                 { label: '株探 取得データ', text: src },
                 { label: '分析レポート（ファクトチェック済み）', text: report }
             ];
+        }
+        function copySaFormatPrompt(btn) {
+            const resources = saxFormatResources(); if (!resources) return;
+            copyText(saManualPrompt(buildSaNBPrompt() + GROUNDING_RULE, resources), btn);
+        }
+        async function pasteSaFormat() {
+            let t;
+            try { t = saStripOuterFence(await navigator.clipboard.readText()); } catch (e) { alert('クリップボードを読めませんでした。「2.」の欄に手で貼り付けてください。'); return; }
+            if (!t) { alert('クリップボードが空です'); return; }
+            document.getElementById('sa-input-data').value = t;
+            renderImageStock();
+            saveState();
+            setGemStatus('gem-sa-status', '貼り付けました（手動）', 'ok');
+        }
+        async function geminiFormatSa(btnEl) {
+            const resources = saxFormatResources(); if (!resources) return;
             const ov = (document.getElementById('gem-sa-model') || {}).value || '';
 
             const label = btnEl ? btnEl.innerText : '';
@@ -9236,10 +9283,12 @@ function vdBuildTabHtml(P){
   const artRows='';   // X投稿文は本体ポスト（note告知）への返信用なのでURLは入れない
   return `
   <div class="sa-card">
-    <button class="btn btn-full" id="${P}-gen-btn" onclick="geminiVideo('${P}',this)" style="background:#4f46e5;color:#fff;">${c.genLabel}</button>
-    ${P==='vd'?`<details id="vd-manual" style="margin-top:4px;"><summary style="font-size:11px;color:var(--text-sub);cursor:pointer;" title="プロンプトにはレポートと基本情報が入っています。ChatGPTに貼って、返ってきた文をまるごとコピーしてから「📋 貼り付け」を押すと、上のボタンで作ったときと同じように台本・縦スライド・投稿文の欄へ分けて入ります">手動で作る（ChatGPT など。APIが混んでいるとき）</summary>
+    <div class="row km-row">
+      <button class="btn btn-full km-auto" id="${P}-gen-btn" onclick="geminiVideo('${P}',this)" style="background:#4f46e5;color:#fff;">${c.genLabel}</button>
+      ${P==='vd'?kmGo("vdCopyVideoPrompt('vd',this)"):''}
+    </div>
+    ${P==='vd'?`<details id="vd-manual" class="km-box" style="margin-top:4px;"><summary style="font-size:11px;color:var(--text-sub);cursor:pointer;" title="プロンプトにはレポートと基本情報が入っています。ChatGPTに貼って、返ってきた文をまるごとコピーしてから「📋 貼り付け」を押すと、上のボタンで作ったときと同じように台本・縦スライド・投稿文の欄へ分けて入ります">手動で作る（ChatGPT など。APIが混んでいるとき）</summary>
       <div class="row" style="flex-wrap:nowrap;margin-top:4px;">
-        <button class="btn-sm" onclick="vdCopyVideoPrompt('vd',this)" style="flex:1;min-width:0;background:#334155;color:#fff;">💬 プロンプト</button>
         <button class="btn-sm" onclick="vdPasteVideo('vd')" style="flex:1;min-width:0;">📋 貼り付け</button>
       </div>
     </details>`:''}
@@ -13586,16 +13635,16 @@ function ytBuildTabHtml(){
   <h2>3. できたスライドを取り込む</h2>
   <div style="font-size:11px;color:var(--text-sub);">できた画像を読み込みます（ファイル名順）。あとから選んだ画像は足されます（同じファイル名は差し替え）。</div>
   <input type="file" id="yn-files" accept="image/*" multiple onchange="ynLoadFiles(this.files)" style="font-size:11px;width:100%;">
-  ${row(b('🔍 まとまりを読み取る','ynReadZones(this)','background:#4f46e5;color:#fff;'))}
+  ${kmPair(b('🔍 まとまりを読み取る','ynReadZones(this)','background:#4f46e5;color:#fff;'),kmGo("ynWebCopy(this)","対象の枚のプロンプトをコピーします。下の欄の「💾 添付」の画像も一緒に Gemini（Web版）へ添付してください"))}
   <div id="yn-read-state" style="font-size:11px;color:var(--text-sub);"></div>
   <div id="yn-sel-info" style="font-size:11px;color:var(--text-sub);"></div>
   ${row(b('↻ 読み取り直す',"ynReadAgain()",'background:#4f46e5;color:#fff;'),b('🪄 位置を補正','ynSnapAll(this)'),b('🗑 リセット','ynResetMenu(this)'))}
   ${row(b('↶ 読取・補正を戻す',"ynSlidesUndo(this,'p')"),b('↷ やり直す',"ynSlidesUndo(this,'f')"))}
   <div style="font-size:10px;color:var(--text-sub);" title="読み取ったあと、ツールが枠を画像の縁や文字に合わせます（自動）。「↶ 読取・補正を戻す」は全部の枚（変わった枚）を、直前の読み取り・補正・リセット・画像の読み込みの前に戻します。1枚だけ戻すときは、右のスライドの見出しの「↶」">枠は自動で画像に合わせます。1枚だけ戻すときは、右の見出しの「↶」。</div>
-  <details class="yt-col" style="margin-top:4px;">
+  <details class="yt-col km-box" style="margin-top:4px;">
     <summary style="font-size:11px;color:var(--text-sub);cursor:pointer;">Gemini（Web版）で読み取る（APIが混んでいるとき）</summary>
-    <div style="font-size:10px;color:var(--text-sub);" title="「💾 添付」で保存したZIPを開き、中の画像を全部Geminiに添付し、「💬 プロンプト」を貼って送ります。返ってきたJSONを貼り付けてください。対象は、選んだ枚（選んでいなければ全部の枚）です（読み取り済みの枚も読み直します）。1回に10枚までなので、11枚以上あるときは、貼り付けたあと、もう一度「💾 添付」と「💬 プロンプト」を押すと続きの枚になります。">「💾 添付」のZIPの画像を全部添付し、「💬 プロンプト」を貼って送り、JSONを貼る。10枚ずつ（11枚目からは、貼ったあともう一度）。</div>
-    ${row(`<button class="btn-sm" onclick="ynWebDownload(this)" title="プロンプトの対象の枚の画像を、添付する順の番号を付けて保存します" style="flex:1;min-width:0;background:#0d9488;color:#fff;">💾 添付</button>`,b('💬 プロンプト',"ynWebCopy(this)",G),b('📋 貼り付け',"ynWebPaste()"))}
+    <div style="font-size:10px;color:var(--text-sub);" title="「💾 添付」で保存したZIPを開き、中の画像を全部Geminiに添付し、「💬 プロンプト(手動)」を貼って送ります。返ってきたJSONを貼り付けてください。対象は、選んだ枚（選んでいなければ全部の枚）です（読み取り済みの枚も読み直します）。1回に10枚までなので、11枚以上あるときは、貼り付けたあと、もう一度「💾 添付」と「💬 プロンプト(手動)」を押すと続きの枚になります。">「💾 添付」のZIPの画像を全部添付し、「💬 プロンプト(手動)」を貼って送り、JSONを貼る。10枚ずつ（11枚目からは、貼ったあともう一度）。</div>
+    ${row(`<button class="btn-sm" onclick="ynWebDownload(this)" title="プロンプトの対象の枚の画像を、添付する順の番号を付けて保存します" style="flex:1;min-width:0;background:#0d9488;color:#fff;">💾 添付</button>`,b('📋 貼り付け',"ynWebPaste()"))}
     <textarea id="yn-webread" placeholder="GeminiのJSONをここに貼り付け（貼ると反映します）" oninput="ynWebApply(this.value,true)" style="min-height:36px;font-size:11px;"></textarea>
   </details>
   <div id="yn-status" style="display:none;font-size:11px;"></div>
@@ -13621,9 +13670,9 @@ ${yaBuildPaneHtml()}
 <div id="yt-pane-post" style="display:none;">
 <div class="sa-card">
   <h2 title="材料は、動画資料・レポートの無料範囲・音声の文字起こし（カット後に残る文）です">1. 投稿文を作る</h2>
-  ${row(b('🤖 Gemini APIで生成',"if(!ytVal('p-desc').trim()||confirm('タイトル・サムネイル・概要欄・SNSの投稿文を、AIで全部作り直します。よろしいですか？'))ytPostAi(this)",'background:#4f46e5;color:#fff;','','タイトル・サムネイル・概要欄・SNSの投稿文を、AIで作ります（下の「再生成」と同じ）'))}
-  <details class="yt-col" style="margin-top:4px;"><summary style="font-size:11px;color:var(--text-sub);cursor:pointer;">手動で作る（ChatGPT など。APIが混んでいるとき）</summary>
-  ${row(b('💬 プロンプト',"try{copyText(ytPostPrompt(),this)}catch(e){alert(e.message)}",G),b('💬 SNSだけのプロンプト',"try{copyText(ytPostPromptSns(),this)}catch(e){alert(e.message)}",G))}
+  ${kmPair(b('🤖 Gemini APIで生成',"if(!ytVal('p-desc').trim()||confirm('タイトル・サムネイル・概要欄・SNSの投稿文を、AIで全部作り直します。よろしいですか？'))ytPostAi(this)",'background:#4f46e5;color:#fff;','','タイトル・サムネイル・概要欄・SNSの投稿文を、AIで作ります（下の「再生成」と同じ）'),kmGo("try{copyText(ytPostPrompt(),this)}catch(e){alert(e.message)}"))}
+  <details class="yt-col km-box" style="margin-top:4px;"><summary style="font-size:11px;color:var(--text-sub);cursor:pointer;">手動で作る（ChatGPT など。APIが混んでいるとき）</summary>
+  ${row(b('💬 SNSだけのプロンプト',"try{copyText(ytPostPromptSns(),this)}catch(e){alert(e.message)}",G))}
   ${row(b('📋 貼り付け',"ytPaste('post',ytPostApply)"),b('↻ 反映','ytPostApply()'))}
   <textarea id="yt-post" placeholder="ChatGPT／Geminiに投げて、返ってきたJSONを貼り付け" style="min-height:36px;font-size:11px;font-family:monospace;"></textarea>
   <div style="font-size:10px;color:var(--text-sub);">返ってきたJSONを貼って「📋 貼り付け」。SNSだけのJSONなら、概要欄・タイトル・サムネイルには触りません。</div>
@@ -13677,9 +13726,9 @@ ${yaBuildPaneHtml()}
 ${[['n','note記事（無料）','表なしで作ります。動画のURLは最初の段落のあと（noteでURLの行末でEnter→動画のカード）。'],['b','ブログ記事','表ありで作ります。動画のURLは最初の段落のあと。']].map(([k,title,note],i)=>`
 <div class="sa-card"${i?' style="margin-top:8px;"':''}>
   <h2 title="${note}">${i+1}. ${title}</h2>
-  ${row(b('🤖 Gemini APIで作る',"ygArtAi('"+k+"',this)",'background:#4f46e5;color:#fff;'))}
-  <details class="yt-col" style="margin-top:4px;"><summary style="font-size:11px;color:var(--text-sub);cursor:pointer;">手動で作る（ChatGPT など。APIが混んでいるとき）</summary>
-  ${row(b('💬 プロンプト',"try{copyText(ygArticlePrompt('"+k+"'),this)}catch(e){alert(e.message)}",G),b('📋 貼り付け',"ygArtPaste('"+k+"')"))}
+  ${kmPair(b('🤖 Gemini APIで作る',"ygArtAi('"+k+"',this)",'background:#4f46e5;color:#fff;'),kmGo("try{copyText(ygArticlePrompt('"+k+"'),this)}catch(e){alert(e.message)}"))}
+  <details class="yt-col km-box" style="margin-top:4px;"><summary style="font-size:11px;color:var(--text-sub);cursor:pointer;">手動で作る（ChatGPT など。APIが混んでいるとき）</summary>
+  ${row(b('📋 貼り付け',"ygArtPaste('"+k+"')"))}
   </details>
   <textarea id="yt-a-${k}-raw" style="display:none;"></textarea>
   <div class="yp-shd"><span>▼ 記事</span><span class="yp-slot" id="yh-slot-a${k}"></span><span class="yp-sbtn">${k==='n'?'<button class="ya-nd" onclick="downloadThumb()" title="横のサムネをダウンロード（サムネイルのタブの文から作ります）" style="background:#0d9488;color:#fff;">サムネ</button>':''}<button class="ya-nd" onclick="copyText(ytVal('a-${k}-title'),this)" style="background:#0d9488;color:#fff;">タイトル</button><button class="ya-nd" onclick="copyText(ytVal('a-${k}-body'),this)" style="background:#0d9488;color:#fff;">本文</button><button class="ya-nd" onclick="copyText(ytVal('a-${k}-tags'),this)" style="background:#0d9488;color:#fff;">ハッシュタグ</button><button class="ya-nd" onclick="ygArtUrlApply(true,'${k}')" title="本文の最初の段落のあとに、上の「YouTubeのURL」を入れる（前のURLは差し替える）">URL差替</button></span></div>
@@ -14744,9 +14793,9 @@ function yaBuildCutHtml(){
     <input type="number" id="ya-target" value="8" min="1" step="0.5" style="width:60px;flex:none;font-size:11px;padding:4px;"><span style="font-size:11px;color:var(--text-sub);">分</span>
     <label style="font-size:11px;color:var(--text-sub);margin-left:auto;"><input type="checkbox" id="ya-use-parts" checked onchange="yaAutoSelect()"> 文の一部も削る</label>
   </div>
-  ${row(b('🤖 Gemini APIで判定','yaAiJudge(this)','background:#4f46e5;color:#fff;'),b('🎯 選び直す','yaAutoSelect()'))}
-  <details class="yt-col" style="margin-top:4px;"><summary style="font-size:11px;color:var(--text-sub);cursor:pointer;">手動で判定する（ChatGPT など。APIが混んでいるとき）</summary>
-  ${row(b('💬 判定',"try{copyText(yaPrompt(),this)}catch(e){alert(e.message)}",G),b('📋 貼り付け',"yaPaste('plan',yaApplyPasted)"),b('↻ 反映','yaApplyPasted()'))}
+  ${kmPair(b('🤖 Gemini APIで判定','yaAiJudge(this)','background:#4f46e5;color:#fff;'),kmGo("try{copyText(yaPrompt(),this)}catch(e){alert(e.message)}"),b('🎯 選び直す','yaAutoSelect()'))}
+  <details class="yt-col km-box" style="margin-top:4px;"><summary style="font-size:11px;color:var(--text-sub);cursor:pointer;">手動で判定する（ChatGPT など。APIが混んでいるとき）</summary>
+  ${row(b('📋 貼り付け',"yaPaste('plan',yaApplyPasted)"),b('↻ 反映','yaApplyPasted()'))}
   <textarea id="ya-plan" placeholder="判定プロンプトの結果（JSON）を貼り付け" style="min-height:26px;height:26px;font-size:11px;font-family:monospace;"></textarea>
   </details>
   <div id="ya-st-ai" style="display:none;font-size:11px;"></div>
@@ -14769,15 +14818,14 @@ function yaBuildCutHtml(){
     </select>
   </div>
   <div style="font-size:10px;color:var(--text-sub);margin-top:4px;">OP・EDの声は、上の「⚙ 共通設定」で決めます。</div>
-  ${row(b('🤖 台本作成','ytOpedDraft(\'all\',this)','background:#4f46e5;color:#fff;'),b('🔊 音声生成','ytOpedTtsAll(this)','background:#2563eb;color:#fff;'))}
-  <details class="yt-col" style="margin-top:4px;"><summary style="font-size:11px;color:var(--text-sub);cursor:pointer;" title="プロンプトを ChatGPT などに貼り、返ってきた文をまるごとコピーしてから「📋 貼り付け」を押すと、OP・EDの台本1〜3に入ります">手動で作る（ChatGPT など。APIが混んでいるとき）</summary>
-  ${row(b('💬 台本作成',"try{copyText(ytOpedDraftPrompt('all'),this)}catch(e){alert(e.message)}",G),b('💬 OP台本作成',"try{copyText(ytOpedDraftPrompt('op'),this)}catch(e){alert(e.message)}",G),b('💬 ED台本作成',"try{copyText(ytOpedDraftPrompt('ed'),this)}catch(e){alert(e.message)}",G))}
+  ${kmPair(b('🤖 台本作成','ytOpedDraft(\'all\',this)','background:#4f46e5;color:#fff;'),kmGo("try{copyText(ytOpedDraftPrompt('all'),this)}catch(e){alert(e.message)}"),b('🔊 音声生成','ytOpedTtsAll(this)','background:#2563eb;color:#fff;'))}
+  <details class="yt-col km-box" id="yt-oped-manual" style="margin-top:4px;"><summary style="font-size:11px;color:var(--text-sub);cursor:pointer;" title="プロンプトを ChatGPT などに貼り、返ってきた文をまるごとコピーしてから「📋 貼り付け」を押すと、OP・EDの台本1〜3に入ります">手動で作る（ChatGPT など。APIが混んでいるとき）</summary>
   ${row(b('📋 貼り付け',"ytPaste('oped-raw',ytOpedPasteApply)"),b('↻ 反映','ytOpedPasteApply()'))}
   <textarea id="yt-oped-raw" placeholder="返ってきたJSONを貼り付け（OP・ED どちらでも）" style="min-height:26px;height:26px;font-size:11px;font-family:monospace;"></textarea>
   </details>
   <div id="yt-oped-all-st" style="display:none;font-size:11px;"></div>
   <div class="sa-sub">▼ オープニング（この動画を見ると何が分かるか）</div>
-  ${row(b('🤖 OP台本作成','ytOpedDraft(\'op\',this)','background:#4f46e5;color:#fff;'))}
+  ${kmPair(b('🤖 OP台本作成','ytOpedDraft(\'op\',this)','background:#4f46e5;color:#fff;'),kmGo("try{copyText(ytOpedDraftPrompt('op'),this)}catch(e){alert(e.message)}",'','yt-oped-manual'))}
   <div id="yt-oped-op-st" style="display:none;font-size:11px;"></div>
   <div id="yt-oped-op-cands"></div>
   <textarea id="yt-op-lead" rows="1" placeholder="要点の前に読む一言（空欄なら無し）" oninput="saveState()" style="width:100%;font-size:11px;margin-top:4px;"></textarea>
@@ -14787,7 +14835,7 @@ function yaBuildCutHtml(){
   <div id="yt-oped-op-a-st" style="display:none;font-size:11px;"></div>
   <div id="yt-oped-op-audio" style="font-size:11px;color:var(--text-sub);">音声：未生成</div>
   <div class="sa-sub">▼ エンディング（なぜこの動画を作ったか・どうするつもりか）</div>
-  ${row(b('🤖 ED台本作成','ytOpedDraft(\'ed\',this)','background:#4f46e5;color:#fff;'))}
+  ${kmPair(b('🤖 ED台本作成','ytOpedDraft(\'ed\',this)','background:#4f46e5;color:#fff;'),kmGo("try{copyText(ytOpedDraftPrompt('ed'),this)}catch(e){alert(e.message)}",'','yt-oped-manual'))}
   <div id="yt-oped-ed-st" style="display:none;font-size:11px;"></div>
   <div id="yt-oped-ed-cands"></div>
   <textarea id="yt-ed-v" rows="3" placeholder="音声で読む文（下の字幕にもなります）" oninput="saveState()" style="width:100%;font-size:11px;margin-top:4px;"></textarea>
@@ -15357,7 +15405,7 @@ async function ynWebApply(text,typing){
   // 今回の10枚の先に続きがあれば、次のプロンプト・添付はその枚から。全部終われば最初に戻す
   { const base=ynTargets();const tgt=ynWebTargets();_ynWebFrom=(_ynWebFrom+tgt.length<base.length)?_ynWebFrom+tgt.length:0; }
   const rest=YN.slides.filter(sl=>!(sl.zones&&sl.zones.length)).length;
-  ynStatus(`${done.length?`✅ ${done.join('・')}枚目を反映しました。`:''}${bad.length?`⚠ 読めなかったもの：${bad.join('・')}。`:''}${notes.length?`（${notes.join('／')}）`:''}${_ynWebFrom?` 続きの枚があります（もう一度「💾 添付」と「💬 プロンプト」を押すと、${ynWebTargets().map(i=>i+1).join('・')}枚目になります）`:rest?` まだ読み取れていない枚が${rest}枚あります`:' 全部の枚を読み取りました'}`,done.length&&!bad.length?'ok':'error');
+  ynStatus(`${done.length?`✅ ${done.join('・')}枚目を反映しました。`:''}${bad.length?`⚠ 読めなかったもの：${bad.join('・')}。`:''}${notes.length?`（${notes.join('／')}）`:''}${_ynWebFrom?` 続きの枚があります（もう一度「💾 添付」と「💬 プロンプト(手動)」を押すと、${ynWebTargets().map(i=>i+1).join('・')}枚目になります）`:rest?` まだ読み取れていない枚が${rest}枚あります`:' 全部の枚を読み取りました'}`,done.length&&!bad.length?'ok':'error');
 }
 // ---- まとまりの控え（1枚ごと）と、戻す ----
 async function ynZonesKeep(i,why){const s=YN.slides[i];if(!s||!(s.zones&&s.zones.length))return;await yhPush('zones:'+s.name,{zones:s.zones,texts:s.texts||[]},why);}
@@ -17108,9 +17156,9 @@ function ynBuildPaneHtml(){
 <div class="sa-card">
   <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;"><h2 title="音声（カットした後に残る文）とスライドのまとまりを突き合わせ、切り替え・ズーム・強調・根拠資料の差し込みを決めます">1. 演出の割り当て</h2><span style="flex:none;"><button class="ya-nd" onclick="ynPlanUndo(this,'p')" title="割り当ての前の状態に戻す">↶ 戻す</button><button class="ya-nd" onclick="ynPlanUndo(this,'f')" title="戻したのを取り消す">↷ やり直す</button></span></div>
   
-  ${row(b('🤖 Gemini APIで割り当て','ynAiPlan(this)','background:#4f46e5;color:#fff;'))}
-  <details class="yt-col" style="margin-top:4px;"><summary style="font-size:11px;color:var(--text-sub);cursor:pointer;">手動で割り当てる（ChatGPT など。APIが混んでいるとき）</summary>
-  ${row(b('💬 プロンプト',"try{copyText(ynPlanPrompt(),this)}catch(e){alert(e.message)}",G),b('🖼 番号入り画像','ynAnnotatedZip(this)','background:#0d9488;color:#fff;'),b('📋 貼り付け',"ynPaste('plan',ynApplyPasted)"),b('↻ 反映','ynApplyPasted()'))}
+  ${kmPair(b('🤖 Gemini APIで割り当て','ynAiPlan(this)','background:#4f46e5;color:#fff;'),kmGo("try{copyText(ynPlanPrompt(),this)}catch(e){alert(e.message)}"))}
+  <details class="yt-col km-box" style="margin-top:4px;"><summary style="font-size:11px;color:var(--text-sub);cursor:pointer;">手動で割り当てる（ChatGPT など。APIが混んでいるとき）</summary>
+  ${row(b('🖼 番号入り画像','ynAnnotatedZip(this)','background:#0d9488;color:#fff;'),b('📋 貼り付け',"ynPaste('plan',ynApplyPasted)"),b('↻ 反映','ynApplyPasted()'))}
   <div style="font-size:10px;color:var(--text-sub);" title="ChatGPTで割り当てるときは、プロンプトと一緒に「🖼 番号入り画像」のZIPの中の画像を添付してください（Gemini APIは自動で送ります）。">「🖼 番号入り画像」のZIPの画像も一緒に添付。</div>
   <textarea id="yn-plan" placeholder="Gemini／ChatGPTに投げて、返ってきたJSONを貼り付け" style="min-height:36px;font-size:11px;font-family:monospace;"></textarea>
   </details>
@@ -18797,12 +18845,37 @@ function evVizZipHeader(){
   const names=(window._earnFiles||[]).map(f=>f.name).join('、');
   return `添付のZIPを展開し、最初に、決算資料に決算短信（米国企業は 10-Q・10-K、または決算発表の 8-K。8-K は、本体が無く、添付資料の EX-99.1（決算のプレスリリース）などだけでもよい）か、業績予想の修正のお知らせが含まれているか確かめてください。どちらも含まれていないときは、そのあとの作業はせず「決算短信が添付されていません」とだけ答えてください。\n含まれているときは、中のファイルをすべて読んでから作業してください。PDFは表も含めて全ページ読んでください。\n・${names}：決算資料\n\n`;
 }
-// 手動で作る：答えの欄（.km-ta）に中身があれば、同じ囲み（.km-manual）の「プロンプトをコピー」「貼り付け」に km-filled を付ける（ボタンの色。CSS 側）。
+// 手動で作る：答えの欄（.km-ta）に中身があれば、その行の「プロンプト(手動)」と、囲み（.km-manual）の「貼り付け」に km-filled を付ける（ボタンの色。CSS 側）。
 // 貼り付け・PJ の切り替え・リロードの復元など、プログラムで value を入れたときも拾えるよう、欄の value の書き込みを見張る（すみぽん 2026-11-12）
+// 自動生成のボタンの右の「プロンプト(手動)」（すみぽん 2026-12-30）。行（.km-row）＝自動（.km-auto）＋手動（.km-go）、欄（.km-box）＝行のあとにある「手動で作る」。
+// 欄が離れているときは、手動のボタンの data-km に欄の id を書く。文のコピーは今までどおり onclick がする
+function kmGo(on,title,boxId){return `<button class="btn-prompt km-go"${boxId?` data-km="${boxId}"`:''} onclick="${on}" title="${title||'プロンプトをコピーします。下に貼り付けの欄が開きます'}">💬 プロンプト(手動)</button>`;}
+function kmPair(auto,...rest){return `<div class="row km-row">${auto.replace('class="','class="km-auto ')}${rest.join('')}</div>`;}
+function kmBoxOf(row){
+  const go=row&&row.querySelector('.km-go');if(!go)return null;
+  if(go.dataset.km)return document.getElementById(go.dataset.km);
+  let d=row;while((d=d.nextElementSibling)&&!d.classList.contains('km-box'));
+  return d;
+}
+document.addEventListener('click',e=>{
+  const b=e.target.closest&&e.target.closest('.km-go,.km-auto');if(!b)return;
+  const row=b.closest('.km-row');if(!row)return;
+  const manual=b.classList.contains('km-go');
+  row.querySelectorAll('.km-auto').forEach(x=>x.classList.toggle('km-dim',manual));
+  if(!manual)return;
+  const box=kmBoxOf(row);if(!box)return;
+  box.open=true;
+  if(b.dataset.km)box.scrollIntoView({block:'nearest'});
+},true);
+// 欄を閉じたら、自動の色を元に戻す
+document.addEventListener('toggle',e=>{
+  const d=e.target;if(!d.classList||!d.classList.contains('km-box')||d.open)return;
+  document.querySelectorAll('.km-row').forEach(r=>{if(r.querySelector('.km-dim')&&kmBoxOf(r)===d)r.querySelectorAll('.km-dim').forEach(x=>x.classList.remove('km-dim'));});
+},true);
 function kmWatch(){
   const desc=Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value');
   document.querySelectorAll('.km-manual .km-ta').forEach(ta=>{
-    const sync=()=>{const d=ta.closest('.km-manual');if(!d)return;const on=!!String(desc.get.call(ta)||'').trim();d.querySelectorAll('.km-copy,.km-paste').forEach(b=>b.classList.toggle('km-filled',on));};
+    const sync=()=>{const d=ta.closest('.km-manual');if(!d)return;const on=!!String(desc.get.call(ta)||'').trim();[...document.querySelectorAll('.km-row')].filter(r=>kmBoxOf(r)===d).concat(d).forEach(x=>x.querySelectorAll('.km-copy,.km-paste').forEach(b=>b.classList.toggle('km-filled',on)));};
     Object.defineProperty(ta,'value',{configurable:true,get(){return desc.get.call(this);},set(v){desc.set.call(this,v);sync();}});
     ta.addEventListener('input',sync);sync();
   });
@@ -23049,6 +23122,7 @@ const KB_SECS={
   vdv:{name:'株価分析 縦（自動）',key:'sa',make:"vdCopyVideoPrompt('vd'",paste:"vdPasteVideo('vd')"},
   rksn:{name:'ランキング SNS の投稿文',key:'rk',make:'rkCopySnsPrompt(',paste:"rkPasteTo('rk-sns-paste').then(()=>rkApplySnsOnly(document.getElementById('rk-sns-paste').value))"},
   cpsn:{name:'企業比較 SNS の投稿文',key:'cp',make:'cpCopySnsPrompt(',paste:"cpPasteTo('cp-sns-paste').then(()=>cpApplySnsOnly(document.getElementById('cp-sns-paste').value))"},
+  saxf:{name:'株分析（個別） 出力データ',key:'sa',make:'copySaFormatPrompt(',paste:'pasteSaFormat()'},
   sax:{name:'株分析（個別）',key:'sa',make:'copySaChatGPT(',fc:'copySaFactCheck(',fix:'copySaFactCheckFix(',paste:'pasteSaFactCheckReport()'}
 };
 const KB_STEP_NAME={make:'作成',fc:'FC',ck:'FC CK',fix:'修正'};
