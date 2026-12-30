@@ -20917,7 +20917,9 @@ function mvPhases(r,a){
   list.forEach((p,i)=>{
     const pv=out[i-1],nx=list[i+1],up=p.dir==='up';
     const from=!i&&gap(p.from,first)<=win*1.5?first:pv&&gap(p.from,list[i-1].to)<=win*1.5?pv.to:snap(p.from,!up,pv?mvIso(mvDay(pv.to)-864e5):'0',mid(p.from,p.to));
-    const to=!nx&&gap(p.to,last)<=win*1.5?last:snap(p.to,up,from>mid(p.from,p.to)?from:mid(p.from,p.to),nx?mid(nx.from,nx.to):'9');
+    // 同じ向きが続くとき（上昇→上昇）の境目は、次の動きが始まった日（上昇なら安値）。高値に合わせると、次の区間の理由になった日が前の区間に入ってしまう
+    const same=nx&&nx.dir===p.dir&&gap(nx.from,p.to)<=win*1.5;
+    const to=!nx&&gap(p.to,last)<=win*1.5?last:snap(p.to,same?!up:up,from>mid(p.from,p.to)?from:mid(p.from,p.to),nx?mid(nx.from,nx.to):'9');
     if(!from||!to||from>=to){out.push({from:p.from,to:p.to,dir:p.dir,pct:null,from_price:null,to_price:null,hi:null,lo:null,items:items(p)});return;}
     const a0=at(from),b0=at(to),seg=D.filter(d=>d.d>=from&&d.d<=to);
     out.push({from,to,dir:p.dir,pct:a0&&b0?(b0/a0-1)*100:null,from_price:a0,to_price:b0,hi:Math.max(...seg.map(d=>d.h)),lo:Math.min(...seg.map(d=>d.l)),items:items(p)});
