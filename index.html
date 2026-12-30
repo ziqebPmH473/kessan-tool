@@ -2383,7 +2383,7 @@ body:not(.kt-yt) #yt-root>.sa-subtabs{position:static;}
           <div id="mv-pane-chart" style="display:none;flex-direction:column;gap:6px;">
             <div class="tool-section">
               <div class="section-heading">チャートと変動率</div>
-              <button class="btn-sub" onclick="mvTvAll()" style="background:#0891b2;color:#fff;" title="まだ撮っていない銘柄の TradingView を、上から1つずつ開きます。緑のボタンを押すと画像と変動率が入り、次の銘柄が開きます">TradingView を順に開く</button>
+              <button class="btn-sub" onclick="mvTvAll()" style="background:#0891b2;color:#fff;" title="まだ撮っていない銘柄の TradingView を、上から順に開きます。緑のボタンを押すと画像と変動率が入り、次の銘柄が開きます。全部撮ってあるときは、全銘柄を撮り直せます">TradingView を順に開く</button>
               <div id="mv-tv-msg" style="display:none;font-size:11px;"></div>
               <div id="mv-charts" style="display:flex;flex-direction:column;gap:4px;margin-top:4px;"></div>
               <details style="font-size:11px;margin-top:4px;"><summary style="cursor:pointer;color:var(--text-sub);">スマホで作成する場合</summary>
@@ -8776,7 +8776,7 @@ window.addEventListener('message',async e=>{
   const m=e.data;if(e.source!==window||!m||m.ktTvc!=='ext')return;
   if(m.t==='opened'||m.t==='error'||m.t==='shot')clearTimeout(_tvcAck);
   if(m.t==='hello'){_tvcExt=true;if(m.v)_tvcExtV=String(m.v);tvcRender();}
-  if(m.t==='error'){if(window._ktKind==='movers'){_mvQueue=false;mvSay(m.msg,1);}else if(window._ktKind==='earnings')evTvSay(m.msg);else tvcSay(m.msg);}
+  if(m.t==='error'){if(window._ktKind==='movers'){_mvQueue=null;mvSay(m.msg,1);}else if(window._ktKind==='earnings')evTvSay(m.msg);else tvcSay(m.msg);}
   if(m.t==='shot'){
     const done=(ok,msg)=>window.postMessage({ktTvc:'tool',t:'done',id:m.id,ok,msg},location.origin);
     if(/^m[12]:/.test(m.k)){await mvTvShot(m,done);return;}   // 個別分析まとめ（銘柄ごと）
@@ -20792,7 +20792,7 @@ function rkImgPrompt(slot){
 // ============================================================
 const MV_MAX=10;
 const MV_PERIODS=[['prev','前日比'],['1w','1週間'],['1m','1か月'],['3m','3か月'],['6m','6か月'],['1y','1年'],['ytd','年初来'],['high','高値から'],['low','安値から'],['date','日付を指定']];
-let _mvHandle=null,_mvTv={},_mvKabu={},_mvTimer=null,_mvSeq=0,_mvTok=String(Math.random()),_mvQueue=false,_mvOpen={},_mvImgOut=null;
+let _mvHandle=null,_mvTv={},_mvKabu={},_mvTimer=null,_mvSeq=0,_mvTok=String(Math.random()),_mvQueue=null,_mvOpen={},_mvImgOut=null;
 const mvRows=()=>{const a=rkJson('mv-rows',[]);return Array.isArray(a)?a:[];};
 const mvSetRows=a=>rkSetJson('mv-rows',a);
 const mvActive=()=>mvRows().filter(r=>r.code).slice(0,MV_MAX);
@@ -21197,7 +21197,7 @@ function mvTvOpen(code,auto){
   if(!mvTvReady())return;
   const r=mvActive().find(x=>x.code===code),sp=r&&mvSpec(r);
   if(!sp){alert((r&&r.name||code)+'：先に「📥 株価を取得」を押してください（株価の日付に合わせて撮ります）');return;}
-  if(!auto)_mvQueue=false;
+  if(!auto)_mvQueue=null;
   const sym=tvcSymbolOf(code),line=mvLine(r,sp),k=(sp.ashi==='D'?'m1:':'m2:')+code;
   window.postMessage({ktTvc:'tool',t:'open',items:[{k,w:960,h:560,name:(r.name||code)+(sp.ashi==='D'?' 日足':' 週足'),weeks:sp.bars,code,sym,line}],url:tvcUrl(),sym,line,code,pj:KTStore.cur.movers||'',tok:_mvTok},location.origin);
   tvcSent(m=>mvSay((r.name||code)+'：'+m));
@@ -21205,8 +21205,12 @@ function mvTvOpen(code,auto){
 const mvTodo=()=>mvActive().filter(r=>{const sp=mvSpec(r),g=_mvTv[r.code];return sp&&!(g&&g.sig===sp.sig);});
 function mvTvAll(){
   if(!mvTvReady())return;
-  const t=mvTodo();if(!t.length){alert(mvActive().some(r=>!mvSpec(r))||!mvActive().length?'先に「📥 株価を取得」を押してください':'全部の銘柄を撮ってあります。撮り直すときは、銘柄の「開く」を押してください');return;}
-  _mvQueue=true;mvTvOpen(t[0].code,true);
+  let t=mvTodo();
+  if(!t.length){
+    if(mvActive().some(r=>!mvSpec(r))||!mvActive().length){alert('先に「📥 株価を取得」を押してください');return;}
+    t=mvActive();if(!confirm('全部の銘柄を撮ってあります。'+(t.length>1?t.length+'銘柄を続けて':'')+'撮り直しますか？\n（いまの画像は、撮り直すまで残ります）'))return;
+  }
+  _mvQueue=t.map(r=>r.code);mvTvOpen(_mvQueue[0],true);   // これから撮る銘柄。撮れたものから外す
 }
 /** 拡張から届いた画像。別の PJ・別の銘柄・前の期間のものは入れない */
 async function mvTvShot(m,done){
@@ -21230,7 +21234,7 @@ async function mvTvShot(m,done){
     if(seq!==_mvSeq)return;
     mvSay('✓ '+(x.name||code)+(x.tv?'：画像と変動率（'+(v.pct>0?'+':'')+v.pct.toFixed(1)+'%）を入れました':'：画像を入れました。変動率は TradingView から読めなかったので、株探の値を使います'));
     mvRenderInfo();mvRenderCheck();mvMount();
-    if(_mvQueue){const t=mvTodo()[0];if(t)setTimeout(()=>{if(_mvQueue&&seq===_mvSeq)mvTvOpen(t.code,true);},900);else{_mvQueue=false;mvSay('✓ 全部の銘柄を撮りました');}}
+    if(_mvQueue){const on=mvActive().map(r=>r.code);_mvQueue=_mvQueue.filter(c=>c!==code&&on.includes(c));const t=_mvQueue[0];if(t)setTimeout(()=>{if(_mvQueue&&seq===_mvSeq)mvTvOpen(t,true);},900);else{_mvQueue=null;mvSay('✓ 全部の銘柄を撮りました');}}
   }catch(e){done(false,(e&&e.message)||String(e));}
 }
 /** 白を透明にし、ローソク足の上下から株価の範囲を読む（決算分析の日足 evTvPut と同じ） */
@@ -21273,7 +21277,7 @@ const mvKabuAll=btn=>mvKabuRun(mvActive().filter(r=>!mvChart(r)).map(r=>r.code),
 
 // ---- PJ を開いた・替えた ----
 function mvReset(){
-  _mvSeq++;_mvTok=String(Math.random());_mvQueue=false;_mvTv={};_mvKabu={};_mvOpen={};
+  _mvSeq++;_mvTok=String(Math.random());_mvQueue=null;_mvTv={};_mvKabu={};_mvOpen={};
   if(_mvImgOut){_mvImgOut.files.forEach(f=>URL.revokeObjectURL(f.url));_mvImgOut=null;}
   const ir=document.getElementById('mv-img-result');if(ir)ir.innerHTML='';const is=document.getElementById('mv-img-status');if(is)is.textContent='';
   if(_mvHandle){try{_mvHandle.unmount();}catch(e){}_mvHandle=null;}
