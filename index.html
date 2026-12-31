@@ -21814,6 +21814,8 @@ async function mvDescRender(force){
 }
 
 // ---- 画像投稿（4:5・3:4）：表紙・各銘柄・まとめ・note の案内 ----
+/** 文の始まりの「社名は、」を外す（残りが空になるときは、そのまま） */
+const mvCutName=(t,s)=>{const n=[s.name+'（'+s.code+'）',s.name].find(x=>x&&t.startsWith(x+'は'));return n?t.slice(n.length+1).replace(/^[、,\s]+/,'')||t:t;};
 /** 画像投稿の説明文：台本を、銘柄ごとの見出しをつけて全部載せる（決算の evImgCaption と同じ考え方。AI は使わない。すみぽん 2026-12-31） */
 function mvImgCaption(KV,d,tagLine){
   const nar=mvNarOrig(),L=[],txt=id=>String(nar[id]||'').trim();
@@ -21821,6 +21823,7 @@ function mvImgCaption(KV,d,tagLine){
   if(txt('intro'))L.push(txt('intro'));
   for(const s of d.stocks){
     const body=KV.movers.scenes(d).filter(x=>x.code===s.code).map(x=>txt(x.id)).filter(Boolean);
+    if(body.length)body[0]=mvCutName(body[0],s);   // 見出しに社名があるので、すぐ下でくり返さない（すみぽん 2026-12-31）
     if(body.length)L.push('',`${s.pct<0?'📉':'📈'} ${s.name}（${s.code}）`,...body);
   }
   if(txt('summary'))L.push('','📝 まとめ',txt('summary'));
