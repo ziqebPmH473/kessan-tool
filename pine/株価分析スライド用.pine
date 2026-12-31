@@ -114,8 +114,10 @@ var float mPrev = na    // 1つ前の営業日の終値
 var int   mPrevT = na
 var float mLast = na
 var int   mLastT = na
-// 基準の日より後の終値（区間の高値・安値の日を選ぶため）
+// 基準の日より後の終値・高値・安値（区間の高値・安値の日を選ぶため）
 var array<float> pP = array.new<float>()
+var array<float> pH = array.new<float>()
+var array<float> pL = array.new<float>()
 var array<int>   pT = array.new<int>()
 if isM and codeOk and okT and array.size(dT) > 0
     for i = 0 to array.size(dT) - 1
@@ -126,11 +128,15 @@ if isM and codeOk and okT and array.size(dT) > 0
             mLast := array.get(dC, i)
             mLastT := t
             array.push(pP, mLast)
+            array.push(pH, array.get(dH, i))
+            array.push(pL, array.get(dL, i))
             array.push(pT, t)
             if bHow != "prev" and not na(bTime) and t <= bTime
                 mBase := bHow == "high" ? array.get(dH, i) : bHow == "low" ? array.get(dL, i) : array.get(dC, i)
                 mBaseT := t
                 array.clear(pP)
+                array.clear(pH)
+                array.clear(pL)
                 array.clear(pT)
 float mB  = bHow == "prev" ? mPrev : mBase
 int   mBT = bHow == "prev" ? mPrevT : mBaseT
@@ -143,7 +149,8 @@ plot(mOk ? f_ymd(mBT) : na, "まとめの基準の日", display = display.status
 plot(mOk ? mLast : na, "まとめの株価", display = display.status_line + display.data_window, format = format.price, precision = 4)
 plot(mOk ? f_ymd(mLastT) : na, "まとめの株価の日", display = display.status_line + display.data_window, format = format.price, precision = 0)
 
-// 区間：基準の日から株価の日までの、大きな高値・安値（終値）を10個まで、古い順に渡す（AI が答えた区間の日付を、ツールがこの日に合わせる）
+// 区間：基準の日から株価の日までの、大きな山と谷を10個まで、古い順に渡す（AI が答えた区間の日付を、ツールがこの日に合わせる）
+// 山と谷は終値の動きで選び、渡す値と日付は、その山のいちばん高い高値・谷のいちばん安い安値（ヒゲの先。すみぽん 2026-12-31）
 int PV = 10
 var array<float> zP = array.new<float>()
 var array<int>   zT = array.new<int>()
@@ -186,6 +193,24 @@ if mOk and isEnd and array.size(pP) > 2 and array.size(zP) == 0
             array.remove(zT, k + 1)
             array.remove(zP, k)
             array.remove(zT, k)
+    // 山は前後の谷の間のいちばん高い高値、谷は前後の山の間のいちばん安い安値に替える（日付が前後しないよう、1つ前に決めた日より後から探す）
+    if array.size(zP) > 2
+        for i = 1 to array.size(zP) - 2
+            bool  top  = array.get(zP, i) > array.get(zP, i + 1)
+            int   t0   = array.get(zT, i - 1)
+            int   t1   = array.get(zT, i + 1)
+            float best = na
+            int   bt   = na
+            for j = 0 to array.size(pT) - 1
+                int t = array.get(pT, j)
+                if t > t0 and t < t1
+                    float v = top ? array.get(pH, j) : array.get(pL, j)
+                    if na(best) or (top ? v > best : v < best)
+                        best := v
+                        bt := t
+            if not na(best)
+                array.set(zP, i, best)
+                array.set(zT, i, bt)
     // 両端（基準の日と株価の日）は別に渡しているので外す
     array.shift(zP)
     array.shift(zT)
@@ -195,6 +220,7 @@ f_zP(int i) =>
     i < array.size(zP) ? array.get(zP, i) : float(na)
 f_zT(int i) =>
     i < array.size(zT) ? f_ymd(array.get(zT, i)) : float(na)
+plot(mOk ? 1 : na, "まとめの山谷はヒゲの先", display = display.status_line + display.data_window, format = format.price, precision = 0)    // ツールが、終値を渡していた前のスクリプトと見分ける
 plot(f_zT(0), "まとめの山谷の日1", display = display.status_line + display.data_window, format = format.price, precision = 0)
 plot(f_zP(0), "まとめの山谷の株価1", display = display.status_line + display.data_window, format = format.price, precision = 4)
 plot(f_zT(1), "まとめの山谷の日2", display = display.status_line + display.data_window, format = format.price, precision = 0)

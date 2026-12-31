@@ -20904,7 +20904,8 @@ function mvAutoTitle(rows){
   const head=per.length===1?({prev:'前日から','1w':'この1週間の','1m':'この1か月の','3m':'この3か月の','6m':'この半年の','1y':'この1年の',ytd:'今年の'}[per[0]]||''):'';
   return rows.length===1?(rows[0].name||rows[0].code)+'\n'+(w==='注目'?'値動き':w)+'の理由と注目点':head.replace(/から$/,'')+w+'株\n注目'+rows.length+'銘柄';
 }
-// ---- 値動きの区間：AI が答えた日付を、実際の高値・安値（終値）の日に合わせ、変動率を計算する ----
+// ---- 値動きの区間：AI が答えた日付を、実際の高値・安値の日に合わせ、変動率を計算する ----
+// 端の株価（すみぽん 2026-12-31）：全体の期間の始まりと終わりは終値。途中は、上昇なら安値→高値、下落なら高値→安値（ヒゲの先）
 const mvDayKey=r=>{const inf=mvInfo(r);return inf&&inf.asof?[(inf.base||{}).date||'',inf.asof].join('|'):'';};
 /** いまの条件（期間・足・株価の日）で撮った TradingView の値。株価の日が違うものは使わない */
 const mvTvOk=r=>{const sp=mvSpec(r);return r.tv&&sp&&r.tv.sig===sp.sig&&r.tv.now_date===sp.asof?r.tv:null;};
@@ -20923,16 +20924,18 @@ const mvYmd=x=>{const m=String(x||'').normalize('NFKC').match(/(\d{4})[-\/.年](
 const mvJpMd=t=>String(t||'').trim().replace(/^(?:\d{4}[-\/])?(\d{1,2})[\/-](\d{1,2})$/,(m,a,b)=>+a>=1&&+a<=12&&+b>=1&&+b<=31?+a+'月'+ +b+'日':m);
 const mvJpText=t=>String(t||'').trim().replace(/(^|[^\d\/.])(\d{1,2})\/(\d{1,2})(?=[^\d\/.]|$)/g,(m,h,a,b)=>+a>=1&&+a<=12&&+b>=1&&+b<=31&&!(+a===1&&+b<=4)?h+ +a+'月'+ +b+'日':m);
 const mvItem=x=>({text:mvJpText(x.text),date:mvJpMd(x.date)||null});
+const mvSpanDays=(r,q)=>{const days=mvDays(r);return days&&days.filter(d=>(!q.base_date||d.d>=q.base_date)&&(!q.price_date||d.d<=q.price_date));};
+const mvEdge=(q,D,d,high)=>{if(d===q.base_date&&q.base>0)return q.base;if(d===q.price_date&&q.price>0)return q.price;const x=D.find(y=>y.d===d);return x?(high?x.h:x.l)||null:null;};
 function mvPhasesAll(r,a){
   const list=((a||{}).phases||[]).filter(p=>p&&p.from&&p.to&&p.from<p.to).sort((x,y)=>x.from<y.from?-1:1).slice(0,3);if(!list.length)return [];
   const no=p=>a.phases.indexOf(p),items=p=>(p.items||[]).filter(x=>String(x.text||'').trim()).map(mvItem);
-  const q=mvPct(r),days=mvDays(r),D=days&&days.filter(d=>(!q.base_date||d.d>=q.base_date)&&(!q.price_date||d.d<=q.price_date));
+  const q=mvPct(r),D=mvSpanDays(r,q);
   if(!D||D.length<2)return list.map(p=>({n:no(p),from:p.from,to:p.to,dir:p.dir,pct:null,from_price:null,to_price:null,hi:null,lo:null,items:items(p)}));
   const first=D[0].d,last=D[D.length-1].d,gap=(x,y)=>Math.abs(mvDay(x)-mvDay(y))/864e5,win=Math.min(21,Math.max(3,gap(first,last)*.08));
-  /** date の前後で、終値がいちばん高い（安い）日 */
+  /** date の前後で、高値がいちばん高い（安値がいちばん安い）日 */
   const snap=(date,high,lo,hi)=>{const c=D.filter(d=>d.d>lo&&d.d<hi),w=c.filter(d=>gap(d.d,date)<=win),t=w.filter(d=>d.top===high),n=t.length?t:w;if(!c.length)return '';   // TradingView の点は、高値なら山、安値なら谷を先に選ぶ
-    if(!n.length)return c.reduce((m,d)=>gap(d.d,date)<gap(m.d,date)?d:m).d;return n.reduce((m,d)=>(high?d.c>m.c:d.c<m.c)?d:m).d;};
-  const at=d=>d===q.base_date&&q.base>0?q.base:d===q.price_date&&q.price>0?q.price:(D.find(x=>x.d===d)||{}).c||null,mid=(x,y)=>mvIso((mvDay(x)+mvDay(y))/2),out=[];
+    if(!n.length)return c.reduce((m,d)=>gap(d.d,date)<gap(m.d,date)?d:m).d;return n.reduce((m,d)=>(high?d.h>m.h:d.l<m.l)?d:m).d;};
+  const at=(d,high)=>mvEdge(q,D,d,high),mid=(x,y)=>mvIso((mvDay(x)+mvDay(y))/2),out=[];
   list.forEach((p,i)=>{
     const pv=out[i-1],nx=list[i+1],up=p.dir==='up';
     const from=!i&&gap(p.from,first)<=win*1.5?first:pv&&gap(p.from,list[i-1].to)<=win*1.5?pv.to:snap(p.from,!up,pv?mvIso(mvDay(pv.to)-864e5):'0',mid(p.from,p.to));
@@ -20940,7 +20943,7 @@ function mvPhasesAll(r,a){
     const same=nx&&nx.dir===p.dir&&gap(nx.from,p.to)<=win*1.5;
     const to=!nx&&gap(p.to,last)<=win*1.5?last:snap(p.to,same?!up:up,from>mid(p.from,p.to)?from:mid(p.from,p.to),nx?mid(nx.from,nx.to):'9');
     if(!from||!to||from>=to){out.push({n:no(p),from:p.from,to:p.to,dir:p.dir,pct:null,from_price:null,to_price:null,hi:null,lo:null,items:items(p)});return;}
-    const a0=at(from),b0=at(to),seg=D.filter(d=>d.d>=from&&d.d<=to);
+    const a0=at(from,!up),b0=at(to,same?!up:up),seg=D.filter(d=>d.d>=from&&d.d<=to);
     out.push({n:no(p),from,to,dir:p.dir,pct:a0&&b0?(b0/a0-1)*100:null,from_price:a0,to_price:b0,hi:Math.max(...seg.map(d=>d.h)),lo:Math.min(...seg.map(d=>d.l)),items:items(p)});
   });
   return out;
@@ -20953,8 +20956,16 @@ function mvPhases(r,a){
     out=out.reduce((o,p)=>{const l=o[o.length-1];if(l&&l.dir===p.dir)o[o.length-1]={...calc(l,p),src:[...l.src,...p.src]};else o.push(p);return o;},[]);
     // まとめた後の大きさで比べる（まとめる前だと、分かれた上昇が小さく見えて、最初の小さな下落が残る）
     const max=Math.max(0,...out.map(size)),k=out.findIndex(p=>size(p)!=null&&size(p)<max*.25);if(k<0)break;
-    if(k&&k===out.length-1)out[k-1]=calc(out[k-1],out[k]);out.splice(k,1);
+    if(k&&k===out.length-1&&out[k].to===mvPct(r).price_date)out[k-1]=calc(out[k-1],out[k]);out.splice(k,1);   // 今日まで続かない小さな動きを含めると、上昇の終わりが安値になる
   }
+  // 途中の端は、区間の中のいちばん高い高値・いちばん安い安値にする
+  const q=mvPct(r),D=mvSpanDays(r,q);
+  if(D)out=out.map(p=>{
+    if(p.pct==null)return p;
+    const up=p.dir==='up',pick=(high,f,t)=>{const c=D.filter(d=>d.d>=f&&d.d<=t&&d.d!==q.base_date&&d.d!==q.price_date);return c.length?c.reduce((m,d)=>(high?d.h>m.h:d.l<m.l)?d:m).d:'';};
+    const to=p.to===q.price_date?p.to:pick(up,p.from,p.to)||p.to,from=p.from===q.base_date?p.from:pick(!up,p.from,to)||p.from;if(from>=to)return p;
+    const x=mvEdge(q,D,from,!up),y=mvEdge(q,D,to,up);return x&&y?{...p,from,to,from_price:x,to_price:y,pct:(y/x-1)*100}:p;
+  });
   // まとめた区間の理由は、元の区間から1つずつ（日付のある理由を先に選ぶ）
   return out.map(p=>{const s=p.src,one=x=>x.items.find(i=>i.date||/\d+\/\d+|\d+月\d+日/.test(i.text))||x.items[0];return {...p,items:s.length>1?s.slice().sort((x,y)=>(size(y)||0)-(size(x)||0)).slice(0,2).sort((x,y)=>x.from<y.from?-1:1).map(one):s[0].items,src:s.map(x=>x.n)};});
 }
@@ -21075,7 +21086,8 @@ function mvRenderCheck(){
   if(!mvActive().length||!window.KessanViz||!KessanViz.movers){el.innerHTML='';return;}
   const w=KessanViz.movers.warnings(mvData(),KessanViz.movers.ensureSettings(rkJson('mv-settings',null)));
   for(const r of mvActive()){const q=mvPct(r);if(q.src==='手入力'&&q.auto!=null&&Math.abs(q.auto-q.pct)>.5)w.push((r.name||r.code)+'：手入力の変動率（'+q.pct+'%）が、株価から計算した '+q.auto.toFixed(1)+'% と違います');
-    const e=(mvAna()[r.code]||{}).eps;if(mvEpsOld(e,q.price_date))w.push((r.name||r.code)+'：1株利益（'+e.term+'）は、終わった期の予想かもしれません');}
+    const e=(mvAna()[r.code]||{}).eps;if(mvEpsOld(e,q.price_date))w.push((r.name||r.code)+'：1株利益（'+e.term+'）は、終わった期の予想かもしれません');
+    const t=mvTvOk(r);if(t&&t.pts&&!t.hl&&mvPhases(r,mvAna()[r.code]).some(p=>p.from!==q.base_date||p.to!==q.price_date))w.push((r.name||r.code)+'：区間の始点・終点が、高値・安値でなく終値です（前のスクリプトで撮った値）。TradingView のスクリプトと拡張（2.2）を新しくして、撮り直してください');}
   el.innerHTML=w.length?'<div style="padding:6px 8px;background:#fff7ed;border:1px solid #fed7aa;border-radius:6px;color:#9a3412;"><b>確かめること</b><ul style="margin:4px 0 0;padding-left:18px;">'+w.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul></div>':'<div style="color:#16a34a;">✔ 足りないデータはありません</div>';
 }
 function mvRenderAll(){ktDocTitle();mvRenderPick();mvRenderList();mvRenderAna();mvRenderCheck();gtAuto('mv');}
@@ -21278,7 +21290,7 @@ function mvPhaseNotes(code){const r=mvActive().find(x=>x.code===code),a=mvAna()[
 function mvPhaseHtml(r,a){
   const c=esc(r.code),ph=a.phases||[],v=mvPhaseView(r,a),st='font-size:11px;padding:3px;';
   return ph.map((p,i)=>`<div style="border-left:4px solid ${p.dir==='up'?'#16a34a':'#dc2626'};padding-left:6px;display:flex;flex-direction:column;gap:3px;"><div style="display:flex;gap:4px;align-items:center;flex-wrap:wrap;"><b style="font-size:11px;">区間${i+1}</b><input type="date" value="${esc(p.from)}" style="${st}" onchange="mvPhaseEdit('${c}',${i},'from',this.value)"><span>〜</span><input type="date" value="${esc(p.to)}" style="${st}" onchange="mvPhaseEdit('${c}',${i},'to',this.value)"><select style="${st}" onchange="mvPhaseEdit('${c}',${i},'dir',this.value);mvRenderAna()"><option value="up"${p.dir==='up'?' selected':''}>上昇</option><option value="down"${p.dir==='down'?' selected':''}>下落</option></select><button class="btn-sm" title="この区間を消す" onclick="mvPhaseEdit('${c}',${i},'del')">×</button></div>
-<div data-ph="${c}:${i}" style="font-size:11px;color:var(--text-sub);" title="動画に出る日付と変動率。日付は、近くの高値・安値（終値）の日に合わせます">${esc(mvPhaseNote(i,v))}</div><textarea rows="2" style="font-size:12px;resize:vertical;" title="日付は「｜」の前に書きます。決算など、要因があった日です" placeholder="この区間の理由（「4/8｜文」で日付つき。1行に1つ・2つまでがおすすめ）" oninput="mvPhaseEdit('${c}',${i},'items',this.value)">${esc(mvLines(p.items))}</textarea></div>`).join('')
+<div data-ph="${c}:${i}" style="font-size:11px;color:var(--text-sub);" title="動画に出る日付と変動率。日付は、近くの高値・安値の日に合わせます。全体の期間の始まりと終わりだけは終値です">${esc(mvPhaseNote(i,v))}</div><textarea rows="2" style="font-size:12px;resize:vertical;" title="日付は「｜」の前に書きます。決算など、要因があった日です" placeholder="この区間の理由（「4/8｜文」で日付つき。1行に1つ・2つまでがおすすめ）" oninput="mvPhaseEdit('${c}',${i},'items',this.value)">${esc(mvLines(p.items))}</textarea></div>`).join('')
     +(ph.length<3?`<button class="btn-sm" style="align-self:flex-start;" title="値動きの区間を足します。区間があると、動画はチャートを区間ごとに拡大して理由を出します" onclick="mvPhaseEdit('${c}',0,'add')">＋ 区間を足す</button>`:'');
 }
 const mvAnaHead=r=>{const a=mvAna()[r.code];return esc(r.name||r.code)+(a?' <span style="color:#16a34a;">✓</span>':' <span style="color:var(--text-sub);">まだ</span>');};
@@ -21380,7 +21392,7 @@ async function mvTvShot(m,done){
     if(v&&v.now_date!==sp.asof){console.warn('[mv] 株価の日が違うので使わない',code,v,sp.asof);v=null;}   // 凡例は、カーソルが乗っている足の値になる
     // 凡例の変化率は小数2桁なので、そのまま小数1桁にすると丸めが重なってずれる（-51.653 → -51.65 → -51.6）。一緒に届く株価から出し直す
     if(v&&v.base>0&&v.now>0){const q=(v.now/v.base-1)*100;if(Math.abs(q-v.pct)<.02)v={...v,pct:q};}
-    if(v&&isFinite(v.pct)&&v.base>0&&v.now>0)x.tv={sig:sp.sig,pct:v.pct,base:v.base,base_date:v.base_date,now:v.now,now_date:v.now_date,...(v.facts&&(v.facts.hi>0||v.facts.cap>0)?{facts:v.facts,pts:(v.pts||[]).filter(p=>p[0]>v.base_date&&p[0]<v.now_date)}:{})};else delete x.tv;
+    if(v&&isFinite(v.pct)&&v.base>0&&v.now>0)x.tv={sig:sp.sig,pct:v.pct,base:v.base,base_date:v.base_date,now:v.now,now_date:v.now_date,...(v.facts&&(v.facts.hi>0||v.facts.cap>0)?{facts:v.facts,hl:!!v.hl,pts:(v.pts||[]).filter(p=>p[0]>v.base_date&&p[0]<v.now_date)}:{})};else delete x.tv;
     mvSetRows(a);mvTouch();
     try{await KT_FILES.put('mv:tv:'+code,g);}catch(e){console.warn('[mv] 保存',e);mvStatus('画像を保存できませんでした','error');}
     const ev=_tvcExtV.split('.').map(Number),zs=seq===_mvSeq&&(ev[0]>2||(ev[0]===2&&ev[1]>=1))?mvZooms(mvActive().find(y=>y.code===code)||x):[];
