@@ -3055,6 +3055,13 @@ FCF|マイナス|黒字化|営業CFが投資CFを上回る状態
         </div>
         <input type="hidden" id="th-v-auto">
       </div>
+      <div class="th-noteonly" style="display:flex;align-items:center;gap:6px;margin-top:6px;">
+        <span class="sa-sub" style="margin-top:0;">サムネの形</span>
+        <select id="th-form" onchange="if(typeof saveState==='function')saveState();renderThumbPreview();" style="font-size:11px;padding:2px 4px;" title="「チャートを見せる」は、上段・チャート・中段（白い帯）・下段の順に並びます。チャートは縦動画用に撮った TradingView の画像を使います">
+          <option value="">文だけ</option><option value="chart">チャートを見せる</option>
+        </select>
+        <span id="th-form-msg" style="font-size:11px;color:#b45309;"></span>
+      </div>
     </div>
     <details class="sa-card">
       <summary class="sa-sub" style="margin-top:0;cursor:pointer;">背景画像（黒帯に透過表示）</summary>
@@ -5518,7 +5525,7 @@ reason_4=`;
             // 株価分析タブ（他タブと同じ仕組みで保持する）
             'inp-ticker', 'inp-name', 'inp-base-date', 'inp-base-price',
             'inp-cur-date', 'inp-cur-price', 'inp-period',
-            'ta-report', 'ta-data', 'th-input', 'th-v1', 'th-v2', 'th-v3', 'th-v-auto',
+            'ta-report', 'ta-data', 'th-input', 'th-v1', 'th-v2', 'th-v3', 'th-v-auto', 'th-form',
             'gem-model', 'gem-months', 'gem-article-model',
             's6-axis-min', 's6-axis-max', 's6-axis-step',
             'art-title', 'art-body', 'art-thumb', 'art-tags', 'art-x', 'art-yt', 'art-url', 'art-sec', 'art-raw', 'art-check', 'note-id', 'art-rel-days', 'art-rel-url', 'art-rel-intro', 'art-pub',
@@ -10959,6 +10966,14 @@ function thVRefill(){thVFill(true);if(typeof saveState==='function')saveState();
 function thVInput(){if(typeof saveState==='function')saveState();debouncedThumb();}
 // 縦のサムネに使う文。欄が全部空なら上の文から作る
 function thVParts(){const v=thVVal();return v.some(x=>x.trim())?v:thVDerive((document.getElementById('th-input')||{}).value||'');}
+/** 縦のサムネの上下の帯（株価分析＋日付／タップで動画を再生） */
+function vTh3Bars(PX){
+  const dt=new Date(),dateStr=`${dt.getFullYear()}.${dt.getMonth()+1}.${dt.getDate()}`;
+  // 上に「株価分析＋日付」のバー（100px）、下に「タップで動画を再生」のバー（116px）。東証ツール・決算の2段と同じ（3:4 の外なので、切り抜くと見えない）
+  const head=`<div style="position:absolute;left:0;right:0;top:0;height:100px;z-index:3;background:#000;display:flex;align-items:center;justify-content:space-between;padding:0 ${PX}px;box-sizing:border-box;font-family:${THUMB_FF};font-size:46px;font-weight:700;color:#fff;line-height:1;"><div style="display:flex;align-items:center;gap:14px;"><i style="display:block;width:13px;height:51px;background:#f59e0b;"></i>株価分析</div><div>${esc(dateStr)}</div></div>`;
+  const foot=`<div style="position:absolute;left:0;right:0;bottom:0;height:116px;z-index:3;background:#000;display:flex;align-items:center;justify-content:flex-end;padding:0 ${PX}px;box-sizing:border-box;font-family:${THUMB_FF};font-size:52px;font-weight:700;color:#f59e0b;line-height:1;">タップで動画を再生 ▶</div>`;
+  return head+foot;
+}
 function buildVThumb3(parts){
   const W=VSLIDE_W,H=VSLIDE_H,PX=56,LH=1.28,FIT=0.94,SHIFT=0.056;   // SHIFT：字は行の中で文字サイズのこの比率ぶん下に寄るので、そのぶん上へずらす
   const SAFE_T=Math.round((H-1440)/2),SAFE_B=H-SAFE_T,h0=Math.round(1440*0.32),b1=SAFE_T+h0,b2=SAFE_B-h0;   // 3:4 の中の高さは 上段：中段：下段＝32：36：32
@@ -10973,11 +10988,7 @@ function buildVThumb3(parts){
     const html=lines.map((sg,i)=>`<div class="v-txt" style="font-size:${sz[i]}px;line-height:${LH};white-space:nowrap;">${segsHtml(sg,color)}</div>`).join('');
     return `<div style="position:absolute;left:0;right:0;top:${top}px;height:${bottom-top}px;background:${bg};"><div style="position:absolute;left:0;right:0;top:${inTop-top}px;height:${inH}px;display:flex;align-items:center;justify-content:center;overflow:hidden;"><div style="font-weight:${weight};text-align:center;font-family:${THUMB_FF};transform:translateY(${-shift}px);">${html}</div></div></div>`;
   };
-  const dt=new Date(),dateStr=`${dt.getFullYear()}.${dt.getMonth()+1}.${dt.getDate()}`;
-  // 上に「株価分析＋日付」のバー（100px）、下に「タップで動画を再生」のバー（116px）。東証ツール・決算の2段と同じ（3:4 の外なので、切り抜くと見えない）
-  const head=`<div style="position:absolute;left:0;right:0;top:0;height:100px;z-index:3;background:#000;display:flex;align-items:center;justify-content:space-between;padding:0 ${PX}px;box-sizing:border-box;font-family:${THUMB_FF};font-size:46px;font-weight:700;color:#fff;line-height:1;"><div style="display:flex;align-items:center;gap:14px;"><i style="display:block;width:13px;height:51px;background:#f59e0b;"></i>株価分析</div><div>${esc(dateStr)}</div></div>`;
-  const foot=`<div style="position:absolute;left:0;right:0;bottom:0;height:116px;z-index:3;background:#000;display:flex;align-items:center;justify-content:flex-end;padding:0 ${PX}px;box-sizing:border-box;font-family:${THUMB_FF};font-size:52px;font-weight:700;color:#f59e0b;line-height:1;">タップで動画を再生 ▶</div>`;
-  return `<div class="vth">${vLogo('dark')}${band(parts[0],0,b1,SAFE_T,b1,'transparent','#ffffff',700,5)}${band(parts[1],b1,b2,b1,b2,'#fff','#004aad',900,3.8)}${band(parts[2],b2,H,b2,SAFE_B,'transparent','#ffffff',700,5)}${head}${foot}</div>`;
+  return `<div class="vth">${vLogo('dark')}${band(parts[0],0,b1,SAFE_T,b1,'transparent','#ffffff',700,5)}${band(parts[1],b1,b2,b1,b2,'#fff','#004aad',900,3.8)}${band(parts[2],b2,H,b2,SAFE_B,'transparent','#ffffff',700,5)}${vTh3Bars(PX)}</div>`;
 }
 
 // ============================================================
@@ -11228,7 +11239,7 @@ function buildVideoSlides(P,text){
   const ctx=vdStockCtx(v);
   const n=ctx.name||'',c=ctx.code||'';
   const isDown=ctx.isDown;
-  if(th)out.push({html:buildVThumb3(thVParts()),name:`${c}_${n}_0_サムネ`,thumb:true});
+  if(th)out.push({html:thumbVHtml(''),name:`${c}_${n}_0_サムネ`,thumb:true});
   out.push(
     {html:buildV1(v,ctx),name:`${c}_${n}_1_株価推移`},
     {html:buildVPoints(v.V2,isDown?'② 下落理由':'② 上昇理由','',isDown?'なぜ下落している？':'なぜ上昇している？'),name:`${c}_${n}_2_${isDown?'下落理由':'上昇理由'}`},
@@ -18134,7 +18145,8 @@ function renderThumbPreview(){
   thVFill(false);   // 縦の欄も、直していない欄だけ追従
   const card=document.getElementById('th-preview-card');
   if(!text){card.style.display='none';return;}
-  const html=buildThumbSlide(text);
+  const html=thumbHHtml(text),fm=document.getElementById('th-form-msg');
+  if(fm)fm.textContent=thChartWant()&&!thChartPic()?'縦動画用のチャートがまだ無いので、「文だけ」の形で作ります':'';
   const wrap=document.getElementById('th-preview-wrap');
   card.style.display='block';
   // 横と縦を同じ高さで並べる。高さは、並べた幅が欄に収まる大きさ（大きくなりすぎないよう上限あり）
@@ -18151,7 +18163,26 @@ function renderThumbPreview(){
 }
 // 横動画の縦のサムネ（Instagram・Lemon8・TikTok・リール用）
 function thumbVHtml(text){
-  return buildVThumb3(thVParts());
+  return thChartPic()?buildThumbChart(true,thVParts()):buildVThumb3(thVParts());
+}
+// ---- サムネの形「チャートを見せる」：上段 → チャート → 中段（白い帯） → 下段。文は今の欄のまま使う（すみぽん 2026-12-31）----
+const thChartWant=()=>!ytGen()&&((document.getElementById('th-form')||{}).value||'')==='chart';
+const thChartPic=()=>thChartWant()?vdTvPic():null;   // 縦動画用の TradingView の画像（ローソク足と出来高だけ）。無いときは今の形で作る
+const thumbHHtml=text=>thChartPic()?buildThumbChart(false,thumbParts(text)):buildThumbSlide(text);
+function buildThumbChart(V,parts){
+  const g=thChartPic(),m=g.meta,n=m.weeks,W=V?VSLIDE_W:SLIDE_W,PX=V?56:40;
+  // [上段の上端・高さ]・[チャートの左・上・幅・高さ]・[中段]・[下段]。縦は、切り抜かれない3:4の中（240〜1680）に収める
+  const L=V?{a:[232,330],c:[50,580,980,520],b:[1130,270],d:[1400,280]}:{a:[0,140],c:[90,144,1100,300],b:[462,136],d:[598,122]};
+  const band=(t,[top,h],bg,color,weight,maxC)=>{
+    const lines=String(t||'').split('\n').map(x=>x.trim()).filter(Boolean).map(parseThumbnailMarkup),LH=1.2,U=W-PX*2,cap=Math.floor(U/maxC);
+    let sz=lines.map(sg=>{const em=thumbTextEm(sg.map(x=>x.text).join(''),weight);return em?Math.min(cap,Math.floor(U/em)):cap;});
+    const tot=sz.reduce((x,f)=>x+f*LH,0),lim=h*.94;if(tot>lim)sz=sz.map(f=>Math.floor(f*lim/tot));
+    return `<div style="position:absolute;left:0;top:${top}px;width:${W}px;height:${h}px;background:${bg};display:flex;align-items:center;justify-content:center;overflow:hidden;z-index:2;"><div style="font-weight:${weight};text-align:center;font-family:${THUMB_FF};transform:translateY(${-Math.round(Math.max(0,...sz)*.056)}px);">${lines.map((sg,i)=>`<div style="font-size:${sz[i]}px;line-height:${LH};white-space:nowrap;">${segsHtml(sg,color)}</div>`).join('')}</div></div>`;
+  };
+  const [cx,cy,cw,ch]=L.c,pad=V?26:20,pt=V?56:26,sx=(cw-pad*2)/n,Y=p=>pt+(m.top-p)/(m.top-m.base)*(ch-pt-pad),r=Math.round;
+  const chart=`<div style="position:absolute;left:${cx}px;top:${cy}px;width:${cw}px;height:${ch}px;background:#fff;border-radius:24px;overflow:hidden;z-index:2;"><img src="${g.url}" alt="" style="position:absolute;max-width:none;left:${r(pad+(n-m.left)*sx)}px;top:${r(Y(m.hi))}px;width:${r((m.left-m.right)*sx)}px;height:${r(Y(m.lo)-Y(m.hi))}px;"><div style="position:absolute;right:24px;top:${V?16:12}px;font-family:${THUMB_FF};font-size:${V?32:22}px;font-weight:700;color:#6b7280;line-height:1;">TradingView</div></div>`;
+  const body=band(parts[0],L.a,'transparent','#ffffff',700,V?5:7)+chart+band(parts[1],L.b,'#fff','#004aad',900,V?3.8:6)+band(parts[2],L.d,'transparent','#ffffff',700,V?5:7);
+  return V?`<div class="vth">${vLogo('dark')}${body}${vTh3Bars(PX)}</div>`:`<div class="th-slide"><div style="position:absolute;inset:0;background:#000;z-index:0;"></div>${body}</div>`;
 }
 function renderThumbVPreview(text,h){
   const wrap=document.getElementById('thv-preview-wrap');if(!wrap||!text)return;
@@ -18313,7 +18344,7 @@ window.addEventListener('resize',()=>{if(document.getElementById('thumb-view').s
 // 横のサムネを PNG の Blob に（ダウンロードと、ブログ用 ZIP のアイキャッチで同じ画像）
 async function thumbPngBlob(text){
   const cont=document.getElementById('th-render-target');
-  cont.innerHTML=buildThumbSlide(text);
+  cont.innerHTML=thumbHHtml(text);
   await new Promise(r=>setTimeout(r,400));
   const el=cont.querySelector('.th-slide');
   try{
