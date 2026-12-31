@@ -21582,7 +21582,9 @@ async function mvMount(){
 
 // ---- 台本・投稿文 ----
 async function mvScriptPrompt(){
-  const KV=await evVizLoad(),d=mvData(),sc=KV.movers.scenes(d);
+  const KV=await evVizLoad(),d=mvData(),ana=mvAna();
+  // 値動きの1文はツールで作る（mvMoveLine）ので、変動率がある銘柄の「値動き」は頼まない
+  const sc=KV.movers.scenes(d).filter(s=>s.kind!=='promo'&&!(s.kind==='move'&&(d.stocks.find(x=>x.code===s.code)||{}).pct!=null));
   const L=(t,a)=>a.length?'\n  - '+t+'：'+a.map(x=>(x.date?x.date+' ':'')+x.text).join('／'):'';
   const mat=d.stocks.map(s=>`- ${s.name}（${s.code}）：${s.basis_ai||s.basis} ${KV.movers.pctText(s.pct)}${(s.phases||[]).length?s.phases.map((p,i)=>`\n  - 区間${i+1}：${mvRange(p)} ${KV.movers.pctText(p.pct)||(p.dir==='up'?'上昇':'下落')}　理由：${p.items.map(x=>(x.date?x.date+' ':'')+x.text).join('／')}`).join('')+L('全体の理由',s.overall):L('下落の理由',s.down)+L('上昇の理由',s.up)}${L('今後の注目点',s.watch)}`).join('\n');
   return `株価が大きく動いた${d.stocks.length}銘柄について、理由と今後の注目点を紹介する動画の台本と、投稿文を作ってください。
@@ -21592,18 +21594,21 @@ async function mvScriptPrompt(){
 - 株価：${d.date_label||''}
 ${mat}
 
+### 分析レポート（全文）
+\`\`\`json
+${JSON.stringify(d.stocks.map(s=>({code:s.code,name:s.name,...(ana[s.code]||{})})),null,1)}
+\`\`\`
+
 ## 場面（この順に流れます）
-${sc.filter(s=>s.kind!=='promo').map(s=>'- "'+s.id+'"：'+KV.movers.sceneTitle(s,d)).join('\n')}
+${sc.map(s=>'- "'+s.id+'"：'+KV.movers.sceneTitle(s,d)).join('\n')}
 
 ## 台本の決まり
 - です・ます調の話し言葉で、やさしい日本語。材料に無い数字・出来事・見方を足さない。
 - "intro"：何を紹介する動画かを1文（40字以内）。銘柄が多いときは、社名を全部は並べない。
-${sc.some(s=>s.kind==='move')?`- 銘柄の「値動き」：社名と、いつからいつまででどれだけ動いたかを1文。
-- 銘柄の「区間」：いつからいつまででどれだけ動いたかと、その理由を1〜2文。
+${sc.some(s=>s.kind==='move')?'- 銘柄の「値動き」：社名と、いつからいつまででどれだけ動いたかを1文。\n':''}${sc.some(s=>s.kind==='phase')?`- 銘柄の「区間」：その区間に動いた理由を1〜2文。
 - 銘柄の「注目点」：今後の注目点を1〜2文。
-`:''}${sc.some(s=>s.kind==='stock')?`- ${sc.some(s=>s.kind==='move')?'社名だけの場面':'銘柄の場面'}：社名と、いつからどれだけ動いたか（数字は1つ）→ いちばんの理由 → ほかの理由か、反対向きの材料 → 今後の注目点、の順。3〜4文、${d.stocks.length>5?'90〜130':'120〜170'}字。箇条書きを読み上げるだけにせず、理由と注目点がつながるように話す。
-`:''}- 変動率は「〜から約〇%下落しました」のように、小数点以下を四捨五入して読む。マイナスの記号は読まない。
-${sc.some(s=>s.kind==='summary')?'- "summary"：銘柄に共通すること、または違いを1〜2文（80字以内）。どの銘柄が良い・買いとは言わない。\n':''}- 売買をすすめる言い方（買い時・狙い目・おすすめ など）、株価の予想、「圧倒的」「最強」などの評価の言葉は使わない。
+`:''}${sc.some(s=>s.kind==='stock')?`- ${sc.some(s=>s.kind==='phase')?'社名だけの場面':'銘柄の場面'}：社名と、いつからどれだけ動いたか（数字は1つ）→ いちばんの理由 → ほかの理由か、反対向きの材料 → 今後の注目点、の順。3〜4文、${d.stocks.length>5?'90〜130':'120〜170'}字。箇条書きを読み上げるだけにせず、理由と注目点がつながるように話す。
+`:''}${sc.some(s=>s.kind==='stock'||s.kind==='move')?'- 変動率は「〜から約〇%下落しました」のように、小数点以下を四捨五入して読む。マイナスの記号は読まない。\n':''}${sc.some(s=>s.kind==='summary')?'- "summary"：銘柄に共通すること、または違いを1〜2文（80字以内）。どの銘柄が良い・買いとは言わない。\n':''}- 売買をすすめる言い方（買い時・狙い目・おすすめ など）、株価の予想、「圧倒的」「最強」などの評価の言葉は使わない。
 - 無いこと自体を文にしない。
 
 ## 投稿文（目的は note への誘導。冒頭は動画の中身）
@@ -21617,7 +21622,7 @@ ${sc.some(s=>s.kind==='summary')?'- "summary"：銘柄に共通すること、�
 - 台本に出てくる語のうち、読み上げの音声が読み間違えやすい社名・英字・略語・業界の言葉だけを、表記と読み（カタカナ）の組で出す。
 
 ## 出力（JSON だけ。\`\`\`json 〜 \`\`\` のコードブロックに入れる）
-{"narration":{${sc.filter(s=>s.kind!=='promo').map(s=>'"'+s.id+'":"台本"').join(',')}},"dict":[{"surface":"表記","pronunciation":"ヨミ"}],"yt_title":"…","description":"…","note_hook":"…","ig_caption":"…","tags":["…"]}`;
+{"narration":{${sc.map(s=>'"'+s.id+'":"台本"').join(',')}},"dict":[{"surface":"表記","pronunciation":"ヨミ"}],"yt_title":"…","description":"…","note_hook":"…","ig_caption":"…","tags":["…"]}`;
 }
 function mvScriptReady(){const d=mvData();if(!d.stocks.length||!d.stocks.some(s=>s.down.length||s.up.length)){alert('先に「📑 銘柄・分析」で、理由と注目点を入れてください');return false;}return true;}
 async function mvCopyScriptPrompt(btn){if(!mvScriptReady())return;try{copyText(await mvScriptPrompt(),btn);}catch(e){alert(e.message||e);}}
