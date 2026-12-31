@@ -21630,9 +21630,9 @@ function mvThImg(url){
   if(!mvThImgs.has(url)){if(mvThImgs.size>40)mvThImgs.clear();mvThImgs.set(url,new Promise((ok,ng)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>{mvThImgs.delete(url);ng(new Error('チャートの画像を読めませんでした'));};i.src=url;}));}
   return mvThImgs.get(url);
 }
-/** o＝'portrait'（9:16）・'landscape'（16:9）・数（画像投稿の1枚目。1080×その高さ） */
+/** o＝'portrait'（9:16）・'landscape'（16:9）・'note'（note の見出し画像 1280×670。16:9 だと上下が25ずつ切れる）・数（画像投稿の1枚目。1080×その高さ） */
 async function mvThDraw(o,plan){
-  const IMG=typeof o==='number'?o:0,P=plan||mvThPlan(),V=IMG||o==='portrait',W=V?1080:1280,H=IMG||(V?1920:720),cv=document.createElement('canvas'),g=cv.getContext('2d');cv.width=W;cv.height=H;
+  const IMG=typeof o==='number'?o:0,P=plan||mvThPlan(),V=IMG||o==='portrait',N=o==='note',W=V?1080:1280,H=IMG||(V?1920:N?670:720),cv=document.createElement('canvas'),g=cv.getContext('2d');cv.width=W;cv.height=H;
   const B=P.form==='B',im=B?await Promise.all([P.a,P.b].map(s=>mvThImg(s.chart.image.url))):[],logo=await mvThImg(VD_LOGO).catch(()=>null);
   const late=[];   // 文字。図形→透かしのロゴ→文字の順に重ねる（ほかのサムネと同じ）
   try{await document.fonts.load(mvThFont(100),'急騰急落銘柄0123456789%+−');}catch(e){}
@@ -21659,8 +21659,8 @@ async function mvThDraw(o,plan){
       if(P.span){text(P.span,W/2,y0+98,fit(P.span,1000,146),'#111');text(w,W/2,y0+262,fit(w,1000,162),'#111');}else text(w,W/2,mid,fit(w,1000,162),'#111');
       chart(P.b,1,50,yd,980,h,250,36,20,true);text(nm(P.b),W/2,yd+h+82,fit(nm(P.b),980,124),'#fff');
     }else{
-      [P.a,P.b].forEach((s,i)=>{rect(i*640,0,640,H,bg(s));text(nm(s),i*640+320,59,fit(nm(s),600,88),'#fff');chart(s,i,i*640+20,116,600,330,172,26,16,!!i);});
-      rect(0,464,W,H-464,'#fff');two(P.span,mvThWord(P.all,'株'),1200,120,548,'#111','#111');text('注目銘柄をピックアップ',W/2,660,72,'#004aad');
+      [P.a,P.b].forEach((s,i)=>{rect(i*640,0,640,H,bg(s));text(nm(s),i*640+320,N?52:59,fit(nm(s),600,N?78:88),'#fff');chart(s,i,i*640+20,N?100:116,600,330,172,26,16,!!i);});
+      const y=N?444:464;rect(0,y,W,H-y,'#fff');two(P.span,mvThWord(P.all,'株'),1200,N?112:120,N?518:548,'#111','#111');text('注目銘柄をピックアップ',W/2,N?614:660,N?66:72,'#004aad');
     }
   }else{
     rect(0,0,W,H,'#0b1220');
@@ -21676,11 +21676,11 @@ async function mvThDraw(o,plan){
       }
       else text('理由と今後の注目点',W/2,1575,108,'#fff');
     }else{
-      two(P.span,mvThWord(P.all,'銘柄'),1190,108,77,'#fff','#ffe14d');
+      two(P.span,mvThWord(P.all,'銘柄'),1190,N?104:108,N?74:77,'#fff','#ffe14d');
       // 6銘柄からは2列（左の列から順に）
-      const c=n>5?2:1,m=Math.ceil(n/c),gap=14,z=426,h=Math.min(96,(z-gap*(m-1))/Math.max(1,m)),y0=152+(z-(h*m+gap*(m-1)))/2,w=c>1?580:1180;
+      const c=n>5?2:1,m=Math.ceil(n/c),gap=14,z=N?392:426,h=Math.min(96,(z-gap*(m-1))/Math.max(1,m)),y0=(N?144:152)+(z-(h*m+gap*(m-1)))/2,w=c>1?580:1180;
       P.all.forEach((s,i)=>row(s,50+Math.floor(i/m)*600,y0+(i%m)*(h+gap),w,h,Math.min(60,h*.62),Math.min(72,h*(c>1?.62:.75))));
-      text('理由と今後の注目点',W/2,658,88,'#fff');
+      text('理由と今後の注目点',W/2,N?606:658,N?82:88,'#fff');
     }
   }
   // 縦の上下の帯：前の形（buildVThumb2）と同じ高さ・字の大きさ・色。2社を並べる形は帯なしで、下の文字だけ（すみぽん 2026-12-31）
@@ -22157,7 +22157,7 @@ async function mvNoteDraft(btn){
     // 画像の目印は、前後を空けて1行ずつ別の段落にする（saNoteDraft と同じ）
     const text=im.body.split('\n').map(l=>SA_FRAME_RE.test(l)?'\n'+l.trim()+'\n':l).join('\n').replace(/\n{3,}/g,'\n\n').trim();
     const lines=text.split('\n').filter(l=>SA_FRAME_RE.test(l));
-    const thumb=await mvThBlob('landscape')||im.cover;if(seq!==_mvSeq)return;   // 見出し画像は横のサムネ（「文だけ」の形の横は表紙と同じ。すみぽん 2026-12-31）
+    const thumb=await mvThBlob('note')||im.cover;if(seq!==_mvSeq)return;   // 見出し画像は横のサムネを note の大きさで（「文だけ」の形の横は表紙と同じ。すみぽん 2026-12-31）
     const files=[new File([thumb],'サムネイル.png',{type:'image/png'}),...im.slides.map((x,i)=>new File([x.blob],`${String(i+1).padStart(2,'0')}_${eaSafeName(x.name)}.png`,{type:'image/png'}))];
     const marks=lines.map((line,i)=>({line,caption:im.slides[i].name,file:i+1}));
     const ok=await AiBridge.post({sns:'note',ref,label:title,title,text,account:relVal('note-id').trim()||'sumikko_money',files,note2:{thumb:0,marks,tags,price:0,plan:''}});if(seq!==_mvSeq)return;
