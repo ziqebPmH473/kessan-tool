@@ -3059,10 +3059,14 @@ FCF|マイナス|黒字化|営業CFが投資CFを上回る状態
       </div>
       <div class="th-noteonly" style="display:flex;align-items:center;gap:6px;margin-top:6px;">
         <span class="sa-sub" style="margin-top:0;">サムネの形</span>
-        <select id="th-form" onchange="if(typeof saveState==='function')saveState();renderThumbPreview();" style="font-size:11px;padding:2px 4px;" title="「チャートを見せる」は、上段・チャート・中段（白い帯）・下段の順に並びます。チャートは縦動画用に撮った TradingView の画像を使います">
+        <select id="th-form" onchange="if(typeof saveState==='function')saveState();renderThumbPreview();" style="font-size:11px;padding:2px 4px;" title="「チャートを見せる」は、問いかけ・チャート・銘柄名の3段です。チャートは縦動画用に撮った TradingView の画像、矢印と変動率は基準株価と現在の株価から作ります">
           <option value="">文だけ</option><option value="chart">チャートを見せる</option>
         </select>
         <span id="th-form-msg" style="font-size:11px;color:#b45309;"></span>
+      </div>
+      <div id="th-c-row" class="th-noteonly" style="display:none;gap:6px;margin-top:4px;">
+        <textarea id="th-c1" oninput="thVInput()" title="上の黒い段の文。空のときは ⚙ 共通設定の文を使います。改行で行を分けます。色は *オレンジ* #水色# %黄色%" style="flex:1;height:44px;min-height:44px;font-size:11px;"></textarea>
+        <textarea id="th-c2" oninput="thVInput()" title="下の黒い段の文。空のときは ⚙ 共通設定の文（銘柄名）を使います。改行で行を分けます。色は *オレンジ* #水色# %黄色%" style="flex:1;height:44px;min-height:44px;font-size:11px;"></textarea>
       </div>
     </div>
     <details class="sa-card">
@@ -5527,7 +5531,7 @@ reason_4=`;
             // 株価分析タブ（他タブと同じ仕組みで保持する）
             'inp-ticker', 'inp-name', 'inp-base-date', 'inp-base-price',
             'inp-cur-date', 'inp-cur-price', 'inp-period',
-            'ta-report', 'ta-data', 'th-input', 'th-v1', 'th-v2', 'th-v3', 'th-v-auto', 'th-form',
+            'ta-report', 'ta-data', 'th-input', 'th-v1', 'th-v2', 'th-v3', 'th-v-auto', 'th-form', 'th-c1', 'th-c2',
             'gem-model', 'gem-months', 'gem-article-model',
             's6-axis-min', 's6-axis-max', 's6-axis-step',
             'art-title', 'art-body', 'art-thumb', 'art-tags', 'art-x', 'art-yt', 'art-url', 'art-sec', 'art-raw', 'art-check', 'note-id', 'art-rel-days', 'art-rel-url', 'art-rel-intro', 'art-pub',
@@ -18148,7 +18152,9 @@ function renderThumbPreview(){
   const card=document.getElementById('th-preview-card');
   if(!text){card.style.display='none';return;}
   const html=thumbHHtml(text),fm=document.getElementById('th-form-msg');
-  if(fm)fm.textContent=thChartWant()&&!thChartPic()?'縦動画用のチャートがまだ無いので、「文だけ」の形で作ります':'';
+  if(fm)fm.textContent=!thChartWant()?'':!thChartPic()?'縦動画用のチャートがまだ無いので、「文だけ」の形で作ります':!thcMove(thChartPic())?'基準株価か現在の株価が無いので、矢印と変動率は出ません':'';
+  const cr=document.getElementById('th-c-row');
+  if(cr){cr.style.display=thChartWant()?'flex':'none';thcParts(text,true).forEach((l,i)=>{document.getElementById('th-c'+(i+1)).placeholder=(i?'下の文：':'上の文：')+l.join('\n');});}   // 空の欄には、使われる文を薄く出す
   const wrap=document.getElementById('th-preview-wrap');
   card.style.display='block';
   // 横と縦を同じ高さで並べる。高さは、並べた幅が欄に収まる大きさ（大きくなりすぎないよう上限あり）
@@ -18165,26 +18171,56 @@ function renderThumbPreview(){
 }
 // 横動画の縦のサムネ（Instagram・Lemon8・TikTok・リール用）
 function thumbVHtml(text){
-  return thChartPic()?buildThumbChart(true,thVParts()):buildVThumb3(thVParts());
+  return thChartPic()?buildThumbChart(true,text):buildVThumb3(thVParts());
 }
-// ---- サムネの形「チャートを見せる」：上段 → チャート → 中段（白い帯） → 下段。文は今の欄のまま使う（すみぽん 2026-12-31）----
+// ---- サムネの形「チャートを見せる」：黒（問いかけ）→ 白（チャート・矢印・変動率）→ 黒（銘柄名）の3段（すみぽん 2026-12-31）----
 const thChartWant=()=>!ytGen()&&((document.getElementById('th-form')||{}).value||'')==='chart';
 const thChartPic=()=>thChartWant()?vdTvPic():null;   // 縦動画用の TradingView の画像（ローソク足と出来高だけ）。無いときは今の形で作る
-const thumbHHtml=text=>thChartPic()?buildThumbChart(false,thumbParts(text)):buildThumbSlide(text);
-function buildThumbChart(V,parts){
-  const g=thChartPic(),m=g.meta,n=m.weeks,W=V?VSLIDE_W:SLIDE_W,PX=V?56:40;
-  // [上段の上端・高さ]・[チャートの左・上・幅・高さ]・[中段]・[下段]。縦は、切り抜かれない3:4の中（240〜1680）に収める
-  const L=V?{a:[232,330],c:[50,580,980,520],b:[1130,270],d:[1400,280]}:{a:[0,140],c:[90,144,1100,300],b:[462,136],d:[598,122]};
-  const band=(t,[top,h],bg,color,weight,maxC)=>{
-    const lines=String(t||'').split('\n').map(x=>x.trim()).filter(Boolean).map(parseThumbnailMarkup),LH=1.2,U=W-PX*2,cap=Math.floor(U/maxC);
-    let sz=lines.map(sg=>{const em=thumbTextEm(sg.map(x=>x.text).join(''),weight);return em?Math.min(cap,Math.floor(U/em)):cap;});
-    const tot=sz.reduce((x,f)=>x+f*LH,0),lim=h*.94;if(tot>lim)sz=sz.map(f=>Math.floor(f*lim/tot));
-    return `<div style="position:absolute;left:0;top:${top}px;width:${W}px;height:${h}px;background:${bg};display:flex;align-items:center;justify-content:center;overflow:hidden;z-index:2;"><div style="font-weight:${weight};text-align:center;font-family:${THUMB_FF};transform:translateY(${-Math.round(Math.max(0,...sz)*.056)}px);">${lines.map((sg,i)=>`<div style="font-size:${sz[i]}px;line-height:${LH};white-space:nowrap;">${segsHtml(sg,color)}</div>`).join('')}</div></div>`;
+const thumbHHtml=text=>thChartPic()?buildThumbChart(false,text):buildThumbSlide(text);
+/** 上の文・下の文。欄が空なら共通設定の型（{中段}＝サムネ入力の中段＝銘柄名、{下落/上昇}＝株価の向き、｜＝改行） */
+function thcParts(text,auto){
+  const p=thumbParts(text).map(x=>x.trim()),W={'上段':p[0]||'','中段':p[1]||'','下段':p[2]||''},v=id=>((document.getElementById(id)||{}).value||'').trim();
+  return ['thc1','thc2'].map((k,i)=>((!auto&&v('th-c'+(i+1)))||reelDirText(kgGet(k))).replace(/\{(上段|中段|下段)\}/g,(m,w)=>W[w]).split(/[｜|\n]/).map(x=>x.trim()).filter(Boolean));
+}
+/** 縦の長い銘柄名を2行に分ける。文字の種類の変わり目など、切ってよい所のうち、いちばん字が大きくなる所。無ければ1行のまま */
+function thcSplit(t){
+  const mk=t.match(/^([*#%])([^*#%]+)\1$/);if(mk)return thcSplit(mk[2]).map(x=>mk[1]+x+mk[1]);   // 全体に色が付いているときは、分けた行にも同じ色
+  if(/[*#%]/.test(t)||thumbTextEm(t,900)<7)return [t];
+  const at=[],kind=c=>/[ァ-ヶー]/.test(c)?'k':/[ぁ-ん]/.test(c)?'h':/[一-龥々]/.test(c)?'j':/[A-Za-z0-9&.]/.test(c)?'a':'o';
+  for(let i=2;i<=t.length-2;i++)if(kind(t[i-1])!==kind(t[i])&&t[i]!=='・'&&t[i]!==' ')at.push(i);
+  for(const m of t.matchAll(/グループ|ホールディングス|フィナンシャル|インターナショナル|コーポレーション|エレクトロン|テクノロジー/g))if(m.index>1)at.push(m.index);
+  const w=i=>Math.max(thumbTextEm(t.slice(0,i).trim(),900),thumbTextEm(t.slice(i).trim(),900));
+  if(!at.length)return [t];
+  const b=at.reduce((x,i)=>w(i)<w(x)?i:x,at[0]);return [t.slice(0,b).replace(/[・\s]+$/,''),t.slice(b).trim()];
+}
+/** 起点（基準日・基準株価）と今の株価、変動率。基準株価か現在の株価が無ければ null（矢印と率を出さない） */
+function thcMove(g){
+  const m=g.meta,n=m.weeks,num=id=>parseFloat(String((document.getElementById(id)||{}).value||'').replace(/[,，円$\s　]/g,'')),b=pvBase(),cur=num('inp-cur-price');
+  if(!b||!(cur>0))return null;
+  const ds=vdTvDates(g);let i=0;ds.forEach((d,k)=>{if(d<=b.d)i=k;});
+  const pct=(cur/b.price-1)*100;return {i,n,from:b.price,to:cur,pct,txt:(pct<0?'−':'+')+(Math.abs(pct)<10?Math.abs(pct).toFixed(1):Math.round(Math.abs(pct)))+'%'};
+}
+function buildThumbChart(V,text){
+  const g=thChartPic(),m=g.meta,n=m.weeks,W=V?VSLIDE_W:SLIDE_W,r=Math.round,[q,nm0]=thcParts(text),nm=V&&nm0.length===1?thcSplit(nm0[0]):nm0;
+  // 段の [上端・高さ]。縦の字は、切り抜かれない3:4の中（240〜1680）に収める
+  const L=V?{a:[240,300],c:[560,740],b:[1310,350]}:{a:[0,150],c:[150,420],b:[570,150]};
+  const band=(ls,[top,h],cap)=>{
+    const lines=ls.map(parseThumbnailMarkup),LH=1.1,U=W-(V?56:60);
+    let sz=lines.map(sg=>{const em=thumbTextEm(sg.map(x=>x.text).join(''),900);return em?Math.min(cap,Math.floor(U/em)):cap;});
+    const tot=sz.reduce((x,f)=>x+f*LH,0);if(tot>h)sz=sz.map(f=>Math.floor(f*h/tot));
+    return `<div style="position:absolute;left:0;top:${top}px;width:${W}px;height:${h}px;display:flex;align-items:center;justify-content:center;z-index:2;"><div style="font-weight:900;text-align:center;font-family:${THUMB_FF};transform:translateY(${-r(Math.max(0,...sz)*.04)}px);">${lines.map((sg,i)=>`<div style="font-size:${sz[i]}px;line-height:${LH};white-space:nowrap;">${sg.map(x=>`<span style="color:${x.color||'#ffffff'}">${esc(x.text)}</span>`).join('')}</div>`).join('')}</div></div>`;
   };
-  const [cx,cy,cw,ch]=L.c,pad=V?26:20,pt=V?56:26,sx=(cw-pad*2)/n,Y=p=>pt+(m.top-p)/(m.top-m.base)*(ch-pt-pad),r=Math.round;
-  const chart=`<div style="position:absolute;left:${cx}px;top:${cy}px;width:${cw}px;height:${ch}px;background:#fff;border-radius:24px;overflow:hidden;z-index:2;"><img src="${g.url}" alt="" style="position:absolute;max-width:none;left:${r(pad+(n-m.left)*sx)}px;top:${r(Y(m.hi))}px;width:${r((m.left-m.right)*sx)}px;height:${r(Y(m.lo)-Y(m.hi))}px;"><div style="position:absolute;right:24px;top:${V?16:12}px;font-family:${THUMB_FF};font-size:${V?32:22}px;font-weight:700;color:#6b7280;line-height:1;">TradingView</div></div>`;
-  const body=band(parts[0],L.a,'transparent','#ffffff',700,V?5:7)+chart+band(parts[1],L.b,'#fff','#004aad',900,V?3.8:6)+band(parts[2],L.d,'transparent','#ffffff',700,V?5:7);
-  return V?`<div class="vth">${vLogo('dark')}${body}${vTh3Bars(PX)}</div>`:`<div class="th-slide"><div style="position:absolute;inset:0;background:#000;z-index:0;"></div>${body}</div>`;
+  const [cy,ch]=L.c,mv=thcMove(g),pl=V?34:50,pr=mv?(V?120:130):pl,pt=V?96:44,pb=V?30:16,sx=(W-pl-pr)/n,Y=p=>pt+(m.top-p)/(m.top-m.base)*(ch-pt-pb);
+  let arrow='';
+  if(mv){
+    const c=mv.pct<0?'#0b6fb8':'#d9480f',ya=Y(mv.from),yb=Y(mv.to),d=yb>ya?1:-1,len=Math.abs(yb-ya),ax=W-pr/2,w=V?8:6,k=Math.min(V?30:22,len*.5),z=V?150:110;
+    const X=i=>pl+(i+.5)*sx,edge=[-6,0,6].flatMap(a=>[-6,0,6].map(b=>`${a}px ${b}px 0 #fff`)).join(','),zt=Math.max(pt*.6,Math.min(ch-z*1.2,len>z*1.3?(ya+yb)/2-z*.62:Math.min(ya,yb)-z*1.25));   // 矢印が短いときは、率を矢印の上に置く（重ねると矢印が見えない）
+    arrow=`<svg width="${W}" height="${ch}" style="position:absolute;left:0;top:0;"><g stroke="${c}" stroke-width="${w*.5}" stroke-dasharray="14 10"><path d="M${X(mv.i)} ${ya}H${W-14}"/><path d="M${X(n-1)} ${yb}H${W-14}"/></g>${len>4?`<path d="M${ax} ${ya}V${yb-d*k}" stroke="${c}" stroke-width="${w*1.6}"/><path d="M${ax-k*.75} ${yb-d*k*1.3}L${ax} ${yb-d*2}L${ax+k*.75} ${yb-d*k*1.3}Z" fill="${c}"/>`:''}<circle cx="${X(mv.i)}" cy="${ya}" r="${w*1.6}" fill="${c}"/></svg>`
+      +`<div style="position:absolute;right:${r(pr/2+(V?26:22))}px;top:${r(zt)}px;font-family:${THUMB_FF};font-size:${z}px;font-weight:900;line-height:1.2;color:${c};text-shadow:${edge};white-space:nowrap;">${mv.txt}</div>`;
+  }
+  const lg=V?640:400,chart=`<div style="position:absolute;left:0;top:${cy}px;width:${W}px;height:${ch}px;background:#fff;overflow:hidden;z-index:2;"><img src="${g.url}" alt="" style="position:absolute;max-width:none;left:${r(pl+(n-m.left)*sx)}px;top:${r(Y(m.hi))}px;width:${r((m.left-m.right)*sx)}px;height:${r(Y(m.lo)-Y(m.hi))}px;"><img src="${VD_LOGO}" alt="" style="position:absolute;left:${(W-lg)/2}px;top:${(ch-lg)/2}px;width:${lg}px;opacity:${vdLogoOpacity()};">${arrow}<div style="position:absolute;left:${pl}px;top:${V?18:12}px;font-family:${THUMB_FF};font-size:${V?32:22}px;font-weight:700;color:#6b7280;line-height:1;">TradingView</div></div>`;
+  const body=band(q,L.a,V?146:118)+chart+band(nm,L.b,V?160:122);
+  return V?`<div class="vth">${body}${vTh3Bars(56)}</div>`:`<div class="th-slide"><div style="position:absolute;inset:0;background:#000;z-index:0;"></div>${body}</div>`;
 }
 function renderThumbVPreview(text,h){
   const wrap=document.getElementById('thv-preview-wrap');if(!wrap||!text)return;
@@ -18618,6 +18654,8 @@ const KG_ITEMS=[
   {g:'thumb',key:'th3',label:'株価分析：3段目の初期値',ids:[],def:'#底値#と%４つの反転サイン%'},
   ...[['thv1','上段','{期間}｜{変動}'],['thv2','中段','{中段}'],['thv3','下段','{下段}']].map(([k,n,d])=>({g:'thumb',key:k,label:'株価分析：縦サムネの'+n,ids:[],def:d,
     tip:'縦のサムネの'+n+'の欄の型。{上段}{中段}{下段}＝横のサムネの各段、{期間}＝横の上段の「で」まで（例：１ヶ月で）、{変動}＝その後ろ（例：*40％下落*）、｜＝改行。決まった文も書けます（色指定: *オレンジ* #水色# %黄色%）。変えたあとは、サムネの画面の「📥 上の文から作り直す」で欄に入ります（直していない欄は自動で追従）'})),
+  {g:'thumb',key:'thc1',label:'株価分析：チャートを見せる形の上の文',ids:[],def:'{どこで*反転*する？/どこまで*上がる*？}',tip:'サムネの形「チャートを見せる」の上の黒い段。{下落のとき/上昇のとき} のように書くと株価の向きで入れ替わります。｜＝改行。色指定: *オレンジ* #水色# %黄色%'},
+  {g:'thumb',key:'thc2',label:'株価分析：チャートを見せる形の下の文',ids:[],def:'{中段}',tip:'サムネの形「チャートを見せる」の下の黒い段。{中段}＝サムネ入力の中段（銘柄名）。黄色にするときは %{中段}% と書きます。｜＝改行。色指定: *オレンジ* #水色# %黄色%'},
   {g:'thumb',key:'ev-th3',label:'決算の分析動画：3段目',ids:[],def:'図解で%決算解説%',tip:'決算の分析動画のサムネの3段目（決まった文）。上段＝今回の評価と株価の動き、中段＝社名は自動。色指定: *オレンジ* #水色# %黄色%'},
   {g:'thumb',key:'ea-th3',label:'決算のブログ：アイキャッチの3段目',ids:[],def:'かんたん%決算解説%',tip:'決算分析の「ブログ用 ZIP」のアイキャッチの3段目。上段・中段は分析動画の横サムネと同じ。色指定: *オレンジ* #水色# %黄色%'},
   {g:'tv',key:'tv-url',label:'レイアウトの URL',ids:[],def:'https://jp.tradingview.com/chart/y93liooy/',tip:'「株価分析スライド用」のスクリプトを入れたレイアウトを開いたときの URL（https://jp.tradingview.com/chart/〇〇/）。01・03・06 とも同じものを使います'},
