@@ -2490,6 +2490,8 @@ body:not(.kt-yt) #yt-root>.sa-subtabs{position:static;}
               <div id="mv-img-result"></div>
               <div style="display:flex;gap:6px;align-items:center;"><span style="font-size:11px;font-weight:700;" title="画像だけでは分からないことを補うため、台本（読み方を当てる前の文）を銘柄ごとの見出しつきで載せます">説明文（画像投稿用。台本から）</span><span id="mv-img-capn" style="font-size:11px;color:var(--text-sub);"></span><button class="btn-sm" onclick="mvDescRender(false);mvImgCapRedo()" style="margin-left:auto;" title="いまの台本から作り直します（手で直した文は消えます）">🔄 作り直す</button><button class="btn-sm" onclick="copyText(document.getElementById('mv-img-cap').value,this)" style="background:#0d9488;color:#fff;">📋 コピー</button></div>
               <textarea id="mv-img-cap" rows="10" oninput="mvChanged(true);mvImgCapCount()"></textarea>
+              <div style="display:flex;gap:6px;align-items:center;"><span style="font-size:11px;font-weight:700;" title="TikTok の画像投稿のタイトル欄に貼ります。題と銘柄名から自動で入ります">タイトル（TikTok 用）</span><button class="btn-sm" onclick="copyText(document.getElementById('mv-img-title').value,this)" style="margin-left:auto;background:#0d9488;color:#fff;">📋 コピー</button></div>
+              <input type="text" id="mv-img-title" oninput="mvChanged(true)">
             </div>
             <div class="tool-section">
               <div class="section-heading">サムネ</div>
@@ -2566,6 +2568,7 @@ body:not(.kt-yt) #yt-root>.sa-subtabs{position:static;}
           <textarea id="mv-desc-auto" style="display:none;"></textarea>
           <textarea id="mv-ig-caption-auto" style="display:none;"></textarea>
           <textarea id="mv-img-cap-auto" style="display:none;"></textarea>
+          <textarea id="mv-img-title-auto" style="display:none;"></textarea>
         </div>
         <!-- 🧩 決算まとめ：作成済みの決算 PJ の分析動画を選んで並べ、冒頭と最後を付けて1本に（1 PJ = 1 日分）。部品は KessanViz.digest（assets/kessan-viz.js） -->
         <div id="mode-digest" class="sa" style="display:none;flex-direction:column;gap:6px;">
@@ -22216,7 +22219,7 @@ async function mvDescRender(force){
   const desc=[...head,...tail].join('\n\n');
   const put=(id,v)=>{const cur=rkV(id);if(force||!cur.trim()||cur===rkV(id+'-auto'))rkSet(id,v);rkSet(id+'-auto',v);};
   put('mv-desc',desc);put('mv-ig-caption',[snsBreak(a.ig_caption),tags(5)].filter(Boolean).join('\n\n'));
-  put('mv-img-cap',mvImgCaption(KV,d,tags(5)));mvImgCapCount();
+  put('mv-img-cap',mvImgCaption(KV,d,tags(5)));put('mv-img-title',mvImgTitle(d));mvImgCapCount();
   if(force)mvTouch();
 }
 
@@ -22239,7 +22242,13 @@ function mvImgCaption(KV,d,tagLine){
   return evImgHalf(L.join('\n')).replace(/\n{3,}/g,'\n\n').trim();
 }
 function mvImgCapCount(){const el=document.getElementById('mv-img-capn');if(!el)return;const n=rkV('mv-img-cap').length;el.textContent=n?n+'文字'+(n>2200?'（Instagram は2,200文字まで）':''):'';el.style.color=n>2200?'#dc2626':'var(--text-sub)';}
-function mvImgCapRedo(){rkSet('mv-img-cap',rkV('mv-img-cap-auto'));mvImgCapCount();mvTouch();}
+/** 画像投稿の TikTok のタイトル：「📊 2026年 急騰急落銘柄 銘柄名・銘柄名…」。90文字（TikTok の上限）に入らない銘柄は「ほか」 */
+function mvImgTitle(d){
+  const head='📊 '+[mvThSpan(mvActive()),mvThWord(d.stocks,'銘柄')].filter(Boolean).join(' '),nm=d.stocks.map(s=>ktShortName(s.name)).filter(Boolean);
+  for(let n=nm.length;n>0;n--){const t=head+' '+nm.slice(0,n).join('・')+(n<nm.length?' ほか':'');if(t.length<=90)return t;}
+  return head;
+}
+function mvImgCapRedo(){rkSet('mv-img-cap',rkV('mv-img-cap-auto'));rkSet('mv-img-title',rkV('mv-img-title-auto'));mvImgCapCount();mvTouch();}
 function mvImgStatus(m,c){const el=document.getElementById('mv-img-status');if(!el)return;el.textContent=m||'';el.style.color=c==='error'?'#dc2626':c==='ok'?'#16a34a':'var(--text-sub)';}
 async function mvImgMake(btn){
   const seq=_mvSeq;if(!mvActive().length){mvImgStatus('先に銘柄を入れてください','error');return;}
@@ -22274,7 +22283,7 @@ async function mvImgShare(){
 async function mvImgZip(btn){
   if(!_mvImgOut)return;if(typeof JSZip==='undefined'){alert('ZIP の部品を読めていません。ページを再読み込みしてください');return;}
   btn.disabled=true;
-  try{const zip=new JSZip();for(const f of _mvImgOut.files)zip.file(f.name,f.blob);zip.file('説明文.txt',rkV('mv-img-cap'));
+  try{const zip=new JSZip();for(const f of _mvImgOut.files)zip.file(f.name,f.blob);zip.file('説明文.txt',rkV('mv-img-cap'));zip.file('TikTok.txt',`【タイトル】\n${rkV('mv-img-title')}\n\n【説明文】\n${rkV('mv-img-cap')}\n`);
     const a=document.createElement('a');a.href=URL.createObjectURL(await zip.generateAsync({type:'blob'}));a.download=_mvImgOut.base+'.zip';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
   }catch(e){mvImgStatus('❌ '+e.message,'error');}finally{btn.disabled=false;}
 }
