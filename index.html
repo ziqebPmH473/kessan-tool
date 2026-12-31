@@ -2409,6 +2409,11 @@ body:not(.kt-yt) #yt-root>.sa-subtabs{position:static;}
               </details>
             </div>
             <div class="tool-section">
+              <div class="section-heading">売買の表現のチェック</div>
+              <button class="btn-sub" onclick="mvTalkCheck(this)" title="台本と、スライドに出る理由・注目点・まとめに、売買をすすめる表現が無いかを AI で確かめ、見つけたら直します（1回）。「✨ 台本作成」のあとは自動で動きます。手動で貼ったときや、文を直したときに押してください">🔎 台本とスライドをチェック</button>
+              <textarea id="mv-talk-check" rows="3" readonly style="font-size:11px;" placeholder="チェックの結果"></textarea>
+            </div>
+            <div class="tool-section">
               <div class="section-heading">動画</div>
               <div class="input-row" style="align-items:center;gap:4px;font-size:11px;">
                 <span style="flex:none;font-weight:700;">声</span>
@@ -2455,7 +2460,7 @@ body:not(.kt-yt) #yt-root>.sa-subtabs{position:static;}
             </div>
             <div class="tool-section">
               <div class="section-heading">note・ブログへ</div>
-              <div style="font-size:11px;color:var(--text-sub);">表紙のスライドがサムネイルに、各銘柄のスライドが本文に入ります</div>
+              <div style="font-size:11px;color:var(--text-sub);">note の見出し画像は横のサムネ、ブログのアイキャッチは表紙です。各銘柄のスライドが本文に入ります</div>
               <button class="btn-sub" onclick="mvNoteDraft(this)" style="background:#0d9488;color:#fff;" title="タイトル・本文・画像・ハッシュタグを note の新しい記事に入れます（無料の記事。公開はしません）">📝 note の下書きに入れる</button>
               <div class="input-row" style="gap:4px;align-items:center;">
                 <label style="font-size:11px;color:var(--text-sub);flex:none;">記事URL</label>
@@ -21902,6 +21907,7 @@ async function mvScript(btn){
     const res=await aiFetch('/api/analyze',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({prompt:await mvScriptPrompt(),models:saAutoModelChain('high'),json:true,temperature:0.5})}),d=await res.json();
     if(seq!==_mvSeq)return;if(!d.ok)throw new Error(d.error||'台本を作れませんでした');
     await mvApplyScript(d.text);
+    if(seq===_mvSeq&&mvTalkLines().length)await mvTalkCheck(btn,true);   // 音声を作る前に直す（すみぽん 2026-12-31）
   }catch(e){if(seq===_mvSeq)mvStatus('❌ '+(e.message||e),'error');}finally{rkBusy(btn,false);}
 }
 /** 台本の「値動き」の1文はツールで作る：「〇〇は、年初来で約161%上昇しました。」（すみぽん 2026-12-31）。
@@ -21945,6 +21951,51 @@ async function mvApplyScript(text){
   mvStatus(miss.length?'⚠ 台本が無い場面：'+miss.join('・'):'台本・投稿文を入れました。下の「動画」で音声を作ってください（音声なしでも動画は作れます）',miss.length?'error':'ok');
   if(_mvHandle){_mvHandle.unmount();_mvHandle=null;}
   mvMount();
+}
+// ---- 台本とスライドの文の、売買をすすめる表現のチェック。記事と同じ artComplianceCheck に、1行1文の欄を渡して1回で確かめる（すみぽん 2026-12-31） ----
+/** 確かめる文。put＝直した文を入れる。表紙と note の案内は決まった文なので入れない。台本は読み方を当てる前の文 */
+function mvTalkLines(){
+  const L=[],one=t=>String(t||'').replace(/\s*\n\s*/g,' ').trim(),add=(where,text,put)=>{const t=one(text);if(t)L.push({where,text:t,put});};
+  const nar=(rkJson('mv-settings',null)||{}).narration||{},orig=mvNarOrig(),codes=new Set(mvActive().map(r=>r.code));
+  for(const [id,n] of Object.entries(nar)){
+    if(!n||n.fixed||id==='intro'||id==='promo'||(id.startsWith('s:')&&!codes.has(id.split(':')[1])))continue;
+    add('台本',orig[id],(c,t)=>{const x=c.nar[id];if(!x)return;c.nar[id]=c.yomi?{...x,text:c.read(t),orig:t,after:c.read(t),seconds:null,cues:null}:{text:t,seconds:null,cues:null};});
+  }
+  const ana=mvAna(),list=(a,get)=>(Array.isArray(a)?a:[]).forEach((x,i)=>add('スライド',typeof x==='string'?x:x&&x.text,(c,t)=>{const y=get(c);if(!y||y[i]==null)return;if(typeof y[i]==='string')y[i]=t;else y[i].text=t;}));
+  for(const code of codes){const a=ana[code];if(!a)continue;
+    (a.phases||[]).forEach((p,k)=>list(p.items,c=>((c.ana[code].phases||[])[k]||{}).items));
+    for(const k of ['down','up','overall','watch'])list(a[k],c=>c.ana[code][k]);
+    for(const k of ['short','summary'])add('スライド',a[k],(c,t)=>{c.ana[code][k]=t;});
+    if(a.sum)for(const k of ['reason','watch'])add('スライド',a.sum[k],(c,t)=>{c.ana[code].sum[k]=t;});
+  }
+  return L;
+}
+async function mvTalkCheck(btn,auto){
+  const seq=_mvSeq,L=mvTalkLines();if(!L.length){alert('先に、理由と注目点か台本を作ってください');return;}
+  const uniq=[...new Set(L.map(x=>x.text))],el=document.createElement('textarea'),out=document.createElement('textarea');
+  el.id='tmpchk-in';out.id='tmpchk-out';for(const x of [el,out]){x.style.display='none';document.body.appendChild(x);}
+  el.value=uniq.join('\n');_rkNear=btn;if(!auto)rkBusy(btn,true,'チェック中');
+  mvStatus((auto?'台本・投稿文を入れました。続けて、':'')+'売買をすすめる表現が無いか確かめています…（1回）','info');
+  try{
+    const res=await artComplianceCheck(null,true,{fields:[{key:'body',id:el.id,label:'本文'}],outId:out.id,status:()=>{}});
+    if(seq!==_mvSeq)return;
+    const after=el.value.split('\n');let voice=0,slide=0,long=0;
+    if(after.length!==uniq.length)throw new Error('直した文の行がずれたので、入れていません。もう一度チェックしてください');
+    const fix=new Map(uniq.map((t,i)=>[t,after[i].trim()]).filter(([a,b])=>b&&a!==b));
+    if(fix.size){
+      // 待っているあいだに手で直した文は変えない（いまの文をもう一度読んで、同じ文だけに入れる）
+      const st=rkJson('mv-settings',null)||{},yl=mvYomiList(),c={nar:{...st.narration},ana:mvAna(),yomi:!!st.yomi_on,read:t=>ktApplyReadings(t,yl).text};
+      for(const x of mvTalkLines()){const t=fix.get(x.text);if(!t)continue;
+        if(x.where==='台本')voice++;else{slide++;if(t.length>40)long++;}
+        x.put(c,x.where==='スライド'?t.replace(/。$/,''):t);}
+      if(voice)rkSetJson('mv-settings',{...st,narration:c.nar});if(slide)rkSetJson('mv-ana',c.ana);
+    }
+    rkSet('mv-talk-check',out.value.replace(/［本文］/g,''));mvTouch();
+    if(voice||slide){mvRenderAll();mvYomiPreview();await mvDescRender(false);if(seq!==_mvSeq)return;if(_mvHandle){try{_mvHandle.unmount();}catch(e){}_mvHandle=null;}await mvMount();}
+    const ng=/失敗/.test(res.summary);
+    mvStatus((auto?'台本・投稿文を入れました。':'')+res.summary+(voice||slide?`（台本${voice}か所・スライド${slide}か所）`:'')+(voice&&!auto?'\n直した場面の音声を作り直してください':'')+(long?`\n⚠ 長くなったスライドの文が${long}か所あります。「📑 銘柄・分析」で確かめてください`:'')+(ng?'':auto?'\n下の「動画」で音声を作ってください':''),ng||long?'error':'ok');
+  }catch(e){if(seq===_mvSeq)mvStatus('❌ '+(e.message||e),'error');}
+  finally{el.remove();out.remove();if(!auto)rkBusy(btn,false);}
 }
 const MV_SNS_KEYS=['yt_title','description','note_hook','ig_caption','tags'];
 async function mvSnsPrompt(){return snsOnlyPrompt(await mvScriptPrompt(),Object.fromEntries(Object.entries(mvNarOrig()).map(([k,text])=>[k,{text}])),MV_SNS_KEYS);}   // 読み方を当てる前の台本を渡す
@@ -22076,7 +22127,8 @@ async function mvNoteDraft(btn){
     // 画像の目印は、前後を空けて1行ずつ別の段落にする（saNoteDraft と同じ）
     const text=im.body.split('\n').map(l=>SA_FRAME_RE.test(l)?'\n'+l.trim()+'\n':l).join('\n').replace(/\n{3,}/g,'\n\n').trim();
     const lines=text.split('\n').filter(l=>SA_FRAME_RE.test(l));
-    const files=[new File([im.cover],'サムネイル.png',{type:'image/png'}),...im.slides.map((x,i)=>new File([x.blob],`${String(i+1).padStart(2,'0')}_${eaSafeName(x.name)}.png`,{type:'image/png'}))];
+    const thumb=await mvThBlob('landscape')||im.cover;if(seq!==_mvSeq)return;   // 見出し画像は横のサムネ（「文だけ」の形の横は表紙と同じ。すみぽん 2026-12-31）
+    const files=[new File([thumb],'サムネイル.png',{type:'image/png'}),...im.slides.map((x,i)=>new File([x.blob],`${String(i+1).padStart(2,'0')}_${eaSafeName(x.name)}.png`,{type:'image/png'}))];
     const marks=lines.map((line,i)=>({line,caption:im.slides[i].name,file:i+1}));
     const ok=await AiBridge.post({sns:'note',ref,label:title,title,text,account:relVal('note-id').trim()||'sumikko_money',files,note2:{thumb:0,marks,tags,price:0,plan:''}});if(seq!==_mvSeq)return;
     if(!ok)throw new Error('拡張に渡せませんでした（AI ブリッジを新しい版にして、このページを F5 で読み直してください）');
