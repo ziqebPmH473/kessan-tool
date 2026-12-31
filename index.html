@@ -19840,12 +19840,18 @@ function rkStatus(msg,kind){
   const color=kind==='error'?'#ef4444':kind==='ok'?'#16a34a':'var(--text-sub)';
   const el=document.getElementById('rk-status');if(el){el.textContent=msg||'';el.style.display=msg?'block':'none';el.style.color=color;}
   // 最後に押した API のボタンの下にも同じ文を出す
-  if(_rkNear&&_rkNear.isConnected){let n=_rkNear.nextElementSibling;
-    if(!n||!n.classList.contains('rk-near')){n=document.createElement('div');n.className='rk-near';n.style.cssText='font-size:11px;font-weight:700;white-space:pre-wrap;';_rkNear.after(n);}
-    n.textContent=msg||'';n.style.display=msg?'block':'none';n.style.color=color;}
+  if(_rkNear&&_rkNear.isConnected)rkNearSay(msg,color);
 }
 // API のボタン：動いている間は押せなくして「⏳ 〜中…」に、終わったら元の文字に戻す
 var _rkNear=null;
+// 押したボタンの下に文を出す（ランキング・企業比較・個別分析まとめで共通）。ボタンが横に並んだ行の中にあるときは、行の外（下）に出す（中に入れるとボタンが細くつぶれる。2026-12-31）
+function rkNearSay(msg,color){
+  let a=_rkNear;
+  for(let p=a.parentElement;p;p=a.parentElement){const c=getComputedStyle(p);if(!/flex/.test(c.display)||!/^row/.test(c.flexDirection))break;a=p;}
+  let n=a.nextElementSibling;
+  if(!n||!n.classList.contains('rk-near')){n=document.createElement('div');n.className='rk-near';n.style.cssText='font-size:11px;font-weight:700;white-space:pre-wrap;';a.after(n);}
+  n.textContent=msg||'';n.style.display=msg?'block':'none';n.style.color=color;
+}
 function rkBusy(btn,on,label){
   if(!btn)return;
   if(on){_rkNear=btn;btn.dataset.lbl=btn.innerHTML;btn.innerHTML='⏳ '+(label||'処理中')+'…';btn.disabled=true;}
@@ -20876,9 +20882,7 @@ function mvTouch(){try{KTStore.touch('movers','input');}catch(e){}if(typeof save
 function mvStatus(msg,kind){
   const color=kind==='error'?'#ef4444':kind==='ok'?'#16a34a':'var(--text-sub)';
   const el=document.getElementById('mv-status');if(el){el.textContent=msg||'';el.style.display=msg?'block':'none';el.style.color=color;}
-  if(_rkNear&&_rkNear.isConnected&&_rkNear.closest('#mode-movers')){let n=_rkNear.nextElementSibling;
-    if(!n||!n.classList.contains('rk-near')){n=document.createElement('div');n.className='rk-near';n.style.cssText='font-size:11px;font-weight:700;white-space:pre-wrap;';_rkNear.after(n);}
-    n.textContent=msg||'';n.style.display=msg?'block':'none';n.style.color=color;}
+  if(_rkNear&&_rkNear.isConnected&&_rkNear.closest('#mode-movers'))rkNearSay(msg,color);
 }
 function mvChanged(sns){mvTouch();if(sns)return;clearTimeout(_mvTimer);_mvTimer=setTimeout(()=>{gtAuto('mv');mvRenderInfo();mvRenderCheck();mvMount();},500);}
 async function mvPasteTo(id){try{const t=await navigator.clipboard.readText();rkSet(id,t);mvTouch();}catch(e){alert('クリップボードを読めませんでした。手で貼り付けてください。');}}
@@ -22137,9 +22141,7 @@ function cpTouch(){try{KTStore.touch('compare','input');}catch(e){}if(typeof sav
 function cpStatus(msg,kind){
   const color=kind==='error'?'#ef4444':kind==='ok'?'#16a34a':'var(--text-sub)';
   const el=document.getElementById('cp-status');if(el){el.textContent=msg||'';el.style.display=msg?'block':'none';el.style.color=color;}
-  if(_rkNear&&_rkNear.isConnected&&_rkNear.closest('#mode-compare')){let n=_rkNear.nextElementSibling;
-    if(!n||!n.classList.contains('rk-near')){n=document.createElement('div');n.className='rk-near';n.style.cssText='font-size:11px;font-weight:700;white-space:pre-wrap;';_rkNear.after(n);}
-    n.textContent=msg||'';n.style.display=msg?'block':'none';n.style.color=color;}
+  if(_rkNear&&_rkNear.isConnected&&_rkNear.closest('#mode-compare'))rkNearSay(msg,color);
 }
 const cpNorm=c=>String(c||'').trim().toUpperCase().replace(/\.T$/,'').replace(/^(NASDAQ|NYSE|TSE)[:：]\s*/,'');
 function cpRows(){return [1,2,3,4].map(n=>({n,code:cpNorm(rkV('cp-c'+n+'-code')),name:rkV('cp-c'+n+'-name').trim(),cty:rkV('cp-c'+n+'-cty').trim(),mkt:rkV('cp-c'+n+'-mkt').trim(),note:rkV('cp-c'+n+'-note').trim()}));}
