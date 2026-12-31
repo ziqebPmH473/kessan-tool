@@ -21538,21 +21538,22 @@ function mvThImg(url){
 }
 async function mvThDraw(o,plan){
   const P=plan||mvThPlan(),V=o==='portrait',W=V?1080:1280,H=V?1920:720,cv=document.createElement('canvas'),g=cv.getContext('2d');cv.width=W;cv.height=H;
-  const B=P.form==='B',im=B?await Promise.all([P.a,P.b].map(s=>mvThImg(s.chart.image.url))):[];
+  const B=P.form==='B',im=B?await Promise.all([P.a,P.b].map(s=>mvThImg(s.chart.image.url))):[],logo=await mvThImg(VD_LOGO).catch(()=>null);
+  const late=[];   // 文字。図形→透かしのロゴ→文字の順に重ねる（ほかのサムネと同じ）
   try{await document.fonts.load(mvThFont(100),'急騰急落銘柄0123456789%+−');}catch(e){}
   const UP='#d9480f',DN='#0b6fb8',col=v=>v<0?DN:UP,pct=v=>v==null?'—':(v>0?'+':v<0?'−':'')+Math.abs(v).toFixed(Math.abs(v)<10?1:0)+'%',nm=s=>ktShortName(s.name);
   const rect=(x,y,w,h,c,r)=>{g.fillStyle=c;g.beginPath();if(r)g.roundRect(x,y,w,h,r);else g.rect(x,y,w,h);g.fill();};
   const wid=(t,z)=>{g.font=mvThFont(z);return g.measureText(t).width;},fit=(t,w,z)=>Math.min(z,Math.floor(z*w/Math.max(1,wid(t,z))));
   // 高さの中心は、漢字1字の見た目の中心で決める（own＝その文字そのもの。率に使う）
-  const text=(t,x,cy,z,c,al,own,edge)=>{g.font=mvThFont(z);g.textAlign=al||'center';g.textBaseline='alphabetic';const m=g.measureText(own?t:'国'),y=cy+(m.actualBoundingBoxAscent-m.actualBoundingBoxDescent)/2;
-    if(edge){g.lineJoin='round';g.lineWidth=edge;g.strokeStyle='#fff';g.strokeText(t,x,y);}g.fillStyle=c;g.fillText(t,x,y);};
+  const text=(t,x,cy,z,c,al,own,edge)=>late.push(()=>{g.font=mvThFont(z);g.textAlign=al||'center';g.textBaseline='alphabetic';const m=g.measureText(own?t:'国'),y=cy+(m.actualBoundingBoxAscent-m.actualBoundingBoxDescent)/2;
+    if(edge){g.lineJoin='round';g.lineWidth=edge;g.strokeStyle='#fff';g.strokeText(t,x,y);}g.fillStyle=c;g.fillText(t,x,y);});
   const two=(a,b,w,z,cy,ca,cb)=>{   // 「期間 言葉」を1行に。間は字の3割
     if(!a){text(b,W/2,cy,fit(b,w,z),cb);return;}
     const k=x=>wid(a,x)+wid(b,x)+x*.3,s=Math.min(z,Math.floor(z*w/k(z))),x0=(W-k(s))/2,wa=wid(a,s);text(a,x0,cy,s,ca,'left');text(b,x0+wa+s*.3,cy,s,cb,'left');};
   if(B){
     const chart=(s,i,x,y,w,h,z,tv,edge,right)=>{
       g.save();rect(x,y,w,h,'#fff',24);g.clip();g.drawImage(im[i],x,y,w,h);g.restore();
-      g.font=mvThFont(tv).replace('900','700');g.fillStyle='#6b7280';g.textBaseline='top';g.textAlign=right?'right':'left';g.fillText('TradingView',right?x+w-24:x+24,y+(V?18:14));
+      late.push(()=>{g.font=mvThFont(tv).replace('900','700');g.fillStyle='#6b7280';g.textBaseline='top';g.textAlign=right?'right':'left';g.fillText('TradingView',right?x+w-24:x+24,y+(V?18:14));});
       const t=pct(s.pct);text(t,x+w/2,y+h/2,fit(t,w-50,z),col(s.pct),'center',true,edge);};
     const bg=s=>s.pct<0?'#06223a':'#2a1605';
     if(V){
@@ -21583,6 +21584,10 @@ async function mvThDraw(o,plan){
       text('理由と今後の注目点',W/2,658,88,'#fff');
     }
   }
+  // 縦の上下の帯：前の形（buildVThumb2）と同じ高さ・字の大きさ・色
+  if(V){rect(0,0,W,100,'#000');rect(0,H-116,W,116,'#000');text(GT_HEAD,W-56,50,46,'#fff','right');text('タップで動画を再生 ▶',W-56,H-58,52,'#f59e0b','right');}
+  if(logo){const z=V?640:480;g.globalAlpha=gtLogoOp()/100;g.drawImage(logo,(W-z)/2,(H-z)/2,z,z*logo.height/logo.width);g.globalAlpha=1;}
+  late.forEach(d=>d());
   return cv;
 }
 /** 動画の書き出しに入れるサムネ。文だけの形の横は、前と同じく表紙のコマを使う（null を返す） */
