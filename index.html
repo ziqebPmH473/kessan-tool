@@ -22079,7 +22079,7 @@ async function mvImgMake(btn){
   if(btn)btn.disabled=true;
   try{
     mvImgStatus('画像を作っています…');
-    const KV=await evVizLoad(),data={...mvNoFacts(mvData()),single:true,detail:true},settings=await mvSettings(KV),noteOn=String(kgGet('nt-img'))!=='0';
+    const KV=await evVizLoad(),md=mvNoFacts(mvData()),data={...md,single:true,detail:true,post:[mvThSpan(mvActive()),mvThWord(md.stocks,'銘柄')].filter(Boolean).join(' ')},settings=await mvSettings(KV),noteOn=String(kgGet('nt-img'))!=='0';
     // サムネ → 銘柄ごとに「まとめ・上昇の理由・下落の理由」 → note の案内。20枚（Instagram の上限）を超えるときは、銘柄ごとに「まとめ」の1枚だけ（すみぽん 2026-12-31）
     let sc=KV.movers.scenes(data).filter(s=>s.kind!=='intro'&&s.kind!=='summary'&&(noteOn||s.kind!=='promo'));const cut=sc.length+1>20;
     if(cut){data.detail=false;sc=sc.filter(s=>s.kind!=='phase');}
