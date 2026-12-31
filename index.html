@@ -22166,7 +22166,7 @@ async function mvApplySnsOnly(text){
   const ai=rkJson('mv-ai',{})||{};if(ai.yt_title)rkSet('mv-yt-title',ai.yt_title);
   await mvDescRender(true);mvTouch();mvStatus('SNS の文を作り直しました（台本・音声はそのまま）','ok');
 }
-/** 概要欄：本文 → 目次（動画の長さから） → note → ブログ → 固定文 → タグ（出典は入れない。すみぽん 2026-12-31）。手で直した欄は、作り直すまで触らない */
+/** 概要欄：本文 → 目次（動画の長さから） → note → ブログ → 共通設定の「概要欄の定型文」（TradingView・ナレスラのリンク入り） → タグ（出典は入れない。すみぽん 2026-12-31）。手で直した欄は、作り直すまで触らない */
 async function mvDescRender(force){
   const seq=_mvSeq;let KV;try{KV=await evVizLoad();}catch(e){return;}
   if(seq!==_mvSeq||!KV.movers)return;
@@ -22175,7 +22175,7 @@ async function mvDescRender(force){
   const tag=t=>{const x=rkTagName(t);return x?'#'+x:'';};
   const tags=n=>[...new Set([...(Array.isArray(a.tags)?a.tags:[]).slice(0,2).map(tag),...d.stocks.map(s=>tag(s.name))].filter(Boolean))].slice(0,n).join(' ');
   const credit=[...new Set(d.stocks.map(s=>s.chart&&s.chart.credit).filter(Boolean))].join('、');
-  let fixed='';try{fixed=String(kgGet('dg-fixed')||DG_FIXED_DEF).trim();}catch(e){}
+  let fixed='';try{fixed=String(kgGet('yt-p-fixed')||YT_POST_FIXED).trim();}catch(e){}
   const eng=mvEngine();if(eng!=='gemini'&&rkV('mv-voice-name'))fixed=[fixed,'音声：'+RK_ENGINES[eng].name+':'+rkV('mv-voice-name').replace(/（.*）$/,'')].filter(Boolean).join('\n');
   const st=KV.movers.ensureSettings(rkJson('mv-settings',null));
   const head=[snsBreak(a.description),'■ 目次\n'+KV.movers.chapters(d,st),[String(a.note_hook||'').trim()||'note では個別銘柄の分析をしています。','▼ 個別銘柄の分析（note）\n'+dgNoteUrl('mv'),...d.stocks.map(s=>{const it=mvNoteOf(s.code);return it?s.name+'：'+it.url:'';}).filter(Boolean)].join('\n'),snsBlogBlock(),'■ データ\n株価：'+(d.date_label||'')+(credit?'\n'+credit:'')].filter(Boolean),tail=[fixed,tags(12)].filter(Boolean);
