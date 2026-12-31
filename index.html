@@ -21207,7 +21207,7 @@ function mvRenderCheck(){
     const t=mvTvOk(r);if(t&&t.pts&&!t.hl&&mvPhases(r,mvAna()[r.code]).some(p=>p.from!==q.base_date||p.to!==q.price_date))w.push((r.name||r.code)+'：区間の始点・終点が、高値・安値でなく終値です（前のスクリプトで撮った値）。TradingView のスクリプトと拡張（2.2）を新しくして、撮り直してください');}
   el.innerHTML=w.length?'<div style="padding:6px 8px;background:#fff7ed;border:1px solid #fed7aa;border-radius:6px;color:#9a3412;"><b>確かめること</b><ul style="margin:4px 0 0;padding-left:18px;">'+w.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul></div>':'<div style="color:#16a34a;">✔ 足りないデータはありません</div>';
 }
-function mvRenderAll(){ktDocTitle();{const b=rkV('mv-art-body'),n=mvNoteBlockFix(b);if(n!==b)rkSet('mv-art-body',n);}mvRenderPick();mvRenderList();mvRenderAna();mvRenderCheck();gtAuto('mv');}
+function mvRenderAll(){ktDocTitle();mvNoteBlockFix();mvRenderPick();mvRenderList();mvRenderAna();mvRenderCheck();gtAuto('mv');}
 
 // ---- 株価（株探）：社名・いまの株価・基準の日の株価 ----
 async function mvGet(q){const res=await fetch('/api/fetch-stock?'+new URLSearchParams(q));if(!res.ok&&res.status!==400)throw new Error('HTTP '+res.status);const j=await res.json();if(!j||!j.ok)throw new Error((j&&j.reason)||'取得できませんでした');return j;}
@@ -22041,37 +22041,52 @@ async function mvArtAi(btn){
   try{const r=await saCallGeminiAnalyze(await mvArtPrompt(),[],{cls:'high',temperature:0.7});if(seq!==_mvSeq)return;if(!r.ok)throw new Error(r.error);await mvApplyArt(r.text);}
   catch(e){if(seq===_mvSeq)mvStatus('❌ '+(e.message||e),'error');}finally{rkBusy(btn,false);}
 }
-const MV_NOTE_HEAD0='## 個別の分析記事（note）';   // 2026-12-31 までの見出し（下にタイトルと URL が並ぶ形）
-const MV_NOTE_LEAD='この先の株価の見方は、銘柄ごとの記事でくわしく分析しています。';
-/** 本文の終わりの、分析記事のリンク。見出しは株価分析の note と同じ「あわせて読みたい」。タイトルは note のカードに出るので書かない（すみぽん 2026-12-31） */
-const mvNoteBlock=urls=>REL_HEAD+'\n\n'+MV_NOTE_LEAD+'\n\n'+urls.join('\n\n');
+const MV_NOTE_HEAD0='## 個別の分析記事（note）';   // 2026-12-31 までの見出し（本文の終わりに、まとめて並べていた）
+const MV_NOTE_LINE=/^https?:\/\/note\.com\/[^\/\s]+\/n\/\w+\/?$/;
 /** 見出しの行から次の見出しの手前まで */
 function mvBlockAt(L,heads){
   const i=L.findIndex(l=>heads.includes(l.trim()));if(i<0)return null;
   let e=L.findIndex((l,k)=>k>i&&/^#{1,2}\s/.test(l));if(e<0)e=L.length;
   return {i,e};
 }
-/** 前の形で入っている記事を、今の形に直す */
-function mvNoteBlockFix(body){
-  const L=String(body||'').split('\n'),b=mvBlockAt(L,[MV_NOTE_HEAD0]);if(!b)return String(body||'');
-  const urls=L.slice(b.i,b.e).map(l=>l.trim()).filter(l=>/^https?:\/\/\S+$/.test(l));if(!urls.length)return String(body||'');
-  return [...L.slice(0,b.i),mvNoteBlock(urls),...(b.e<L.length?['',...L.slice(b.e)]:[])].join('\n');
+/** note の分析記事の URL（note ではカードになる）を、その銘柄の章の最後に置く。タイトルはカードに出るので書かない（すみぽん 2026-12-31）。hits＝[{code,url}] */
+function mvNotePut(body,hits){
+  const L=String(body||'').split('\n'),miss=[],norm=t=>String(t||'').normalize('NFKC').toUpperCase();
+  for(const h of hits){
+    if(L.some(l=>l.trim()===h.url))continue;
+    let i=L.findIndex(l=>/^##\s/.test(l)&&norm(l).includes('('+norm(h.code)+')'));
+    if(i<0){const f=mvArtFrames(L.join('\n')).find(x=>x.code===h.code);if(f)i=f.i;}
+    if(i<0){miss.push(h);continue;}
+    let e=L.findIndex((l,k)=>k>i&&/^#{1,2}\s/.test(l));if(e<0)e=L.length;
+    while(e>i+1&&!L[e-1].trim())L.splice(--e,1);
+    L.splice(e,0,'',h.url,...(e<L.length?['']:[]));
+  }
+  return {body:L.join('\n').trim(),miss};
+}
+/** 本文の終わりにまとめて入っている前の形の記事を、銘柄ごとの形に直す（どの銘柄の記事か分からない URL があれば、そのまま） */
+async function mvNoteBlockFix(){
+  const b0=rkV('mv-art-body'),L=b0.split('\n'),b=mvBlockAt(L,[REL_HEAD,MV_NOTE_HEAD0]);if(!b)return;
+  const urls=L.slice(b.i,b.e).map(l=>l.trim()).filter(l=>MV_NOTE_LINE.test(l)),seq=_mvSeq;if(!urls.length)return;
+  let list;try{list=await ndupLoad(false);}catch(e){return;}
+  if(seq!==_mvSeq||rkV('mv-art-body')!==b0)return;
+  const hits=urls.map(url=>{const r=mvActive().find(r=>rkNoteHits(list,r).some(x=>x.url===url));return r&&{code:r.code,url};});if(hits.some(h=>!h))return;
+  const o=mvNotePut([...L.slice(0,b.i),...L.slice(b.e)].join('\n'),hits);if(!o.miss.length)rkSet('mv-art-body',o.body);
 }
 /** ブログへ渡す本文：note の分析記事のリンクは入れない（無料の記事なので note へ送らない。note の下書きには残す。すみぽん 2026-12-31） */
 function mvBlogBody(body){
-  const L=String(body||'').split('\n'),b=mvBlockAt(L,[REL_HEAD,MV_NOTE_HEAD0]);if(!b)return String(body||'').trim();
-  return [...L.slice(0,b.i),...L.slice(b.e)].join('\n').replace(/\n{3,}/g,'\n\n').trim();
+  let L=String(body||'').split('\n');const b=mvBlockAt(L,[REL_HEAD,MV_NOTE_HEAD0]);if(b)L=[...L.slice(0,b.i),...L.slice(b.e)];
+  return L.filter(l=>!MV_NOTE_LINE.test(l.trim())).join('\n').replace(/\n{3,}/g,'\n\n').trim();
 }
 async function mvApplyArt(text){
   if(!String(text||'').trim())return;const seq=_mvSeq;_rkNear=document.querySelector('#mv-pane-art .km-row');
   const a=parseArticleOutput(text);
   if(!a.title||!a.body){mvStatus('❌ 記事を読み取れません（【タイトル】と【本文】がありません）。答えをまるごと貼ってください','error');return;}
   let body=fixBoldBrackets(a.body).trim(),note='';
-  // 各銘柄の note の分析記事があれば、本文の終わりにリンクを足す（タイトルのコードが合う、いちばん新しい記事）
+  // 各銘柄の note の分析記事があれば、その銘柄の章の最後にリンクを足す（タイトルのコードが合う、いちばん新しい記事）
   try{
     const list=await ndupLoad(false);if(seq!==_mvSeq)return;
-    const hit=mvActive().map(r=>rkNoteHits(list,r)[0]).filter(x=>x&&!body.includes(x.url));
-    if(hit.length){body+='\n\n'+mvNoteBlock(hit.map(x=>x.url));note='・note の分析記事 '+hit.length+'本のリンクつき';}
+    const hit=mvActive().map(r=>{const x=rkNoteHits(list,r)[0];return x&&{code:r.code,name:r.name||r.code,url:x.url};}).filter(x=>x&&!body.includes(x.url));
+    if(hit.length){const o=mvNotePut(body,hit);body=o.body;note='・note の分析記事 '+(hit.length-o.miss.length)+'本のリンクつき'+(o.miss.length?'\n⚠ 分析記事を置く章が見つからない銘柄：'+o.miss.map(x=>x.name).join('・'):'');}
   }catch(e){note='・note の記事一覧を読めなかったので、分析記事のリンクは入れていません';}
   if(seq!==_mvSeq)return;
   rkSet('mv-art-title',a.title.split('\n')[0].trim());rkSet('mv-art-body',body);rkSet('mv-art-tags',a.hashtags.replace(/\s*\n\s*/g,' '));rkSet('mv-art-check','');
