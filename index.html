@@ -10425,8 +10425,8 @@ async function vdGenAllTts(P,btn,redo){
     }else{
       const voice=vdEl(P,'tts-voice').value,model=vdEl(P,'tts-model').value;
       const texts=todo.map(i=>vdVal(P,'s'+i)),chars=texts.map(t=>t.length),total=chars.reduce((a,b)=>a+b,0);
-      // 1回が約1分以内になる数（最大2回）に分け、スライドの切れ目で区切る（文字数がなるべく均等になる所）
-      const n=Math.min(todo.length,VD_TTS_MAX_CALLS,Math.max(1,Math.ceil(total/VD_ONE_MINUTE_CHARS)));
+      // 1回が約1分以内（Gemini 3.8 は声が変わりにくいので3分。すみぽん 2026-12-31）になる数（最大2回）に分け、スライドの切れ目で区切る（文字数がなるべく均等になる所）
+      const n=Math.min(todo.length,VD_TTS_MAX_CALLS,Math.max(1,Math.ceil(total/(/3\.8/.test(model)?VD_ONE_MINUTE_CHARS*3:VD_ONE_MINUTE_CHARS))));
       const groups=[];
       {let acc=0,start=0;
         for(let k=1;k<n;k++){
