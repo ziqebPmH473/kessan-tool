@@ -2476,6 +2476,8 @@ body:not(.kt-yt) #yt-root>.sa-subtabs{position:static;}
               </div>
               <div id="mv-img-status" style="font-size:11px;"></div>
               <div id="mv-img-result"></div>
+              <div style="display:flex;gap:6px;align-items:center;"><span style="font-size:11px;font-weight:700;" title="画像だけでは分からないことを補うため、台本（読み方を当てる前の文）を銘柄ごとの見出しつきで載せます">説明文（画像投稿用。台本から）</span><span id="mv-img-capn" style="font-size:11px;color:var(--text-sub);"></span><button class="btn-sm" onclick="mvDescRender(false);mvImgCapRedo()" style="margin-left:auto;" title="いまの台本から作り直します（手で直した文は消えます）">🔄 作り直す</button><button class="btn-sm" onclick="copyText(document.getElementById('mv-img-cap').value,this)" style="background:#0d9488;color:#fff;">📋 コピー</button></div>
+              <textarea id="mv-img-cap" rows="10" oninput="mvChanged(true);mvImgCapCount()"></textarea>
             </div>
             <div class="tool-section">
               <div class="section-heading">サムネ（縦）</div>
@@ -2519,7 +2521,7 @@ body:not(.kt-yt) #yt-root>.sa-subtabs{position:static;}
               <textarea id="mv-desc" rows="12" oninput="mvChanged(true)"></textarea>
             </div>
             <div class="tool-section">
-              <div class="section-heading">Instagram・TikTok（画像・動画）</div>
+              <div class="section-heading">Instagram・TikTok（動画）</div>
               <div style="font-size:11px;color:var(--text-sub);">URL は書けません（note はプロフィールのリンクへ）</div>
               <div style="display:flex;gap:6px;align-items:center;"><span style="font-size:11px;font-weight:700;">説明文</span><button class="btn-sm" onclick="copyText(document.getElementById('mv-ig-caption').value,this)" style="margin-left:auto;background:#0d9488;color:#fff;">📋 コピー</button></div>
               <textarea id="mv-ig-caption" rows="10" oninput="mvChanged(true)"></textarea>
@@ -2534,6 +2536,7 @@ body:not(.kt-yt) #yt-root>.sa-subtabs{position:static;}
           <textarea id="mv-settings" style="display:none;"></textarea>
           <textarea id="mv-desc-auto" style="display:none;"></textarea>
           <textarea id="mv-ig-caption-auto" style="display:none;"></textarea>
+          <textarea id="mv-img-cap-auto" style="display:none;"></textarea>
         </div>
         <!-- 🧩 決算まとめ：作成済みの決算 PJ の分析動画を選んで並べ、冒頭と最後を付けて1本に（1 PJ = 1 日分）。部品は KessanViz.digest（assets/kessan-viz.js） -->
         <div id="mode-digest" class="sa" style="display:none;flex-direction:column;gap:6px;">
@@ -21806,10 +21809,27 @@ async function mvDescRender(force){
   const desc=[...head,...tail].join('\n\n');
   const put=(id,v)=>{const cur=rkV(id);if(force||!cur.trim()||cur===rkV(id+'-auto'))rkSet(id,v);rkSet(id+'-auto',v);};
   put('mv-desc',desc);put('mv-ig-caption',[snsBreak(a.ig_caption),tags(5)].filter(Boolean).join('\n\n'));
+  put('mv-img-cap',mvImgCaption(KV,d,tags(5)));mvImgCapCount();
   if(force)mvTouch();
 }
 
 // ---- 画像投稿（4:5・3:4）：表紙・各銘柄・まとめ・note の案内 ----
+/** 画像投稿の説明文：台本を、銘柄ごとの見出しをつけて全部載せる（決算の evImgCaption と同じ考え方。AI は使わない。すみぽん 2026-12-31） */
+function mvImgCaption(KV,d,tagLine){
+  const nar=mvNarOrig(),L=[],txt=id=>String(nar[id]||'').trim();
+  if(!KV.movers.scenes(d).some(s=>s.kind!=='promo'&&txt(s.id)))return '';
+  if(txt('intro'))L.push(txt('intro'));
+  for(const s of d.stocks){
+    const body=KV.movers.scenes(d).filter(x=>x.code===s.code).map(x=>txt(x.id)).filter(Boolean);
+    if(body.length)L.push('',`${s.pct<0?'📉':'📈'} ${s.name}（${s.code}）`,...body);
+  }
+  if(txt('summary'))L.push('','📝 まとめ',txt('summary'));
+  if(String(kgGet('nt-img'))!=='0')L.push('','📖 '+ntConf('mv').script);
+  if(tagLine)L.push('',tagLine);
+  return evImgHalf(L.join('\n')).replace(/\n{3,}/g,'\n\n').trim();
+}
+function mvImgCapCount(){const el=document.getElementById('mv-img-capn');if(!el)return;const n=rkV('mv-img-cap').length;el.textContent=n?n+'文字'+(n>2200?'（Instagram は2,200文字まで）':''):'';el.style.color=n>2200?'#dc2626':'var(--text-sub)';}
+function mvImgCapRedo(){rkSet('mv-img-cap',rkV('mv-img-cap-auto'));mvImgCapCount();mvTouch();}
 function mvImgStatus(m,c){const el=document.getElementById('mv-img-status');if(!el)return;el.textContent=m||'';el.style.color=c==='error'?'#dc2626':c==='ok'?'#16a34a':'var(--text-sub)';}
 async function mvImgMake(btn){
   const seq=_mvSeq;if(!mvActive().length){mvImgStatus('先に銘柄を入れてください','error');return;}
@@ -21826,21 +21846,21 @@ async function mvImgMake(btn){
     _mvImgOut={base,files:list.map((f,i)=>({title:f.title,blob:f.blob,url:URL.createObjectURL(f.blob),name:`${base}_${String(i+1).padStart(2,'0')}_${eaSafeName(f.title)}.png`}))};
     const o=_mvImgOut,share=!!(navigator.canShare&&window.File),g='background:#0d9488;color:#fff;';
     document.getElementById('mv-img-result').innerHTML=`<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:6px;"><button class="btn-sm" onclick="mvImgSave()" style="${g}" title="画像を1枚ずつのファイルで続けて保存">⬇ まとめて保存</button>${share?`<button class="btn-sm" onclick="mvImgShare()" style="${g}" title="画像を、ほかのアプリ（各 SNS）に渡します。説明文はクリップボードにコピーしておきます">📤 共有</button>`:''}<button class="btn-sm" onclick="mvImgZip(this)" style="${g}" title="画像と説明文を1つの ZIP にまとめて保存">📦 ZIP</button></div><div style="display:flex;gap:6px;overflow-x:auto;padding:4px 0;">${o.files.map(f=>`<a href="${f.url}" target="_blank" title="${esc(f.name)}" style="flex:none;"><img src="${f.url}" alt="${esc(f.title)}" style="height:180px;border:1px solid var(--border,#e2e8f0);border-radius:4px;display:block;"></a>`).join('')}</div>`;
-    mvImgStatus(`✅ ${list.length}枚できました（${sz.label}）。説明文は下の「Instagram・TikTok」の欄です`,'ok');
+    mvImgStatus(`✅ ${list.length}枚できました（${sz.label}）。説明文は下の欄です`,'ok');
   }catch(e){if(seq===_mvSeq)mvImgStatus('❌ '+((e&&e.message)||e),'error');}
   finally{if(btn)btn.disabled=false;}
 }
 async function mvImgSave(){for(const f of (_mvImgOut||{files:[]}).files){const a=document.createElement('a');a.href=f.url;a.download=f.name;a.click();await new Promise(r=>setTimeout(r,400));}}
 async function mvImgShare(){
   if(!_mvImgOut)return;const files=_mvImgOut.files.map(f=>new File([f.blob],f.name,{type:'image/png'}));
-  try{await navigator.clipboard.writeText(rkV('mv-ig-caption'));}catch(e){}
+  try{await navigator.clipboard.writeText(rkV('mv-img-cap'));}catch(e){}
   try{if(!navigator.canShare({files}))throw new Error('この端末では画像を共有できません（⬇ まとめて保存を使ってください）');await navigator.share({files});}
   catch(e){if(e.name!=='AbortError')mvImgStatus('❌ '+e.message,'error');}
 }
 async function mvImgZip(btn){
   if(!_mvImgOut)return;if(typeof JSZip==='undefined'){alert('ZIP の部品を読めていません。ページを再読み込みしてください');return;}
   btn.disabled=true;
-  try{const zip=new JSZip();for(const f of _mvImgOut.files)zip.file(f.name,f.blob);zip.file('説明文.txt',rkV('mv-ig-caption'));
+  try{const zip=new JSZip();for(const f of _mvImgOut.files)zip.file(f.name,f.blob);zip.file('説明文.txt',rkV('mv-img-cap'));
     const a=document.createElement('a');a.href=URL.createObjectURL(await zip.generateAsync({type:'blob'}));a.download=_mvImgOut.base+'.zip';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
   }catch(e){mvImgStatus('❌ '+e.message,'error');}finally{btn.disabled=false;}
 }
