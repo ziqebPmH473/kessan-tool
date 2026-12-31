@@ -21573,7 +21573,7 @@ async function mvMount(){
     // 縦は「⬇ 縦のサムネ」と同じ画像。横はツールにサムネが無いので、部品が表紙のコマを使う
     thumbBlob:async o=>{if(o!=='portrait')return null;const p=gtParts('mv');if(!p.top&&!p.bot)return null;return await renderVideoToBlob({html:gtBuild(p),thumb:true});}};
   if(_mvHandle)_mvHandle.update(props);else if(host)_mvHandle=KV.movers.mount(host,props);
-  mvRenderCheck();mvYomiPreview();
+  mvRenderCheck();mvYomiPreview();mvDescRender(false);
   ktBgmPick('mv-controls','bgm:mv',()=>{if(_mvHandle){try{_mvHandle.unmount();}catch(e){}_mvHandle=null;}return mvMount();});
 }
 
@@ -21790,23 +21790,20 @@ async function mvApplySnsOnly(text){
   const ai=rkJson('mv-ai',{})||{};if(ai.yt_title)rkSet('mv-yt-title',ai.yt_title);
   await mvDescRender(true);mvTouch();mvStatus('SNS の文を作り直しました（台本・音声はそのまま）','ok');
 }
-/** 概要欄：本文 → 目次（動画の長さから） → note → ブログ → 出典 → 固定文 → タグ。手で直した欄は、作り直すまで触らない */
+/** 概要欄：本文 → 目次（動画の長さから） → note → ブログ → 固定文 → タグ（出典は入れない。すみぽん 2026-12-31）。手で直した欄は、作り直すまで触らない */
 async function mvDescRender(force){
   const seq=_mvSeq;let KV;try{KV=await evVizLoad();}catch(e){return;}
   if(seq!==_mvSeq||!KV.movers)return;
   const ai=rkJson('mv-ai',null);if(!ai&&!force)return;
-  const a=ai||{},d=mvData(),ana=mvAna();if(!d.stocks.length)return;
+  const a=ai||{},d=mvData();if(!d.stocks.length)return;
   const tag=t=>{const x=rkTagName(t);return x?'#'+x:'';};
   const tags=n=>[...new Set([...(Array.isArray(a.tags)?a.tags:[]).slice(0,2).map(tag),...d.stocks.map(s=>tag(s.name))].filter(Boolean))].slice(0,n).join(' ');
-  const src=[...new Map(d.stocks.flatMap(s=>((ana[s.code]||{}).sources||[]).filter(x=>x&&x.name).map(x=>[x.url||x.name,'・'+x.name+(x.date?'（'+x.date+'）':'')+(x.url?'\n'+x.url:'')]))).values()];
   const credit=[...new Set(d.stocks.map(s=>s.chart&&s.chart.credit).filter(Boolean))].join('、');
   let fixed='';try{fixed=String(kgGet('dg-fixed')||DG_FIXED_DEF).trim();}catch(e){}
   const eng=mvEngine();if(eng!=='gemini'&&rkV('mv-voice-name'))fixed=[fixed,'音声：'+RK_ENGINES[eng].name+':'+rkV('mv-voice-name').replace(/（.*）$/,'')].filter(Boolean).join('\n');
   const st=KV.movers.ensureSettings(rkJson('mv-settings',null));
   const head=[snsBreak(a.description),'■ 目次\n'+KV.movers.chapters(d,st),[String(a.note_hook||'').trim()||'note では個別銘柄の分析をしています。','▼ 個別銘柄の分析（note）\n'+dgNoteUrl('mv')].join('\n'),snsBlogBlock(),'■ データ\n株価：'+(d.date_label||'')+(credit?'\n'+credit:'')].filter(Boolean),tail=[fixed,tags(12)].filter(Boolean);
-  // YouTube の概要欄は5,000字まで。出典が多いときは、入る分だけにする
-  let left=4900-[...head,...tail].join('\n\n').length-12,ss=[];for(const x of src){if(left<x.length+1)break;ss.push(x);left-=x.length+1;}
-  const desc=[...head,ss.length?'■ 出典\n'+ss.join('\n'):'',...tail].filter(Boolean).join('\n\n');
+  const desc=[...head,...tail].join('\n\n');
   const put=(id,v)=>{const cur=rkV(id);if(force||!cur.trim()||cur===rkV(id+'-auto'))rkSet(id,v);rkSet(id+'-auto',v);};
   put('mv-desc',desc);put('mv-ig-caption',[snsBreak(a.ig_caption),tags(5)].filter(Boolean).join('\n\n'));
   if(force)mvTouch();
