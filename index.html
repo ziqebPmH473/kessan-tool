@@ -21627,7 +21627,7 @@ const mvEngine=()=>rkV('mv-voice-engine')||'gemini';
 async function mvVoiceInit(){
   const id=mvEngine(),sel=document.getElementById('mv-voice-sel'),info=document.getElementById('mv-voice-info');if(!sel)return;
   const local=id!=='gemini',say=t=>{if(info)info.textContent=t;};sel.style.display=local?'':'none';
-  if(!local){say('Gemini の声（⚙ 設定の声・モデル）。読み上げは1回で作って場面ごとに切ります。速さは目安です');return;}
+  if(!local){say('Gemini の声（⚙ 設定の声・モデル）。読み上げは1回（3.8 は3分、ほかは1分半を超えるときだけ2回）。速さは目安です');return;}
   const url=await rkEngineUrl(id);
   if(!url){say(RK_ENGINES[id].name+' が動いていません（この PC でエンジンを起動してください）');sel.innerHTML='';return;}
   let list=[];try{const r=await fetch(url+'/speakers');list=r.ok?await r.json():[];}catch(e){}
@@ -21715,7 +21715,7 @@ async function mvMount(){
   let KV;try{KV=await evVizLoad();}catch(e){mvStatus(e.message,'error');return;}
   if(!KV.movers){mvStatus('描画の部品が古いままです。画面を読み込み直してください','error');return;}
   const settings=await mvSettings(KV);if(seq!==_mvSeq||window._ktKind!=='movers'||!mvActive().length)return;
-  const props={data:mvData(),settings,controlsEl:document.getElementById('mv-controls'),exportEl:document.getElementById('mv-export'),tts:mvTts,ttsPerScene:mvEngine()!=='gemini',audioStore:mvAudioStore,transcribe:evVizTranscribe,importBgm:evVizImportBgm,
+  const props={data:mvData(),settings,controlsEl:document.getElementById('mv-controls'),exportEl:document.getElementById('mv-export'),tts:mvTts,ttsPerScene:mvEngine()!=='gemini',ttsLong:()=>/3\.8/.test((document.getElementById('ev-tts-model')||{}).value||'3.8'),audioStore:mvAudioStore,transcribe:evVizTranscribe,importBgm:evVizImportBgm,
     fileName:mvFileBase(),onChange:st=>{if(seq!==_mvSeq)return;rkSetJson('mv-settings',st);mvTouch();mvDescRender(false);},
     thumbBlob:mvThBlob};   // 「⬇ 縦のサムネ」「⬇ 横のサムネ」と同じ画像
   if(_mvHandle)_mvHandle.update(props);else if(host)_mvHandle=KV.movers.mount(host,props);
