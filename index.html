@@ -21050,7 +21050,7 @@ function mvData(){
     return {code:r.code,name:r.name||r.code,currency:rkMarket(r.code)==='us'?'USD':'JPY',pct:q.pct,basis:mvBasis(r,q),basis_ai:mvBasis(r,q,true),base_price:q.base,base_date:q.base_date,price:q.price,price_date:q.price_date,chart:ch,facts:mvFacts(r,q),
       phases:ph,down:ph.length?by('down'):items(a.down),up:ph.length?by('up'):items(a.up),overall:items(a.overall),watch:items(a.watch),short:String(a.short||'').trim()||null,summary:String(a.summary||'').trim()||null,sum:a.sum||null,sources:(a.sources||[]).map(s=>typeof s==='string'?s:s&&s.name).filter(Boolean).slice(0,3)};});
   const ds=[...new Set(stocks.map(s=>s.price_date).filter(Boolean))].sort(),md=mvMd;
-  return {title:rkV('mv-title').trim()||mvCoverTitle(rows),date_label:!ds.length?null:ds.length===1?jpDateRk(ds[0])+'時点':md(ds[0])+'〜'+md(ds[ds.length-1])+' 時点の株価',stocks};
+  return {title:rkV('mv-title').trim()||mvCoverTitle(rows),head:[mvThSpan(rows),mvThWord(stocks,'銘柄')].filter(Boolean).join(' '),date_label:!ds.length?null:ds.length===1?jpDateRk(ds[0])+'時点':md(ds[0])+'〜'+md(ds[ds.length-1])+' 時点の株価',stocks};
 }
 
 // ---- 銘柄の選び方：手動か、株探のランキング（週間・月間・年初来）を参考に選ぶ。ランキングは日本株だけ（すみぽん 2026-12-31） ----
