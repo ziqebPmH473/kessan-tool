@@ -21619,10 +21619,13 @@ async function mvThDraw(o,plan){
     const row=(s,x,y,w,h,z,zp)=>{rect(x,y,w,h,'#fff',Math.min(20,h/4));const t=pct(s.pct),pw=wid(t,zp),n=nm(s),pad=V?36:w<700?24:36;text(t,x+w-pad,y+h/2,zp,s.pct==null?'#6b7280':col(s.pct),'right');text(n,x+pad,y+h/2,fit(n,w-pad*2-pw-24,z),'#111','left');};
     const n=P.all.length;
     if(V){
-      const w=mvThWord(P.all,'move'),a=IMG?455:650,z=IMG?H-116-455-45:800,Y=IMG?[212,354]:[352,525],gap=n>6?14:24,h=Math.min(180,(z-gap*(n-1))/Math.max(1,n)),y0=a+Math.max(0,(z-(h*n+gap*(n-1)))/2);
+      const w=mvThWord(P.all,'move'),a=IMG?455:650,z=IMG?H-116-455-45:800,Y=IMG?[218,358]:[352,525],gap=n>6?14:24,h=Math.min(180,(z-gap*(n-1))/Math.max(1,n)),y0=a+Math.max(0,(z-(h*n+gap*(n-1)))/2);
       if(P.span){text(P.span,W/2,Y[0],fit(P.span,1000,IMG?116:150),'#fff');text(w,W/2,Y[1],fit(w,1000,IMG?138:150),'#ffe14d');}else text(w,W/2,(Y[0]+Y[1])/2,fit(w,1000,150),'#ffe14d');
       P.all.forEach((s,i)=>row(s,50,y0+i*(h+gap),980,h,Math.min(82,h*.62),Math.min(104,h*.72)));
-      if(IMG){const l=mvThLabel(P.all),q=60,lw=wid(l,q)+80;rect((W-lw)/2,36,lw,92,'#1d6ae5',46);text(l,W/2,82,q,'#fff');}
+      if(IMG){   // ラベルと日付：決算の画像投稿の1枚目「画像で決算解説」（buildVThumb2）と同じ形・大きさ・位置（すみぽん 2026-12-31）
+        const l=mvThLabel(P.all),d=new Date(),lw=wid(l,48)+64;g.strokeStyle='#fff';g.lineWidth=4;g.beginPath();g.roundRect(58,50,lw-4,76,38);g.stroke();
+        text(l,56+lw/2,88,48,'#fff');text(`${d.getFullYear()}.${d.getMonth()+1}.${d.getDate()}`,W-56,88,46,'#fff','right');
+      }
       else text('理由と今後の注目点',W/2,1575,108,'#fff');
     }else{
       two(P.span,mvThWord(P.all,'銘柄'),1190,108,77,'#fff','#ffe14d');
