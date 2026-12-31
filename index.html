@@ -2423,6 +2423,8 @@ body:not(.kt-yt) #yt-root>.sa-subtabs{position:static;}
               <div style="display:flex;gap:6px;align-items:center;"><label style="font-size:11px;color:#555;font-weight:bold;" title="台本作成で AI が入れます。手で足してもかまいません">読み方</label><button class="btn-sub" onclick="mvApplyReadings()" style="margin-left:auto;flex:none;" title="台本の言葉を読み方に置き換えます。Gemini の声はこれで読み方が変わります。画像投稿と投稿文には、置き換える前の台本を使います">🔤 台本に当てる</button></div>
               <textarea id="mv-dict" rows="3" placeholder="表記=ヨミ を1行ずつ（例の形：ABC=エービーシー）" style="font-size:11px;resize:vertical;" oninput="mvChanged();mvYomiPreview()" title="Gemini の声は「🔤 台本に当てる」を押すと効きます。VOICEVOX・AivisSpeech は、押さなくても辞書に入れて読ませます。直したら、その場面の音声を作り直してください"></textarea>
               <div id="mv-yomi-status" style="font-size:10px;color:var(--text-sub);"></div>
+              <div style="display:flex;gap:6px;align-items:center;"><span style="font-size:11px;color:#555;font-weight:bold;" title="銘柄の間の画面に出す QR です。直前の銘柄を分析した note の有料記事があれば、その記事につながります。無ければ、いつもの QR です">つなぎの QR（note の記事）</span><button class="btn-sm" onclick="mvNoteLoad(true)" title="note の記事一覧を取り直します" style="margin-left:auto;flex:none;">🔄</button></div>
+              <div id="mv-note-view" style="font-size:11px;"></div>
               <div id="mv-controls"></div>
             </div>
           </div>
@@ -21768,6 +21770,21 @@ async function mvApplyReadings(){
   say('✅ '+list.map((r,k)=>total[k]?`${r.from}→${r.to}（${total[k]}か所）`:'').filter(Boolean).join('、')+`。${ch}場面の音声を作り直してください`);
 }
 const mvFileBase=()=>'個別分析まとめ_'+(mvActive().slice(0,3).map(r=>r.name||r.code).join('・')||'無題').replace(/[\/:*?"<>|\s]/g,'');
+// ---- つなぎの QR：直前の銘柄を分析した note の記事（題の（）のコードが合う、いちばん新しい有料記事。ランキング動画の rkNoteHits と同じ探し方。すみぽん 2026-12-31）----
+let _mvNoteQr={},_mvNoteErr='';   // URL → QR の画像
+const mvNoteOf=code=>rkNoteHits(Array.isArray(_ndupList)?_ndupList:[],{code})[0]||null;
+const mvNoteData=d=>({...d,stocks:d.stocks.map(s=>{const it=mvNoteOf(s.code);return {...s,note_qr:it&&_mvNoteQr[it.url]||null};})});
+/** 記事の一覧を読み、QR を用意する。新しく増えたら、プレビューを描き直す */
+async function mvNoteLoad(force){
+  const seq=_mvSeq,view=document.getElementById('mv-note-view');_mvNoteErr='';
+  if(view&&(force||!Array.isArray(_ndupList)))view.textContent='note の記事を調べています…';
+  try{await ndupLoad(!!force);}catch(e){_mvNoteErr=(e&&e.message)||String(e);}
+  let add=false;
+  for(const r of mvActive()){const it=mvNoteOf(r.code);if(it&&!_mvNoteQr[it.url]){const q=await dgQr(it.url);if(q){_mvNoteQr[it.url]=q;add=true;}}}
+  if(seq!==_mvSeq||window._ktKind!=='movers')return;
+  if(view)view.innerHTML=(_mvNoteErr?`<div style="color:#dc2626;">note の記事を調べられませんでした（${esc(_mvNoteErr)}）</div>`:'')+mvActive().map(r=>{const it=mvNoteOf(r.code);return `<div style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"><b>${esc(r.name||r.code)}</b>　${it?`<a href="${esc(it.url)}" target="_blank" rel="noopener" style="color:#1d4ed8;">${esc(it.title)}</a>`:'<span style="color:var(--text-sub);">記事なし（いつもの QR）</span>'}</div>`;}).join('');
+  if(add||force)await mvMount();
+}
 async function mvMount(){
   if(window._ktKind!=='movers')return;
   const seq=_mvSeq,ready=mvActive().length>0,empty=document.getElementById('mv-empty'),host=document.getElementById('mv-mount');
@@ -21776,11 +21793,11 @@ async function mvMount(){
   let KV;try{KV=await evVizLoad();}catch(e){mvStatus(e.message,'error');return;}
   if(!KV.movers){mvStatus('描画の部品が古いままです。画面を読み込み直してください','error');return;}
   const settings=await mvSettings(KV);if(seq!==_mvSeq||window._ktKind!=='movers'||!mvActive().length)return;
-  const props={data:mvData(),settings,controlsEl:document.getElementById('mv-controls'),exportEl:document.getElementById('mv-export'),tts:mvTts,ttsPerScene:mvEngine()!=='gemini',ttsLong:()=>/3\.8/.test((document.getElementById('ev-tts-model')||{}).value||'3.8'),audioStore:mvAudioStore,transcribe:evVizTranscribe,importBgm:evVizImportBgm,
+  const props={data:mvNoteData(mvData()),settings,controlsEl:document.getElementById('mv-controls'),exportEl:document.getElementById('mv-export'),tts:mvTts,ttsPerScene:mvEngine()!=='gemini',ttsLong:()=>/3\.8/.test((document.getElementById('ev-tts-model')||{}).value||'3.8'),audioStore:mvAudioStore,transcribe:evVizTranscribe,importBgm:evVizImportBgm,
     fileName:mvFileBase(),onChange:st=>{if(seq!==_mvSeq)return;rkSetJson('mv-settings',st);mvTouch();mvDescRender(false);},
     thumbBlob:mvThBlob};   // 「⬇ 縦のサムネ」「⬇ 横のサムネ」と同じ画像
   if(_mvHandle)_mvHandle.update(props);else if(host)_mvHandle=KV.movers.mount(host,props);
-  mvRenderCheck();mvYomiPreview();mvDescRender(false);mvThPreview();
+  mvRenderCheck();mvYomiPreview();mvDescRender(false);mvThPreview();mvNoteLoad(false);
   ktBgmPick('mv-controls','bgm:mv',()=>{if(_mvHandle){try{_mvHandle.unmount();}catch(e){}_mvHandle=null;}return mvMount();});
 }
 
@@ -22046,7 +22063,7 @@ async function mvDescRender(force){
   let fixed='';try{fixed=String(kgGet('dg-fixed')||DG_FIXED_DEF).trim();}catch(e){}
   const eng=mvEngine();if(eng!=='gemini'&&rkV('mv-voice-name'))fixed=[fixed,'音声：'+RK_ENGINES[eng].name+':'+rkV('mv-voice-name').replace(/（.*）$/,'')].filter(Boolean).join('\n');
   const st=KV.movers.ensureSettings(rkJson('mv-settings',null));
-  const head=[snsBreak(a.description),'■ 目次\n'+KV.movers.chapters(d,st),[String(a.note_hook||'').trim()||'note では個別銘柄の分析をしています。','▼ 個別銘柄の分析（note）\n'+dgNoteUrl('mv')].join('\n'),snsBlogBlock(),'■ データ\n株価：'+(d.date_label||'')+(credit?'\n'+credit:'')].filter(Boolean),tail=[fixed,tags(12)].filter(Boolean);
+  const head=[snsBreak(a.description),'■ 目次\n'+KV.movers.chapters(d,st),[String(a.note_hook||'').trim()||'note では個別銘柄の分析をしています。','▼ 個別銘柄の分析（note）\n'+dgNoteUrl('mv'),...d.stocks.map(s=>{const it=mvNoteOf(s.code);return it?s.name+'：'+it.url:'';}).filter(Boolean)].join('\n'),snsBlogBlock(),'■ データ\n株価：'+(d.date_label||'')+(credit?'\n'+credit:'')].filter(Boolean),tail=[fixed,tags(12)].filter(Boolean);
   const desc=[...head,...tail].join('\n\n');
   const put=(id,v)=>{const cur=rkV(id);if(force||!cur.trim()||cur===rkV(id+'-auto'))rkSet(id,v);rkSet(id+'-auto',v);};
   put('mv-desc',desc);put('mv-ig-caption',[snsBreak(a.ig_caption),tags(5)].filter(Boolean).join('\n\n'));
