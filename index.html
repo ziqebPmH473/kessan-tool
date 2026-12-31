@@ -21667,12 +21667,13 @@ async function mvThDraw(o,plan){
       const t=pct(s.pct);text(t,x+w/2,y+h/2,fit(t,w-50,z),col(s.pct),'center',true,edge);};
     const bg=s=>s.pct<0?'#06223a':'#2a1605';
     if(V){
-      const mid=930,hh=360,h=430,y0=mid-hh/2,yc=y0-h-24,yd=y0+hh+24,w=mvThWord(P.all,'銘柄');
+      // 一覧では 3:4（上下 240 を除いた 240〜1680）に切られるので、銘柄名・チャート・題はその中に収める（buildVThumb2 と同じ決まり）
+      const mid=H/2,hh=320,h=390,y0=mid-hh/2,yc=y0-h-20,yd=y0+hh+20,w=mvThWord(P.all,'銘柄');
       rect(0,0,W,mid,bg(P.a));rect(0,mid,W,H-mid,bg(P.b));
-      text(nm(P.a),W/2,yc/2+10,fit(nm(P.a),980,124),'#fff');chart(P.a,0,50,yc,980,h,250,36,20);
+      text(nm(P.a),W/2,yc-72,fit(nm(P.a),980,112),'#fff');chart(P.a,0,50,yc,980,h,250,36,20);
       rect(0,y0,W,hh,'#fff');
-      if(P.span){text(P.span,W/2,y0+98,fit(P.span,1000,146),'#111');text(w,W/2,y0+262,fit(w,1000,162),'#111');}else text(w,W/2,mid,fit(w,1000,162),'#111');
-      chart(P.b,1,50,yd,980,h,250,36,20,true);text(nm(P.b),W/2,yd+h+82,fit(nm(P.b),980,124),'#fff');
+      if(P.span){text(P.span,W/2,y0+86,fit(P.span,1000,128),'#111');text(w,W/2,y0+232,fit(w,1000,152),'#111');}else text(w,W/2,mid,fit(w,1000,162),'#111');
+      chart(P.b,1,50,yd,980,h,250,36,20,true);text(nm(P.b),W/2,yd+h+72,fit(nm(P.b),980,112),'#fff');
     }else{
       [P.a,P.b].forEach((s,i)=>{rect(i*640,0,640,H,bg(s));text(nm(s),i*640+320,N?52:59,fit(nm(s),600,N?78:88),'#fff');chart(s,i,i*640+20,N?100:116,600,330,172,26,16,!!i);});
       const y=N?444:464;rect(0,y,W,H-y,'#fff');two(P.span,mvThWord(P.all,'株'),1200,N?112:120,N?518:548,'#111','#111');text('注目銘柄をピックアップ',W/2,N?614:660,N?66:72,'#004aad');
