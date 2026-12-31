@@ -2490,7 +2490,7 @@ body:not(.kt-yt) #yt-root>.sa-subtabs{position:static;}
               <div id="mv-img-result"></div>
               <div style="display:flex;gap:6px;align-items:center;"><span style="font-size:11px;font-weight:700;" title="画像だけでは分からないことを補うため、台本（読み方を当てる前の文）を銘柄ごとの見出しつきで載せます">説明文（画像投稿用。台本から）</span><span id="mv-img-capn" style="font-size:11px;color:var(--text-sub);"></span><button class="btn-sm" onclick="mvDescRender(false);mvImgCapRedo()" style="margin-left:auto;" title="いまの台本から作り直します（手で直した文は消えます）">🔄 作り直す</button><button class="btn-sm" onclick="copyText(document.getElementById('mv-img-cap').value,this)" style="background:#0d9488;color:#fff;">📋 コピー</button></div>
               <textarea id="mv-img-cap" rows="10" oninput="mvChanged(true);mvImgCapCount()"></textarea>
-              <div style="display:flex;gap:6px;align-items:center;"><span style="font-size:11px;font-weight:700;" title="TikTok の画像投稿のタイトル欄に貼ります。題と銘柄名から自動で入ります">タイトル（TikTok 用）</span><button class="btn-sm" onclick="copyText(document.getElementById('mv-img-title').value,this)" style="margin-left:auto;background:#0d9488;color:#fff;">📋 コピー</button></div>
+              <div style="display:flex;gap:6px;align-items:center;"><span style="font-size:11px;font-weight:700;" title="TikTok の画像投稿のタイトル欄に貼ります。下の YouTube のタイトルと同じ文が自動で入ります">タイトル（TikTok 用）</span><button class="btn-sm" onclick="copyText(document.getElementById('mv-img-title').value,this)" style="margin-left:auto;background:#0d9488;color:#fff;">📋 コピー</button></div>
               <input type="text" id="mv-img-title" oninput="mvChanged(true)">
             </div>
             <div class="tool-section">
@@ -2541,7 +2541,7 @@ body:not(.kt-yt) #yt-root>.sa-subtabs{position:static;}
             <div class="tool-section">
               <div class="section-heading">YouTube</div>
               <div style="display:flex;gap:6px;align-items:center;"><span style="font-size:11px;font-weight:700;">タイトル</span><button class="btn-sm" onclick="copyText(document.getElementById('mv-yt-title').value,this)" style="margin-left:auto;background:#0d9488;color:#fff;">📋 コピー</button></div>
-              <input type="text" id="mv-yt-title" oninput="mvChanged(true)">
+              <input type="text" id="mv-yt-title" oninput="mvImgTitleSync();mvChanged(true)">
               <div style="display:flex;gap:6px;align-items:center;"><span style="font-size:11px;font-weight:700;">概要欄（本文 → 目次 → note の案内）</span><button class="btn-sm" onclick="mvDescRender(true)" style="margin-left:auto;" title="台本作成の文と、いまの動画の長さから作り直します（手で直した文は消えます）">🔄 作り直す</button><button class="btn-sm" onclick="copyText(document.getElementById('mv-desc').value,this)" style="background:#0d9488;color:#fff;">📋 コピー</button></div>
               <textarea id="mv-desc" rows="12" oninput="mvChanged(true)"></textarea>
               <div class="input-row" style="gap:4px;align-items:center;">
@@ -22219,7 +22219,7 @@ async function mvDescRender(force){
   const desc=[...head,...tail].join('\n\n');
   const put=(id,v)=>{const cur=rkV(id);if(force||!cur.trim()||cur===rkV(id+'-auto'))rkSet(id,v);rkSet(id+'-auto',v);};
   put('mv-desc',desc);put('mv-ig-caption',[snsBreak(a.ig_caption),tags(5)].filter(Boolean).join('\n\n'));
-  put('mv-img-cap',mvImgCaption(KV,d,tags(5)));put('mv-img-title',mvImgTitle(d));mvImgCapCount();
+  put('mv-img-cap',mvImgCaption(KV,d,tags(5)));put('mv-img-title',mvImgTitle());mvImgCapCount();
   if(force)mvTouch();
 }
 
@@ -22242,12 +22242,14 @@ function mvImgCaption(KV,d,tagLine){
   return evImgHalf(L.join('\n')).replace(/\n{3,}/g,'\n\n').trim();
 }
 function mvImgCapCount(){const el=document.getElementById('mv-img-capn');if(!el)return;const n=rkV('mv-img-cap').length;el.textContent=n?n+'文字'+(n>2200?'（Instagram は2,200文字まで）':''):'';el.style.color=n>2200?'#dc2626':'var(--text-sub)';}
-/** 画像投稿の TikTok のタイトル：「📊 2026年 急騰急落銘柄 銘柄名・銘柄名…」。90文字（TikTok の上限）に入らない銘柄は「ほか」 */
-function mvImgTitle(d){
-  const head='📊 '+[mvThSpan(mvActive()),mvThWord(d.stocks,'銘柄')].filter(Boolean).join(' '),nm=d.stocks.map(s=>ktShortName(s.name)).filter(Boolean);
-  for(let n=nm.length;n>0;n--){const t=head+' '+nm.slice(0,n).join('・')+(n<nm.length?' ほか':'');if(t.length<=90)return t;}
-  return head;
+/** 画像投稿の TikTok のタイトル：YouTube のタイトルと同じ文。まだ無いときだけ、題から作る（すみぽん 2026-12-31） */
+function mvImgTitle(){
+  const t=rkV('mv-yt-title').trim();if(t)return t;
+  const rows=mvActive(),a=mvAutoTitle(rows).split('\n');
+  return rows.length===1?a.join('の'):a[0]+'、'+a[1]+'の株価が動いた理由と今後の注目点';
 }
+/** YouTube のタイトルを直したら、TikTok 用も同じ文にする（TikTok 用を手で直してあるときは、そのまま） */
+function mvImgTitleSync(){const v=mvImgTitle(),c=rkV('mv-img-title');if(!c.trim()||c===rkV('mv-img-title-auto'))rkSet('mv-img-title',v);rkSet('mv-img-title-auto',v);}
 function mvImgCapRedo(){rkSet('mv-img-cap',rkV('mv-img-cap-auto'));rkSet('mv-img-title',rkV('mv-img-title-auto'));mvImgCapCount();mvTouch();}
 function mvImgStatus(m,c){const el=document.getElementById('mv-img-status');if(!el)return;el.textContent=m||'';el.style.color=c==='error'?'#dc2626':c==='ok'?'#16a34a':'var(--text-sub)';}
 async function mvImgMake(btn){
