@@ -2338,8 +2338,8 @@ body:not(.kt-yt) #yt-root>.sa-subtabs{position:static;}
             <button class="sa-subtab active" data-mtab="stocks" onclick="mvTab('stocks')">📑 銘柄・分析</button>
             <button class="sa-subtab" data-mtab="chart" onclick="mvTab('chart')">📈 チャート</button>
             <button class="sa-subtab" data-mtab="video" onclick="mvTab('video')">🎬 台本・動画</button>
-            <button class="sa-subtab" data-mtab="art" onclick="mvTab('art')">📝 記事</button>
             <button class="sa-subtab" data-mtab="sns" onclick="mvTab('sns')">📣 画像・SNS</button>
+            <button class="sa-subtab" data-mtab="art" onclick="mvTab('art')">📝 記事</button>
           </div>
           <div id="mv-status" style="display:none;font-size:11px;white-space:pre-wrap;"></div>
           <div id="mv-pane-stocks" style="display:flex;flex-direction:column;gap:6px;">
@@ -2464,8 +2464,8 @@ body:not(.kt-yt) #yt-root>.sa-subtabs{position:static;}
               <button class="btn-sub" onclick="mvNoteDraft(this)" style="background:#0d9488;color:#fff;" title="タイトル・本文・画像・ハッシュタグを note の新しい記事に入れます（無料の記事。公開はしません）">📝 note の下書きに入れる</button>
               <div class="input-row" style="gap:4px;align-items:center;">
                 <label style="font-size:11px;color:var(--text-sub);flex:none;">YouTubeのURL</label>
-                <input type="text" id="mv-yt-url" oninput="mvChanged(true)" placeholder="横動画の URL（ブログに動画が入ります）" title="ブログの記事の、リード文の下に動画が出ます。記事URLを貼る前に入れてください" style="flex:1;min-width:0;font-size:11px;">
-                <button class="btn-sm" onclick="mvPasteTo('mv-yt-url')" style="flex:none;">📋 貼付</button>
+                <input type="text" id="mv-yt-url" oninput="mvYtSync(this)" placeholder="横動画の URL（ブログに動画が入ります）" title="「📣 画像・SNS」の YouTube の URL と同じ欄です。ブログの記事の、リード文の下に動画が出ます。記事URLを貼る前に入れてください" style="flex:1;min-width:0;font-size:11px;">
+                <button class="btn-sm" onclick="mvPasteTo('mv-yt-url').then(()=>mvYtSync())" style="flex:none;">📋 貼付</button>
               </div>
               <div class="input-row" style="gap:4px;align-items:center;">
                 <label style="font-size:11px;color:var(--text-sub);flex:none;">記事URL</label>
@@ -2542,6 +2542,11 @@ body:not(.kt-yt) #yt-root>.sa-subtabs{position:static;}
               <input type="text" id="mv-yt-title" oninput="mvChanged(true)">
               <div style="display:flex;gap:6px;align-items:center;"><span style="font-size:11px;font-weight:700;">概要欄（本文 → 目次 → note の案内）</span><button class="btn-sm" onclick="mvDescRender(true)" style="margin-left:auto;" title="台本作成の文と、いまの動画の長さから作り直します（手で直した文は消えます）">🔄 作り直す</button><button class="btn-sm" onclick="copyText(document.getElementById('mv-desc').value,this)" style="background:#0d9488;color:#fff;">📋 コピー</button></div>
               <textarea id="mv-desc" rows="12" oninput="mvChanged(true)"></textarea>
+              <div class="input-row" style="gap:4px;align-items:center;">
+                <label style="font-size:11px;font-weight:700;flex:none;">URL</label>
+                <input type="text" id="mv-yt-url2" oninput="mvYtSync(this)" placeholder="上げた横動画の URL（ブログの記事に入ります）" title="「📝 記事」の YouTubeのURL と同じ欄です" style="flex:1;min-width:0;font-size:11px;">
+                <button class="btn-sm" onclick="mvPasteTo('mv-yt-url').then(()=>mvYtSync())" style="flex:none;">📋 貼付</button>
+              </div>
             </div>
             <div class="tool-section">
               <div class="section-heading">Instagram・TikTok（動画）</div>
@@ -20934,8 +20939,13 @@ function mvStatus(msg,kind){
 }
 function mvChanged(sns){mvTouch();if(sns)return;clearTimeout(_mvTimer);_mvTimer=setTimeout(()=>{gtAuto('mv');mvRenderInfo();mvRenderCheck();mvMount();},500);}
 async function mvPasteTo(id){try{const t=await navigator.clipboard.readText();rkSet(id,t);mvTouch();}catch(e){alert('クリップボードを読めませんでした。手で貼り付けてください。');}}
+/** 横動画の URL は「画像・SNS」と「記事」の両方に欄がある。保存するのは mv-yt-url（記事の欄）で、もう片方へ写す */
+function mvYtSync(el){
+  if(el){if(el.id!=='mv-yt-url')rkSet('mv-yt-url',el.value);mvTouch();}
+  if(!el||el.id!=='mv-yt-url2')rkSet('mv-yt-url2',rkV('mv-yt-url'));
+}
 function mvTab(t){
-  const tabs=['stocks','chart','video','art','sns'];
+  const tabs=['stocks','chart','video','sns','art'];
   t=tabs.includes(t)?t:'stocks';ktTabSet('kt-mv-tab',t);
   document.querySelectorAll('#mode-movers .sa-subtab[data-mtab]').forEach(b=>b.classList.toggle('active',b.dataset.mtab===t));
   tabs.forEach(k=>{const el=document.getElementById('mv-pane-'+k);if(el)el.style.display=k===t?'flex':'none';});
@@ -21212,7 +21222,7 @@ function mvRenderCheck(){
     const t=mvTvOk(r);if(t&&t.pts&&!t.hl&&mvPhases(r,mvAna()[r.code]).some(p=>p.from!==q.base_date||p.to!==q.price_date))w.push((r.name||r.code)+'：区間の始点・終点が、高値・安値でなく終値です（前のスクリプトで撮った値）。TradingView のスクリプトと拡張（2.2）を新しくして、撮り直してください');}
   el.innerHTML=w.length?'<div style="padding:6px 8px;background:#fff7ed;border:1px solid #fed7aa;border-radius:6px;color:#9a3412;"><b>確かめること</b><ul style="margin:4px 0 0;padding-left:18px;">'+w.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul></div>':'<div style="color:#16a34a;">✔ 足りないデータはありません</div>';
 }
-function mvRenderAll(){ktDocTitle();mvNoteBlockFix();mvRenderPick();mvRenderList();mvRenderAna();mvRenderCheck();gtAuto('mv');}
+function mvRenderAll(){ktDocTitle();mvYtSync();mvNoteBlockFix();mvRenderPick();mvRenderList();mvRenderAna();mvRenderCheck();gtAuto('mv');}
 
 // ---- 株価（株探）：社名・いまの株価・基準の日の株価 ----
 async function mvGet(q){const res=await fetch('/api/fetch-stock?'+new URLSearchParams(q));if(!res.ok&&res.status!==400)throw new Error('HTTP '+res.status);const j=await res.json();if(!j||!j.ok)throw new Error((j&&j.reason)||'取得できませんでした');return j;}
