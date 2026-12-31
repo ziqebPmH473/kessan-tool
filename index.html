@@ -2375,7 +2375,7 @@ body:not(.kt-yt) #yt-root>.sa-subtabs{position:static;}
                 <button class="btn-prompt" onclick="rkFix(this)">🔧 修正</button>
               </div>
               <label style="font-size:11px;color:#555;font-weight:bold;">動画の題（表紙）</label>
-              <textarea id="mv-title" rows="2" style="font-size:13px;resize:vertical;" oninput="mvChanged()" placeholder="空なら自動（例：今年の急騰・急落株／注目4銘柄）" title="表紙に大きく出す題。空なら、期間と値動きの向きと銘柄数から付けます。変えたいときだけ書いてください（改行で行を分ける）"></textarea>
+              <textarea id="mv-title" rows="2" style="font-size:13px;resize:vertical;" oninput="mvChanged()" placeholder="空なら自動（例：2026年の急騰・急落株／注目4銘柄）" title="表紙に大きく出す題。空なら、期間と値動きの向きと銘柄数から付けます。変えたいときだけ書いてください（改行で行を分ける）"></textarea>
               <div id="mv-ana-view" style="display:flex;flex-direction:column;gap:4px;margin-top:4px;"></div>
             </div>
             <div id="mv-check" style="font-size:11px;"></div>
@@ -20897,12 +20897,23 @@ function mvChart(r){
   return null;
 }
 const mvAna=()=>rkJson('mv-ana',{})||{};
-/** 動画の題：「今年の急騰・急落株／注目4銘柄」。期間がまちまちのときは、期間を書かない（すみぽん 2026-12-31） */
+/** 題の頭に書く期間（すみぽん 2026-12-31）：年初来＝「2026年の」、1か月＝「2026年12月の」、1週間＝「2026年12月5週目の」、前日から＝「2026年12月30日の」。
+ *  1か月は、期間の真ん中の日の月にする（1月5日までの1か月は「12月」）。週は月曜始まりで、株価の日が入る週の木曜日で、月と何週目かを決める（月をまたぐ週は、日の多いほうの月。5週目まで） */
+function mvTitleSpan(p,asof){
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(asof||''))return '';
+  const ym=d=>+d.slice(0,4)+'年'+(+d.slice(5,7))+'月';
+  if(p==='ytd')return +asof.slice(0,4)+'年の';
+  if(p==='1m')return ym(mvIso((mvDay(mvMonthsAgo(asof,1))+mvDay(asof))/2))+'の';
+  if(p==='1w'){const t=mvDay(asof),th=mvIso(t+(3-(new Date(t).getUTCDay()+6)%7)*864e5);return ym(th)+Math.ceil(+th.slice(8,10)/7)+'週目の';}
+  if(p==='prev')return ym(asof)+(+asof.slice(8,10))+'日の';
+  return {'3m':'この3か月の','6m':'この半年の','1y':'この1年の'}[p]||'';
+}
+/** 動画の題：「2026年の急騰・急落株／注目4銘柄」。期間がまちまちのときは、期間を書かない（すみぽん 2026-12-31） */
 function mvAutoTitle(rows){
   const ps=rows.map(r=>mvPct(r).pct).filter(v=>v!=null&&v!==0),big=ps.every(v=>Math.abs(v)>=10),up=ps.some(v=>v>0),down=ps.some(v=>v<0);
   const U=big?'急騰':'上昇',D=big?'急落':'下落',w=up&&down?U+'・'+D:up?U:down?D:'注目',per=[...new Set(rows.map(r=>r.period||'1m'))];
-  const head=per.length===1?({prev:'前日から','1w':'この1週間の','1m':'この1か月の','3m':'この3か月の','6m':'この半年の','1y':'この1年の',ytd:'今年の'}[per[0]]||''):'';
-  return rows.length===1?(rows[0].name||rows[0].code)+'\n'+(w==='注目'?'値動き':w)+'の理由と注目点':head.replace(/から$/,'')+w+'株\n注目'+rows.length+'銘柄';
+  const head=per.length===1?mvTitleSpan(per[0],rows.map(r=>mvPct(r).price_date||'').sort().pop()):'';
+  return rows.length===1?(rows[0].name||rows[0].code)+'\n'+(w==='注目'?'値動き':w)+'の理由と注目点':head+w+'株\n注目'+rows.length+'銘柄';
 }
 // ---- 値動きの区間：AI が答えた日付を、実際の高値・安値の日に合わせ、変動率を計算する ----
 // 端の株価（すみぽん 2026-12-31）：全体の期間の始まりと終わりは終値。途中は、上昇なら安値→高値、下落なら高値→安値（ヒゲの先）
