@@ -21989,6 +21989,13 @@ async function mvArtAi(btn){
   try{const r=await saCallGeminiAnalyze(await mvArtPrompt(),[],{cls:'high',temperature:0.7});if(seq!==_mvSeq)return;if(!r.ok)throw new Error(r.error);await mvApplyArt(r.text);}
   catch(e){if(seq===_mvSeq)mvStatus('❌ '+(e.message||e),'error');}finally{rkBusy(btn,false);}
 }
+const MV_NOTE_HEAD='## 個別の分析記事（note）';
+/** ブログへ渡す本文：note の分析記事のリンクは入れない（無料の記事なので note へ送らない。note の下書きには残す。すみぽん 2026-12-31） */
+function mvBlogBody(body){
+  const L=String(body||'').split('\n'),i=L.findIndex(l=>l.trim()===MV_NOTE_HEAD);if(i<0)return String(body||'').trim();
+  let e=L.findIndex((l,k)=>k>i&&/^#{1,2}\s/.test(l));if(e<0)e=L.length;
+  return [...L.slice(0,i),...L.slice(e)].join('\n').replace(/\n{3,}/g,'\n\n').trim();
+}
 async function mvApplyArt(text){
   if(!String(text||'').trim())return;const seq=_mvSeq;_rkNear=document.querySelector('#mv-pane-art .km-row');
   const a=parseArticleOutput(text);
@@ -21998,7 +22005,7 @@ async function mvApplyArt(text){
   try{
     const list=await ndupLoad(false);if(seq!==_mvSeq)return;
     const hit=mvActive().map(r=>rkNoteHits(list,r)[0]).filter(x=>x&&!body.includes(x.url));
-    if(hit.length){body+='\n\n## 個別の分析記事（note）\n\n'+hit.map(x=>x.title+'\n\n'+x.url).join('\n\n');note='・note の分析記事 '+hit.length+'本のリンクつき';}
+    if(hit.length){body+='\n\n'+MV_NOTE_HEAD+'\n\n'+hit.map(x=>x.title+'\n\n'+x.url).join('\n\n');note='・note の分析記事 '+hit.length+'本のリンクつき';}
   }catch(e){note='・note の記事一覧を読めなかったので、分析記事のリンクは入れていません';}
   if(seq!==_mvSeq)return;
   rkSet('mv-art-title',a.title.split('\n')[0].trim());rkSet('mv-art-body',body);rkSet('mv-art-tags',a.hashtags.replace(/\s*\n\s*/g,' '));rkSet('mv-art-check','');
@@ -22037,24 +22044,24 @@ function mvArtCheck(btn){
   return artComplianceCheck(btn,false,{fields:[{key:'title',id:'mv-art-title',label:'タイトル'},{key:'body',id:'mv-art-body',label:'本文'}],outId:'mv-art-check',status:(m,c)=>mvStatus(m,c)}).then(()=>mvTouch());
 }
 async function mvBlogZip(btn,toBlog){
-  const title=rkV('mv-art-title').trim(),body0=rkV('mv-art-body').trim(),seq=_mvSeq;
+  const title=rkV('mv-art-title').trim(),body0=mvBlogBody(rkV('mv-art-body')),seq=_mvSeq;
   if(!title||!body0){alert(toBlog?'記事のタイトルか本文が空なので、ブログへは渡していません':'先に記事を作ってください');return;}
   if(typeof JSZip==='undefined'){alert('ZIP の部品を読めていません。ページを再読み込みしてください');return;}
   const NG='❌ ブログへ渡せませんでした。このページを F5 で読み直して、もう一度「📋 貼付け」を押してください（つながらないときは「💾 ブログ用 ZIP」で保存して、コンソールに落とすこともできます）';
   const near=toBlog?btn.parentElement:btn;_rkNear=near;if(toBlog&&!(window.AiBridge&&AiBridge.connected)){mvStatus(NG,'error');return;}
-  const url=rkV('mv-art-url').trim(),rows=mvActive(),tags=mvArtTags().map(t=>'#'+t).join(' '),cat=mvArtCat(),base=mvFileBase();
+  const rows=mvActive(),tags=mvArtTags().map(t=>'#'+t).join(' '),cat=mvArtCat(),base=mvFileBase();
   if(!mvArtChartOk(body0))return;
   rkBusy(btn,true,'作成中');_rkNear=near;
   try{
     const im=await mvArtImages(body0,m=>{if(seq===_mvSeq)mvStatus(m,'info');});if(seq!==_mvSeq)return;
     const zip=new JSZip();zip.file('アイキャッチ.png',im.cover);
     im.slides.forEach((x,i)=>zip.file(`画像/${String(i+1).padStart(2,'0')}_${eaSafeName(x.name)}.png`,x.blob));
-    zip.file('記事.txt',[['【タイトル】',title],['【カテゴリ】',cat],['【銘柄コード】',rows.length===1?rows[0].code:''],['【本　文】',im.body],['【ハッシュタグ】',tags],['【note】',url]].filter(([,x])=>x).map(([h,x])=>h+'\n'+x).join('\n\n')+'\n');
+    zip.file('記事.txt',[['【タイトル】',title],['【カテゴリ】',cat],['【銘柄コード】',rows.length===1?rows[0].code:''],['【本　文】',im.body],['【ハッシュタグ】',tags]].filter(([,x])=>x).map(([h,x])=>h+'\n'+x).join('\n\n')+'\n');   // 【note】は入れない（入れると、ブログに「続き（有料範囲）は note で」と出る。この記事は無料）
     const blob=await zip.generateAsync({type:'blob',compression:'DEFLATE',compressionOptions:{level:3}}),name=base+'_記事.zip';
     const handed=await kbHandoffZip(blob,name,'個別分析まとめ：'+title.slice(0,60));if(seq!==_mvSeq)return;
     if(toBlog&&!handed){mvStatus(NG,'error');return;}
     if(!handed){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);}
-    mvStatus(`✅ ${handed?'ブログのコンソールに渡しました':'保存しました'}（アイキャッチ1枚・画像${im.slides.length}枚・カテゴリ「${cat}」${im.dropped?'・銘柄が分からない画像の場所'+im.dropped+'か所は外しました':''}${url?'':'・note の URL は空'}）`,'ok');
+    mvStatus(`✅ ${handed?'ブログのコンソールに渡しました':'保存しました'}（アイキャッチ1枚・画像${im.slides.length}枚・カテゴリ「${cat}」${im.dropped?'・銘柄が分からない画像の場所'+im.dropped+'か所は外しました':''}）${/https?:\/\/note\.com\//.test(im.body)?'\n⚠ 本文に note のリンクが残っています。ブログに載せないときは、コンソールで消してください':''}`,'ok');
   }catch(e){if(seq===_mvSeq)mvStatus('❌ '+((e&&e.message)||e),'error');}finally{rkBusy(btn,false);}
 }
 async function mvNoteDraft(btn){
