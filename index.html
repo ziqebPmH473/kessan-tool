@@ -21908,11 +21908,12 @@ async function mvScript(btn){
  *  月初から・週の初めからの動きは「今月」「今週」。途中の日からなら「この1か月で」「この1週間で」。today は「今月・今週」と言えるかの判定用 */
 const mvToday=()=>{const n=new Date();return mvIso(Date.UTC(n.getFullYear(),n.getMonth(),n.getDate()));};
 /** 表紙の文もツールで作る（すみぽん 2026-12-31）。期間は「2026年に」「2026年4月に」「2026年4月の第1週に」。まちまちのときは書かない */
+const MV_INTRO_TAIL='気になる銘柄があれば、ご自身で調べるきっかけにしてみてください。';
 function mvIntroLine(rows){
   const per=[...new Set(rows.map(r=>r.period||'1m'))],span=per.length===1?mvTitleSpan(per[0],rows.map(r=>mvPct(r).price_date||'').sort().pop()).replace(/の$/,''):'';
   const w=!span?'':per[0]==='1w'?span.replace(/月(\d)週目$/,'月の第$1週に'):/^この/.test(span)?span+'で':span+'に';
   const what=rows.length===1?'株価が大きく動いた'+(rows[0].name||rows[0].code)+'について、':'株価が大きく動いた銘柄の中から、'+rows.length+'銘柄をピックアップして、';
-  return w+what+'株価変動の理由と今後の注目点を紹介します。気になる銘柄があれば、ご自身で調べるきっかけにしてみてください。';
+  return w+what+'株価変動の理由と今後の注目点を紹介します。'+MV_INTRO_TAIL;
 }
 /** 会社のひとこと（AI の kind）。「〜の」の形で16字までのものだけ使う */
 const mvKindOf=(j,code)=>{const t=String(((j||{}).kind||{})[code]||'').replace(/[「」\s]/g,'');return /の$/.test(t)&&t.length>1&&t.length<=16?t:'';};
@@ -22119,7 +22120,7 @@ const mvCutName=(t,s)=>{const n=[s.name+'（'+s.code+'）',s.name].find(x=>{cons
 function mvImgCaption(KV,d,tagLine){
   const nar=mvNarOrig(),L=[],txt=id=>String(nar[id]||'').trim();
   if(!KV.movers.scenes(d).some(s=>s.kind!=='promo'&&txt(s.id)))return '';
-  if(txt('intro'))L.push(txt('intro'));
+  const intro=txt('intro').replace(MV_INTRO_TAIL,'').trim();if(intro)L.push(intro);   // 最後の一言は動画だけ。投稿文には入れない（すみぽん 2026-12-31）
   for(const s of d.stocks){
     const body=KV.movers.scenes(d).filter(x=>x.code===s.code).map(x=>txt(x.id)).filter(Boolean);
     if(body.length)body[0]=mvCutName(body[0],s);   // 見出しに社名があるので、すぐ下でくり返さない（すみぽん 2026-12-31）
