@@ -21603,17 +21603,10 @@ async function mvThDraw(o,plan){
       late.push(()=>{g.font=mvThFont(tv).replace('900','700');g.fillStyle='#6b7280';g.textBaseline='top';g.textAlign=right?'right':'left';g.fillText('TradingView',right?x+w-24:x+24,y+(V?18:14));});
       const t=pct(s.pct);text(t,x+w/2,y+h/2,fit(t,w-50,z),col(s.pct),'center',true,edge);};
     const bg=s=>s.pct<0?'#06223a':'#2a1605';
-    if(IMG){
-      const z=(H-116)/1234,mid=617*z,hh=Math.round(270*z),h=Math.round(310*z),y0=mid-hh/2,yc=y0-h-16,yd=y0+hh+16,w=mvThWord(P.all,'銘柄'),nh=yc/2+4;
-      rect(0,0,W,mid,bg(P.a));rect(0,mid,W,H-mid,bg(P.b));
-      text(nm(P.a),W/2,nh,fit(nm(P.a),980,96),'#fff');chart(P.a,0,50,yc,980,h,200,32,18);
-      rect(0,y0,W,hh,'#fff');
-      if(P.span){text(P.span,W/2,y0+hh*.23,fit(P.span,1000,94*z),'#111');text(w,W/2,y0+hh*.68,fit(w,1000,138*z),'#111');}else text(w,W/2,mid,fit(w,1000,146),'#111');
-      chart(P.b,1,50,yd,980,h,200,32,18,true);text(nm(P.b),W/2,(yd+h+H-116)/2,fit(nm(P.b),980,96),'#fff');
-    }else if(V){
+    if(V){
       const mid=930,hh=360,h=430,y0=mid-hh/2,yc=y0-h-24,yd=y0+hh+24,w=mvThWord(P.all,'銘柄');
       rect(0,0,W,mid,bg(P.a));rect(0,mid,W,H-mid,bg(P.b));
-      text(nm(P.a),W/2,yc-78,fit(nm(P.a),980,124),'#fff');chart(P.a,0,50,yc,980,h,250,36,20);
+      text(nm(P.a),W/2,yc/2+10,fit(nm(P.a),980,124),'#fff');chart(P.a,0,50,yc,980,h,250,36,20);
       rect(0,y0,W,hh,'#fff');
       if(P.span){text(P.span,W/2,y0+98,fit(P.span,1000,146),'#111');text(w,W/2,y0+262,fit(w,1000,162),'#111');}else text(w,W/2,mid,fit(w,1000,162),'#111');
       chart(P.b,1,50,yd,980,h,250,36,20,true);text(nm(P.b),W/2,yd+h+82,fit(nm(P.b),980,124),'#fff');
@@ -21626,10 +21619,11 @@ async function mvThDraw(o,plan){
     const row=(s,x,y,w,h,z,zp)=>{rect(x,y,w,h,'#fff',Math.min(20,h/4));const t=pct(s.pct),pw=wid(t,zp),n=nm(s),pad=V?36:w<700?24:36;text(t,x+w-pad,y+h/2,zp,s.pct==null?'#6b7280':col(s.pct),'right');text(n,x+pad,y+h/2,fit(n,w-pad*2-pw-24,z),'#111','left');};
     const n=P.all.length;
     if(V){
-      const w=mvThWord(P.all,'move'),a=IMG?350:650,z=IMG?H-116-350-190:800,Y=IMG?[108,250]:[352,525],gap=n>6?14:24,h=Math.min(180,(z-gap*(n-1))/Math.max(1,n)),y0=a+Math.max(0,(z-(h*n+gap*(n-1)))/2);
+      const w=mvThWord(P.all,'move'),a=IMG?455:650,z=IMG?H-116-455-45:800,Y=IMG?[212,354]:[352,525],gap=n>6?14:24,h=Math.min(180,(z-gap*(n-1))/Math.max(1,n)),y0=a+Math.max(0,(z-(h*n+gap*(n-1)))/2);
       if(P.span){text(P.span,W/2,Y[0],fit(P.span,1000,IMG?116:150),'#fff');text(w,W/2,Y[1],fit(w,1000,IMG?138:150),'#ffe14d');}else text(w,W/2,(Y[0]+Y[1])/2,fit(w,1000,150),'#ffe14d');
       P.all.forEach((s,i)=>row(s,50,y0+i*(h+gap),980,h,Math.min(82,h*.62),Math.min(104,h*.72)));
-      text('理由と今後の注目点',W/2,IMG?H-116-95:1575,IMG?92:108,'#fff');
+      if(IMG){const l=mvThLabel(P.all),q=60,lw=wid(l,q)+80;rect((W-lw)/2,36,lw,92,'#1d6ae5',46);text(l,W/2,82,q,'#fff');}
+      else text('理由と今後の注目点',W/2,1575,108,'#fff');
     }else{
       two(P.span,mvThWord(P.all,'銘柄'),1190,108,77,'#fff','#ffe14d');
       // 6銘柄からは2列（左の列から順に）
@@ -21638,8 +21632,8 @@ async function mvThDraw(o,plan){
       text('理由と今後の注目点',W/2,658,88,'#fff');
     }
   }
-  // 縦の上下の帯：前の形（buildVThumb2）と同じ高さ・字の大きさ・色
-  if(V){if(!IMG){rect(0,0,W,100,'#000');text(GT_HEAD,W-56,50,46,'#fff','right');}rect(0,H-116,W,116,'#000');text(IMG?'スワイプで詳細をみる ▶':'タップで動画を再生 ▶',W-56,H-58,52,'#f59e0b','right');}
+  // 縦の上下の帯：前の形（buildVThumb2）と同じ高さ・字の大きさ・色。2社を並べる形は帯なしで、下の文字だけ（すみぽん 2026-12-31）
+  if(V){if(!IMG&&!B){rect(0,0,W,100,'#000');text(GT_HEAD,W-56,50,46,'#fff','right');}if(!B)rect(0,H-116,W,116,'#000');text(IMG?'スワイプで詳細をみる ▶':'タップで動画を再生 ▶',W-56,H-58,52,'#f59e0b','right');}
   if(logo){const z=V?640:480;g.globalAlpha=gtLogoOp()/100;g.drawImage(logo,(W-z)/2,(H-z)/2,z,z*logo.height/logo.width);g.globalAlpha=1;}
   late.forEach(d=>d());
   return cv;
@@ -21650,10 +21644,15 @@ async function mvThBlob(o){
   if(P.form!=='text')return await releaseCanvasBlob(await mvThDraw(o,P),'image/png');
   if(o!=='portrait')return null;const p=gtParts('mv');if(!p.top&&!p.bot)return null;return await renderVideoToBlob({html:gtBuild(p),thumb:true});
 }
-/** 画像投稿の1枚目。動画のサムネと同じ形で、下の帯だけ「スワイプで詳細をみる」 */
+/** 画像投稿の1枚目の上のラベル：「画像で週間振り返り」（月間・年間）。ほかの期間は「画像で急騰急落振り返り」、片方だけなら「急騰」か「急落」。10%に届かない銘柄があるときは「値動き」（すみぽん 2026-12-31） */
+function mvThLabel(all){
+  const per=[...new Set(mvActive().map(r=>r.period||'1m'))],w=per.length===1&&{'1w':'週間','1m':'月間',ytd:'年間','1y':'年間'}[per[0]],t=mvThWord(all,'');
+  return '画像で'+(w||(t.startsWith('急')?t:'値動き'))+'振り返り';
+}
+/** 画像投稿の1枚目。動画のサムネの形に関係なく、いつも銘柄の一覧（動画と見分けがつくように。すみぽん 2026-12-31） */
 async function mvThImgPost(h){
   const P=mvThPlan();if(!P.all.length)return null;
-  return await releaseCanvasBlob(await mvThDraw(h,P.form==='text'?{...P,form:'C'}:P),'image/png');
+  return await releaseCanvasBlob(await mvThDraw(h,{...P,form:'C'}),'image/png');
 }
 async function mvThDownload(o,btn){
   if(!mvActive().length){alert('先に銘柄を入れてください');return;}
