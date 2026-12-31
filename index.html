@@ -21234,13 +21234,12 @@ const mvAnaRules=pick=>`## 調べ方
 - summary：reason に株価が動いた理由のまとめ、watch に今後の注目点のまとめを書く（各40字以内）。
 - short：動いた向きのいちばんの理由を、名詞で終わる短い言葉で（18字以内）。
 - eps_forecast：日本株だけ。会社の決算短信・適時開示にある、通期の予想1株利益。本決算がまだ発表されていない、いちばん近い期のものを取る。いちばん新しい発表の数字を、今の株数（株式分割後）に直して書く。会社が出していなければ null。
-- sources：使った資料・記事の名前・日付・URL。
 
 ## 書き方
 - 1個は1文で、28字以内（date に日付を入れるものは23字以内）。やさしい日本語で、具体的な数字や出来事を入れる。文の最後の「。」は付けない。
 - 無いこと自体を文にしない（「材料は見当たらない」のような文は入れない）。
 - 買い・売りをすすめる言い方、目標株価を根拠にした割安・割高の判断、株価の予想は書かない。
-- 情報の出どころ（媒体・記事・資料の名前）は sources だけに入れ、ほかの文には書かない。引用の印・脚注・リンクも入れない。`;
+- 情報の出どころ（媒体・記事・資料の名前）、引用の印・脚注・リンクは文に入れない。`;
 function mvAnaPrompt(){
   const rows=mvActive();
   const list=rows.map((r,i)=>{const q=mvPct(r);return `${i+1}. ${r.name||''}（${r.code}・${rkMarket(r.code)==='us'?'米国株':'日本株'}）：${mvBasis(r,q,true)||''}${q.price_date?' '+q.price_date+' まで':''}${q.pct!=null?' '+(q.pct>0?'+':'')+q.pct.toFixed(1)+'%':''}`;}).join('\n');
@@ -21254,7 +21253,7 @@ ${mvAnaRules()}
 ## 出力
 説明のあと、最後に次の形の JSON を、\`\`\`json 〜 \`\`\` のコードブロックに入れて出してください（銘柄は上の順のまま、${rows.length}銘柄すべて。code は上のとおり）。
 \`\`\`json
-{"stocks":[{"code":"${rows[0]?rows[0].code:'コード'}","phases":[{"from":"YYYY-MM-DD","to":"YYYY-MM-DD","dir":"up か down","reasons":[{"date":"M/D","text":"理由"}]}],"overall":[{"text":"総括"}],"watch":[{"date":"M/D か M月","text":"注目点"}],"summary":{"reason":"理由のまとめ","watch":"注目点のまとめ"},"short":"いちばんの理由","eps_forecast":{"value":123.4,"term":"2027年3月期","date":"発表日 YYYY-MM-DD","source":"資料の名前"},"sources":[{"name":"資料・記事の名前","date":"YYYY-MM-DD","url":"https://…"}]}]}
+{"stocks":[{"code":"${rows[0]?rows[0].code:'コード'}","phases":[{"from":"YYYY-MM-DD","to":"YYYY-MM-DD","dir":"up か down","reasons":[{"date":"M/D","text":"理由"}]}],"overall":[{"text":"総括"}],"watch":[{"date":"M/D か M月","text":"注目点"}],"summary":{"reason":"理由のまとめ","watch":"注目点のまとめ"},"short":"いちばんの理由","eps_forecast":{"value":123.4,"term":"2027年3月期","date":"発表日 YYYY-MM-DD"}}]}
 \`\`\``;
 }
 /** 期間の言い方。head＝文の頭、span＝候補の見出し */
@@ -21282,7 +21281,7 @@ ${mvAnaRules(true)}
 ## 出力
 説明のあと、最後に次の形の JSON を、\`\`\`json 〜 \`\`\` のコードブロックに入れて出してください（選んだ銘柄すべて。code は候補のとおり）。
 \`\`\`json
-{"pick":"${g.period}","stocks":[{"code":"コード","pick_reason":"面白い点","phases":[{"from":"YYYY-MM-DD","to":"YYYY-MM-DD","dir":"up か down","reasons":[{"date":"M/D","text":"理由"}]}],"overall":[{"text":"総括"}],"watch":[{"date":"M/D か M月","text":"注目点"}],"summary":{"reason":"理由のまとめ","watch":"注目点のまとめ"},"short":"いちばんの理由","eps_forecast":{"value":123.4,"term":"2027年3月期","date":"発表日 YYYY-MM-DD","source":"資料の名前"},"sources":[{"name":"資料・記事の名前","date":"YYYY-MM-DD","url":"https://…"}]}]}
+{"pick":"${g.period}","stocks":[{"code":"コード","pick_reason":"面白い点","phases":[{"from":"YYYY-MM-DD","to":"YYYY-MM-DD","dir":"up か down","reasons":[{"date":"M/D","text":"理由"}]}],"overall":[{"text":"総括"}],"watch":[{"date":"M/D か M月","text":"注目点"}],"summary":{"reason":"理由のまとめ","watch":"注目点のまとめ"},"short":"いちばんの理由","eps_forecast":{"value":123.4,"term":"2027年3月期","date":"発表日 YYYY-MM-DD"}}]}
 \`\`\``;
 }
 function mvCopyAna(btn,pick){
@@ -21382,7 +21381,7 @@ function mvRenderAna(){
       +`<label style="font-size:11px;color:#555;font-weight:bold;">まとめに出す理由</label><input type="text" value="${esc(mvSumLines(r.code,a).reason)}" style="font-size:12px;" oninput="mvAnaEdit('${c}','sum_reason',this.value)"><label style="font-size:11px;color:#555;font-weight:bold;">まとめに出す注目点</label><input type="text" value="${esc(mvSumLines(r.code,a).watch)}" style="font-size:12px;" oninput="mvAnaEdit('${c}','sum_watch',this.value)"><label style="font-size:11px;color:#555;font-weight:bold;">ひとこと（銘柄が多く、まとめの文が入らないとき）</label><input type="text" value="${esc(a.short||'')}" style="font-size:12px;" oninput="mvAnaEdit('${c}','short',this.value)">`
       +(rkMarket(r.code)==='us'?'':`<label style="font-size:11px;color:#555;font-weight:bold;" title="予想PERの計算に使います。会社の予想が無ければ空のまま（PER は「—」になります）">会社予想の1株利益</label><div style="display:flex;gap:4px;align-items:center;font-size:11px;"><input type="text" inputmode="decimal" value="${a.eps&&a.eps.value!=null?esc(String(a.eps.value)):''}" placeholder="なし" style="width:5.5em;font-size:12px;" oninput="mvEpsEdit('${c}','value',this.value)">円<input type="text" value="${esc((a.eps||{}).term||'')}" placeholder="どの期か（例：2027年3月期）" style="flex:1;min-width:0;font-size:12px;" oninput="mvEpsEdit('${c}','term',this.value)"></div>`+(a.eps&&(a.eps.date||a.eps.source)?'<div style="font-size:11px;color:var(--text-sub);">'+esc([a.eps.date&&jpDateRk(a.eps.date)+'発表',a.eps.source].filter(Boolean).join('・'))+'</div>':''))
       +(a.pick?'<div style="font-size:11px;">選んだ理由：'+esc(a.pick)+'</div>':'')
-      +((a.sources||[]).length?'<div style="font-size:11px;">出典：'+a.sources.map(s=>s.url?`<a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.name)}</a>`:esc(s.name||s)).join('、')+'</div>':'')+'</div></details>';}).join('');
+      +'</div></details>';}).join('');
 }
 
 // ---- チャート：TradingView（拡張。撮るのは緑のボタンを押したときだけ）／株探の履歴 ----
@@ -21913,8 +21912,8 @@ async function mvArtPrompt(){
   const w=g&&rows.every(r=>r.period===g.period)?MV_SPAN[g.period].head+'大きく上昇・下落した銘柄':'株価が大きく動いた銘柄';
   const cur=(s,v)=>v?(s.currency==='USD'?v+'ドル':Number(v).toLocaleString('ja-JP')+'円'):'';
   const L=(t,a)=>a.length?'\n- '+t+'\n'+a.map(x=>'  - '+(x.date?x.date+' ':'')+x.text).join('\n'):'';
-  const mat=d.stocks.map(s=>{const a=ana[s.code]||{},src=(a.sources||[]).map(x=>[x.name,x.date,x.url].filter(Boolean).join(' '));
-    return `### ${s.name}（${s.code}）\n- 値動き：${s.basis_ai||s.basis} ${KV.movers.pctText(s.pct)}${s.base_price&&s.price?`（${cur(s,s.base_price)} → ${cur(s,s.price)}${s.price_date?'・'+s.price_date:''}）`:''}${a.pick?'\n- 面白い点：'+a.pick:''}${L('下落の理由',s.down)}${L('上昇の理由',s.up)}${L('今後の注目点',s.watch)}${src.length?'\n- 出典\n'+src.map(x=>'  - '+x).join('\n'):''}`;}).join('\n\n');
+  const mat=d.stocks.map(s=>{const a=ana[s.code]||{};
+    return `### ${s.name}（${s.code}）\n- 値動き：${s.basis_ai||s.basis} ${KV.movers.pctText(s.pct)}${s.base_price&&s.price?`（${cur(s,s.base_price)} → ${cur(s,s.price)}${s.price_date?'・'+s.price_date:''}）`:''}${a.pick?'\n- 面白い点：'+a.pick:''}${L('下落の理由',s.down)}${L('上昇の理由',s.up)}${L('今後の注目点',s.watch)}`;}).join('\n\n');
   return `次の材料をもとに、ブログと note に載せる記事を書いてください。${w}の中から、特に注目したい${n}銘柄を個人投資家に紹介する記事です。
 
 ## 材料
