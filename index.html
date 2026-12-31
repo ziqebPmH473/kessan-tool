@@ -2420,8 +2420,9 @@ body:not(.kt-yt) #yt-root>.sa-subtabs{position:static;}
                 <input type="text" id="mv-voice-speaker" style="display:none;"><input type="text" id="mv-voice-name" style="display:none;">
               </div>
               <div id="mv-voice-info" style="font-size:11px;color:var(--text-sub);"></div>
-              <label style="font-size:11px;color:#555;font-weight:bold;">読み方（VOICEVOX・AivisSpeech。台本作成で AI が入れます）</label>
-              <textarea id="mv-dict" rows="3" placeholder="表記=ヨミ を1行ずつ（例の形：ABC=エービーシー）" style="font-size:11px;resize:vertical;" oninput="mvChanged()" title="音声エンジンの辞書に入れて読ませます。Gemini の声には効きません。直したら、その場面の音声を作り直してください"></textarea>
+              <div style="display:flex;gap:6px;align-items:center;"><label style="font-size:11px;color:#555;font-weight:bold;" title="台本作成で AI が入れます。手で足してもかまいません">読み方</label><button class="btn-sub" onclick="mvApplyReadings()" style="margin-left:auto;flex:none;" title="台本の言葉を読み方に置き換えます。Gemini の声はこれで読み方が変わります。画像投稿と投稿文には、置き換える前の台本を使います">🔤 台本に当てる</button></div>
+              <textarea id="mv-dict" rows="3" placeholder="表記=ヨミ を1行ずつ（例の形：ABC=エービーシー）" style="font-size:11px;resize:vertical;" oninput="mvChanged();mvYomiPreview()" title="Gemini の声は「🔤 台本に当てる」を押すと効きます。VOICEVOX・AivisSpeech は、押さなくても辞書に入れて読ませます。直したら、その場面の音声を作り直してください"></textarea>
+              <div id="mv-yomi-status" style="font-size:10px;color:var(--text-sub);"></div>
               <div id="mv-controls"></div>
             </div>
           </div>
@@ -21517,6 +21518,47 @@ async function mvSettings(KV){
   if(ch)rkSetJson('mv-settings',s);
   return {...s,readings:ktDictParse(rkV('mv-dict')),note_promo:{title:nt.title,sub:nt.sub,caption:nt.caption}};
 }
+// ---- 読み方を台本に当てる（東証ツールの「🔤 台本に当てる」と同じ。Gemini は辞書を使えないので、台本の文字を置き換える。すみぽん 2026-12-31） ----
+// 置き換える前の文は narration[場面] の orig（after＝置き換えたあとの文）に残す。画像投稿と投稿文は、いつも mvNarOrig の文を使う
+const mvYomiList=()=>ktDictParse(rkV('mv-dict')).map(x=>({from:x.surface,to:x.pronunciation})).sort((a,b)=>b.from.length-a.from.length);
+const mvNarTexts=()=>Object.entries((rkJson('mv-settings',null)||{}).narration||{}).filter(([,n])=>n&&!n.fixed&&typeof n.text==='string');
+function mvYomiPreview(){
+  const st=document.getElementById('mv-yomi-status');if(!st)return;
+  const list=mvYomiList(),tx=mvNarTexts().map(([,n])=>n.text);
+  const total=list.map(()=>0);tx.forEach(t=>ktApplyReadings(t,list).counts.forEach((c,k)=>total[k]+=c));
+  const hit=list.map((r,k)=>total[k]?`${r.from}→${r.to}：${total[k]}か所`:'').filter(Boolean);
+  st.textContent=hit.length?'当てると '+hit.join('、'):'';
+}
+/** 置き換える前の台本（場面 id → 文）。当てたあとに手で直した場面は、読み方を元の表記に戻す */
+function mvNarOrig(){
+  const s=rkJson('mv-settings',null)||{},list=mvYomiList().sort((a,b)=>b.to.length-a.to.length),out={};
+  for(const [id,n] of Object.entries(s.narration||{})){
+    if(!n||typeof n.text!=='string')continue;
+    let t=n.text;
+    if(n.orig!=null&&n.after===n.text)t=n.orig;
+    else if(s.yomi_on&&!n.fixed)for(const r of list)t=t.split(r.to).join(r.from);
+    out[id]=t;
+  }
+  return out;
+}
+async function mvApplyReadings(){
+  const el=document.getElementById('mv-yomi-status'),say=t=>{if(el)el.textContent=t;};
+  const list=mvYomiList(),s=rkJson('mv-settings',null);
+  if(!list.length){say('読み方がありません（表記=ヨミ を入れてください）');return;}
+  if(!s||!mvNarTexts().length){say('先に台本を作ってください');return;}
+  const nar={...s.narration},total=list.map(()=>0);let ch=0;
+  for(const [id,n] of mvNarTexts()){
+    const r=ktApplyReadings(n.text,list);r.counts.forEach((c,k)=>total[k]+=c);
+    if(r.text===n.text)continue;
+    // 続けて押したときは、いちばん前の文を残す
+    nar[id]={...n,text:r.text,orig:n.orig!=null&&n.after===n.text?n.orig:n.text,after:r.text,seconds:null,cues:null};ch++;
+  }
+  if(!ch){say('台本に当てはまる語はありませんでした');return;}
+  rkSetJson('mv-settings',{...s,narration:nar,yomi_on:true});mvTouch();
+  if(_mvHandle){try{_mvHandle.unmount();}catch(e){}_mvHandle=null;}
+  await mvMount();
+  say('✅ '+list.map((r,k)=>total[k]?`${r.from}→${r.to}（${total[k]}か所）`:'').filter(Boolean).join('、')+`。${ch}場面の音声を作り直してください`);
+}
 const mvFileBase=()=>'個別分析まとめ_'+(mvActive().slice(0,3).map(r=>r.name||r.code).join('・')||'無題').replace(/[\/:*?"<>|\s]/g,'');
 async function mvMount(){
   if(window._ktKind!=='movers')return;
@@ -21531,7 +21573,7 @@ async function mvMount(){
     // 縦は「⬇ 縦のサムネ」と同じ画像。横はツールにサムネが無いので、部品が表紙のコマを使う
     thumbBlob:async o=>{if(o!=='portrait')return null;const p=gtParts('mv');if(!p.top&&!p.bot)return null;return await renderVideoToBlob({html:gtBuild(p),thumb:true});}};
   if(_mvHandle)_mvHandle.update(props);else if(host)_mvHandle=KV.movers.mount(host,props);
-  mvRenderCheck();
+  mvRenderCheck();mvYomiPreview();
   ktBgmPick('mv-controls','bgm:mv',()=>{if(_mvHandle){try{_mvHandle.unmount();}catch(e){}_mvHandle=null;}return mvMount();});
 }
 
@@ -21594,8 +21636,9 @@ async function mvApplyScript(text){
   for(const s of KV.movers.scenes(d)){if(s.kind==='promo'){if(st.narration.promo)nar.promo=st.narration.promo;continue;}
     const t=String(j.narration[s.id]||((s.kind==='stock'||s.kind==='move')&&j.narration[s.code])||'').trim(),old=st.narration[s.id];
     if(!t)miss.push(KV.movers.sceneTitle(s,d));nar[s.id]=old&&old.text===t?old:{text:t,seconds:null,cues:null};}   // 文が同じ場面は、作ってある音声をそのまま使う
-  rkSetJson('mv-ai',j);rkSetJson('mv-settings',{...st,narration:nar});
+  rkSetJson('mv-ai',j);rkSetJson('mv-settings',{...st,narration:nar,yomi_on:false});
   if(Array.isArray(j.dict))ktDictMerge('mv-dict',j.dict);
+  mvYomiPreview();
   if(j.yt_title)rkSet('mv-yt-title',j.yt_title);
   await mvDescRender(true);mvTouch();
   mvStatus(miss.length?'⚠ 台本が無い場面：'+miss.join('・'):'台本・投稿文を入れました。下の「動画」で音声を作ってください（音声なしでも動画は作れます）',miss.length?'error':'ok');
@@ -21603,7 +21646,7 @@ async function mvApplyScript(text){
   mvMount();
 }
 const MV_SNS_KEYS=['yt_title','description','note_hook','ig_caption','tags'];
-async function mvSnsPrompt(){return snsOnlyPrompt(await mvScriptPrompt(),(rkJson('mv-settings',{})||{}).narration,MV_SNS_KEYS);}
+async function mvSnsPrompt(){return snsOnlyPrompt(await mvScriptPrompt(),Object.fromEntries(Object.entries(mvNarOrig()).map(([k,text])=>[k,{text}])),MV_SNS_KEYS);}   // 読み方を当てる前の台本を渡す
 // ---- 記事（note・ブログ共通。全文無料）。2026-12-31 ----
 /** 文面は すみぽん 2026-12-31 に確認済み（直すときは、前と後を見せてから） */
 async function mvArtPrompt(){
