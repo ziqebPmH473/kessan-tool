@@ -21631,13 +21631,27 @@ async function mvScript(btn){
     await mvApplyScript(d.text);
   }catch(e){if(seq===_mvSeq)mvStatus('❌ '+(e.message||e),'error');}finally{rkBusy(btn,false);}
 }
+/** 台本の「値動き」の1文はツールで作る：「〇〇は、年初来で約161%上昇しました。」（すみぽん 2026-12-31）。
+ *  月初から・週の初めからの動きは「今月」「今週」。途中の日からなら「この1か月で」「この1週間で」。today は「今月・今週」と言えるかの判定用 */
+function mvMoveLine(r,q,name,today){
+  if(q.pct==null)return '';
+  const p=r.period||'1m',b=q.base_date||'',e=q.price_date||'',mon=d=>mvIso(mvDay(d)-(new Date(mvDay(d)).getUTCDay()+6)%7*864e5);
+  // 起点（前の終値の日）から start までの間に、平日が無い＝start から始まった動き（年末年始の 12/31〜1/3 は休みに数える）
+  const starts=start=>{if(!b||b>=start)return false;for(let x=mvDay(b)+864e5;x<mvDay(start);x+=864e5){const w=new Date(x).getUTCDay();if(w&&w!==6&&!/-(12-31|01-0[1-3])$/.test(mvIso(x)))return false;}return true;};
+  let w={ytd:'年初来で','3m':'この3か月で','6m':'この半年で','1y':'この1年で','1m':'この1か月で','1w':'この1週間で',prev:'前日から'}[p]||(b?mvMd(b)+({high:'の高値',low:'の安値'}[p]||'')+'から':'');
+  if(p==='1m'&&e&&starts(e.slice(0,8)+'01'))w=today.slice(0,7)===e.slice(0,7)?'今月、':+e.slice(5,7)+'月に';
+  if(p==='1w'&&e&&starts(mon(e))&&mon(today)===mon(e))w='今週、';
+  const v=Math.abs(q.pct),n=v>=1?String(Math.round(v)):v.toFixed(1);
+  return name+'は、'+w+(n==='0.0'?'ほぼ変わりませんでした。':'約'+n+'%'+(q.pct>0?'上昇':'下落')+'しました。');
+}
 async function mvApplyScript(text){
   if(!String(text||'').trim())return;
   const j=rkParseJson(text);if(!j||!j.narration){mvStatus('❌ 答えの形が違います（narration がありません）','error');return;}
   const seq=_mvSeq,KV=await evVizLoad();if(seq!==_mvSeq)return;
   const d=mvData(),st=KV.movers.ensureSettings(rkJson('mv-settings',null)),nar={},miss=[];
   for(const s of KV.movers.scenes(d)){if(s.kind==='promo'){if(st.narration.promo)nar.promo=st.narration.promo;continue;}
-    const t=String(j.narration[s.id]||((s.kind==='stock'||s.kind==='move')&&j.narration[s.code])||'').trim(),old=st.narration[s.id];
+    const r=s.kind==='move'&&mvActive().find(x=>x.code===s.code),n=new Date(),made=r?mvMoveLine(r,mvPct(r),r.name||r.code,mvIso(Date.UTC(n.getFullYear(),n.getMonth(),n.getDate()))):'';
+    const t=made||String(j.narration[s.id]||((s.kind==='stock'||s.kind==='move')&&j.narration[s.code])||'').trim(),old=st.narration[s.id];
     if(!t)miss.push(KV.movers.sceneTitle(s,d));nar[s.id]=old&&old.text===t?old:{text:t,seconds:null,cues:null};}   // 文が同じ場面は、作ってある音声をそのまま使う
   rkSetJson('mv-ai',j);rkSetJson('mv-settings',{...st,narration:nar,yomi_on:false});
   if(Array.isArray(j.dict))ktDictMerge('mv-dict',j.dict);
