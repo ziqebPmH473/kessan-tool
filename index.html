@@ -20991,6 +20991,8 @@ function mvData(){
       const w=ch&&ch.image&&g&&g.zoom?KessanViz.movers.zoomWindow(ch.dates,p.from,p.to):null,z=w&&g.zoom[ch.dates[w.s]+'|'+ch.dates[w.e]],m=z&&z.meta;
       return m?{...p,zoom:{url:z.url,left:m.left,right:m.right,hi:m.hi,lo:m.lo,top:m.top,low:m.low,base:m.base,end:ch.dates[w.e]}}:p;});
     // 区間があるときは、下落・上昇の理由を区間から作る（記事・投稿文の材料。期間も付く）
+    const hz=ch&&ch.image&&mvHourZoom(r),hs=hz&&g.zoom&&g.zoom[hz.key],hm=hs&&hs.meta;
+    if(hm)ch.hour={dates:hm.dates,image:{url:hs.url,w:hs.w,left:hm.left,right:hm.right,hi:hm.hi,lo:hm.lo,top:hm.top,low:hm.low,base:hm.base}};
     const all=mvPhasesAll(r,a),by=k=>all.filter(p=>p.dir===k).flatMap(p=>p.items.map(x=>({text:(x.date?x.date+' ':'')+x.text,date:mvRange(p)})));
     return {code:r.code,name:r.name||r.code,currency:rkMarket(r.code)==='us'?'USD':'JPY',pct:q.pct,basis:mvBasis(r,q),basis_ai:mvBasis(r,q,true),base_price:q.base,base_date:q.base_date,price:q.price,price_date:q.price_date,chart:ch,facts:mvFacts(r,q),
       phases:ph,down:ph.length?by('down'):items(a.down),up:ph.length?by('up'):items(a.up),overall:items(a.overall),watch:items(a.watch),short:String(a.short||'').trim()||null,summary:String(a.summary||'').trim()||null,sources:(a.sources||[]).map(s=>typeof s==='string'?s:s&&s.name).filter(Boolean).slice(0,3)};});
@@ -21361,8 +21363,16 @@ function mvTvOpen(code,auto){
   window.postMessage({ktTvc:'tool',t:'open',items:[{k,w:960,h:560,name:(r.name||code)+(sp.ashi==='D'?' 日足':' 週足'),weeks:sp.bars,code,sym,line}],url:tvcUrl(),sym,line,code,pj:KTStore.cur.movers||'',tok:_mvTok},location.origin);
   tvcSent(m=>mvSay((r.name||code)+'：'+m));
 }
+const mvExtOk=(a,b)=>{const v=String(_tvcExtV||'').split('.').map(Number);return v[0]>a||(v[0]===a&&v[1]>=b);};
+/** 期間が1週間のとき、続けて撮る1時間足の画像（すみぽん 2026-12-31：日足で約2か月 → 1時間足で1週間 → 理由の区間）。区間が無い銘柄は1枚で見せるので撮らない */
+function mvHourZoom(r){
+  const sp=mvSpec(r),g=_mvTv[r.code];if(!sp||(r.period||'1m')!=='1w'||sp.ashi!=='D'||!g||g.sig!==sp.sig)return null;
+  const q=mvPct(r);if(!q.base_date||q.price_date!==sp.asof||!mvPhases(r,mvAna()[r.code]).length)return null;
+  return {key:'h|'+q.base_date+'|'+sp.asof,res:'60',from:q.base_date,end:sp.asof};
+}
 /** 拡大して見せる区間（TradingView の画像のとき。撮る範囲は、動画の部品が決める範囲と同じ）。key＝範囲、end＝右端の足までの日付（週足は週の終わり）、bars＝足の数 */
 function mvZooms(r){
+  const hz=mvHourZoom(r);if(hz&&mvExtOk(2,3))return [hz];   // 1週間は、区間ごとでなく、1時間足で1週間を1枚撮る（区間はそこから切り出す）
   const sp=mvSpec(r),g=_mvTv[r.code],c=sp&&g&&g.sig===sp.sig?mvChart(r):null;if(!c||!(window.KessanViz&&KessanViz.movers&&KessanViz.movers.zoomWindow))return [];
   const out=[];
   for(const p of mvPhases(r,mvAna()[r.code])){if(!p.items.length)continue;const w=KessanViz.movers.zoomWindow(c.dates,p.from,p.to);if(!w||w.e-w.s+1>=c.dates.length*.85)continue;   // ほとんど全体の範囲は、全体の画像を切り出せば足りる
@@ -21386,12 +21396,13 @@ async function mvTvShot(m,done){
   if(window._ktKind!=='movers'||!r||m.code!==code||(m.pj?m.pj!==KTStore.cur.movers:m.tok!==_mvTok)||window._ktSwitching){done(false,'ツールで別のPJを開いています。元のPJを開いてください');return;}
   const next=()=>{if(!_mvQueue)return;const on=mvActive().map(r=>r.code);_mvQueue=_mvQueue.filter(c=>c!==code&&on.includes(c));const t=_mvQueue[0];if(t)setTimeout(()=>{if(_mvQueue&&seq===_mvSeq)mvTvOpen(t,true);},900);else{_mvQueue=null;mvSay('✓ 全部の銘柄を撮りました');}};
   if(m.end){   // 区間の画像まで届いた
-    done(true);const no=mvZoomLack(r).length;mvSay('✓ '+(r.name||code)+(no?'：入れました。拡大した画像が'+no+'枚撮れなかったので、その区間は全体の画像から切り出して拡大します':'：画像・変動率・基本情報・区間の拡大を入れました'));mvRenderInfo();mvRenderCheck();mvMount();next();return;
+    done(true);const no=mvZoomLack(r).length;mvSay('✓ '+(r.name||code)+(no?(mvHourZoom(r)?'：入れました。1時間足の画像が撮れなかったので、日足のまま見せます（TradingView のスクリプトを新しいものに貼り替えると撮れます）':'：入れました。拡大した画像が'+no+'枚撮れなかったので、その区間は全体の画像から切り出して拡大します'):'：画像・変動率・基本情報・区間の拡大を入れました'));mvRenderInfo();mvRenderCheck();mvMount();next();return;
   }
   if(m.meta&&m.meta.zoom){   // 区間だけの画像。全体の画像と同じ条件のときだけ足す
     try{const g=_mvTv[code],sp=mvSpec(r);if(!g||!sp||g.sig!==sp.sig||!mvZooms(r).some(z=>z.key===m.meta.zoom))throw new Error('区間が変わっています');
       const q=await mvTvRead(await (await fetch(m.url)).blob(),m.meta);if(seq!==_mvSeq||_mvTv[code]!==g)throw new Error('ツールで別のPJを開いています');
-      if(sp.ashi==='D'?q.meta.end!==m.meta.zoom.split('|')[1]:q.meta.end.slice(0,10)!==m.meta.zoom.split('|')[1])throw new Error('撮った範囲が違います');
+      const hk=m.meta.zoom.split('|');
+      if(hk[0]==='h'?q.meta.end.slice(0,10)!==hk[2]||!(q.meta.dates||[]).length||q.meta.dates.length!==q.meta.weeks:sp.ashi==='D'?q.meta.end!==m.meta.zoom.split('|')[1]:q.meta.end.slice(0,10)!==m.meta.zoom.split('|')[1])throw new Error('撮った範囲が違います');
       (g.zoom=g.zoom||{})[m.meta.zoom]={url:q.url,meta:q.meta};await KT_FILES.put('mv:tv:'+code,g);done(true);
     }catch(e){console.warn('[mv] 区間の画像',code,e);done(false,(e&&e.message)||String(e));}
     return;
@@ -21413,7 +21424,7 @@ async function mvTvShot(m,done){
     const ev=_tvcExtV.split('.').map(Number),zs=seq===_mvSeq&&(ev[0]>2||(ev[0]===2&&ev[1]>=1))?mvZooms(mvActive().find(y=>y.code===code)||x):[];
     done(true,null,zs);
     if(seq!==_mvSeq)return;
-    mvSay('✓ '+(x.name||code)+(x.tv?'：画像と変動率（'+(v.pct>0?'+':'')+v.pct.toFixed(1)+'%）'+(x.tv.facts?'・基本情報を入れました':'を入れました。基本情報と区間は、TradingView のスクリプトを新しいものに貼り替えると入ります'):'：画像を入れました。変動率は TradingView から読めなかったので、株探の値を使います')+(zs.length?'\n続けて区間の拡大を撮っています…':mvZoomLack(x).length?'\n⚠ 拡張を 2.1 に更新すると、区間を拡大した画像も入ります':''));
+    mvSay('✓ '+(x.name||code)+(x.tv?'：画像と変動率（'+(v.pct>0?'+':'')+v.pct.toFixed(1)+'%）'+(x.tv.facts?'・基本情報を入れました':'を入れました。基本情報と区間は、TradingView のスクリプトを新しいものに貼り替えると入ります'):'：画像を入れました。変動率は TradingView から読めなかったので、株探の値を使います')+(zs.length?(zs[0].res?'\n続けて1時間足を撮っています…':'\n続けて区間の拡大を撮っています…'):mvZoomLack(x).length?'\n⚠ 拡張を 2.1 に更新すると、区間を拡大した画像も入ります':''));
     mvRenderInfo();mvRenderCheck();mvMount();
     if(!zs.length)next();
   }catch(e){done(false,(e&&e.message)||String(e));}

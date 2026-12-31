@@ -23,7 +23,7 @@
     if (m.t === 'zoomEnd') { chain.then(() => chrome.runtime.sendMessage({ t: 'end' })).catch(() => {}).then(() => say('✓ 入れました', '#16a34a', false)); return; }
     if (m.t === 'image') {
       const r = await chrome.runtime.sendMessage({ t: 'shot', url: m.url, meta: m.meta }).catch(() => ({ ok: false, msg: '拡張が更新されました。ツールから開き直してください' }));
-      if (r && r.ok && r.zooms && r.zooms.length) { say('区間を拡大して撮っています…（このまま待つ）', '#64748b', false); post({ t: 'zoom', list: r.zooms }); }
+      if (r && r.ok && r.zooms && r.zooms.length) { say((r.zooms.some(z => z.res) ? '1時間足に替えて撮っています' : '区間を拡大して撮っています') + '…（このまま待つ）', '#64748b', false); post({ t: 'zoom', list: r.zooms }); }
       else if (r && r.ok) say('✓ 入れました', '#16a34a', false);
       else say(((r && r.msg) || '入れられませんでした') + '（押すともう一度）', '#dc2626', true);
     }

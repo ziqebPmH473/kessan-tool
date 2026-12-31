@@ -21,6 +21,11 @@
   const DAY = 86400000, monday = t => t - ((new Date(t).getUTCDay() + 6) % 7) * DAY;
   // 右の余白を right 本にしたときの、右端の足から r 本前の足の日付（YYYY-MM-DD。足が無ければ ''）
   const dayAt = (ts, right, r) => { const t = ts.coordinateToTime(ts.width() - (right + r + 0.5) * ts.barSpacing()); return Number.isFinite(t) ? new Date(t * 1000).toISOString().slice(0, 10) : ''; };
+  // 1時間足（個別分析まとめの1週間）の足の日時「YYYY-MM-DDTHH:mm」。取引所の時刻で書く。ページの時刻がもう取引所の時刻になっているときは、そのまま使う
+  const hourAt = (ts, right, r, raw) => {
+    const t = ts.coordinateToTime(ts.width() - (right + r + 0.5) * ts.barSpacing()); if (!Number.isFinite(t)) return '';
+    const s = new Date(t * 1000).toLocaleString('sv-SE', { timeZone: raw ? 'UTC' : /^TSE/.test(job.sym) ? 'Asia/Tokyo' : 'America/New_York' }); return s.slice(0, 10) + 'T' + s.slice(11, 16);
+  };
   let endWeek = 0;   // 右端の足の週（月曜 0時 UTC）
 
   async function setup() {
@@ -121,6 +126,33 @@
     fit(); await sleep(1000);
     await shot({ ...z, end });
   }
+  /** 1週間を1時間足で見せて撮る（z.from＝基準の日、z.end＝株価の日）。基準の日の終わりの2本から、株価の日の最後の足まで。本数はここで数える */
+  async function hourShot(z) {
+    const find = () => chart().getAllStudies().find(s => /株価分析スライド用/.test(s.name));
+    if (!chart().getStudyById(find().id).getInputsInfo().some(i => /^1時間足の版 1/.test(i.name))) throw new Error('スクリプトが1時間足に対応していません');
+    chart().setResolution('60');
+    await until(() => /^(60|1H)$/i.test(chart().resolution()) && find(), 12000, 'hour'); await sleep(1200);
+    const st = chart().getStudyById(find().id), info = st.getInputsInfo(), id = re => (info.find(i => re.test(i.name)) || {}).id;
+    await until(() => !st.isLoading(), 20000, 'hour');
+    const ts = chart().getTimeScale(), right = RIGHT[K()], line = job.line.split(';').map((x, i) => (i === 14 ? z.end : x)).join(';');
+    const span = Math.ceil((Date.now() - Date.parse(z.from)) / DAY * 0.72 * 7) + 40;
+    ts.setBarSpacing(Math.max(0.6, Math.min(8, ts.width() / span))); ts.setRightOffset(0); await sleep(1200);
+    const max = Math.floor(ts.width() / ts.barSpacing()) - 1, inDay = s => +s.slice(11, 13) >= 8 && +s.slice(11, 13) <= 16;
+    const raw = [false, true].find(w => Array.from({ length: Math.min(20, max) }, (_, r) => hourAt(ts, 0, r, w)).filter(Boolean).every(inDay));
+    if (raw === undefined) throw new Error('時刻を読めませんでした');
+    const day = r => hourAt(ts, 0, r, raw).slice(0, 10);
+    let back = 0; while (back < max && day(back) !== z.end) back++;
+    let n = 0; while (back + n < max && day(back + n) > z.from) n++;
+    if (day(back) !== z.end || day(back + n) !== z.from || n < 4) throw new Error('hour range');
+    const bars = n + 2;
+    st.setInputValues([{ id: id(/^データ/), value: line }, { id: id(/^表示する週の数/), value: bars + back }, { id: id(/^出来高の棒の太さ/), value: Math.max(2, Math.min(30, Math.round(job.w / (bars + 2) * 0.62))) }]);
+    const fit = () => { ts.setBarSpacing(ts.width() / (bars + right + 1)); ts.setRightOffset(right - back); };
+    fit(); await sleep(800);
+    await until(() => !st.isLoading(), 15000, 'hour');
+    await until(() => { const v = legend(); return v && v.now_date === z.end; }, 8000, 'hour');
+    fit(); await sleep(1000);
+    await shot({ ...z, bars, raw });
+  }
   async function shot(part) {
     // 準備のときに読めていなければ、読み直す（緑のボタンを押すときは、カーソルがチャートから外れている）
     const N = part ? part.bars : job.weeks;
@@ -138,10 +170,10 @@
     let meta = null;
     if (isV()) {
       const s = chart().getPanes()[0].getMainSourcePriceScale(), ts = chart().getTimeScale(), bs = ts.barSpacing(), W = ts.width();
-      meta = { hi: s.coordinateToPrice(cut / z), lo: s.coordinateToPrice((cut + o.height) / z), left: (W - cut / z) / bs - RIGHT[K()], right: (W - (cut + o.width) / z) / bs - RIGHT[K()], end: new Date(part ? part.end : endWeek).toISOString().slice(0, 10), weeks: N };
+      meta = { hi: s.coordinateToPrice(cut / z), lo: s.coordinateToPrice((cut + o.height) / z), left: (W - cut / z) / bs - RIGHT[K()], right: (W - (cut + o.width) / z) / bs - RIGHT[K()], end: new Date((part ? part.end : endWeek) || 0).toISOString().slice(0, 10), weeks: N };
       if (![meta.hi, meta.lo, meta.left, meta.right].every(Number.isFinite)) throw new Error('scale');
       // 決算：見えている足の日付（古い順）。休みの日があるので、本数からは日付が決まらない
-      if (isE()) { meta.dates = Array.from({ length: N }, (_, i) => dayAt(ts, RIGHT[K()], N - 1 - i)).filter(Boolean); meta.end = meta.dates[meta.dates.length - 1] || ''; if (meta.dates.length < 2) throw new Error('dates'); }
+      if (isE()) { meta.dates = Array.from({ length: N }, (_, i) => (part && part.res ? hourAt(ts, RIGHT[K()], N - 1 - i, part.raw) : dayAt(ts, RIGHT[K()], N - 1 - i))).filter(Boolean); meta.end = meta.dates[meta.dates.length - 1] || ''; if (meta.dates.length < 2) throw new Error('dates'); }
     }
     if (part) meta.zoom = part.key; else if (isM()) meta.values = values;
     post({ t: 'image', url: o.toDataURL('image/png'), meta });
@@ -152,7 +184,11 @@
     if (m.t === 'job' && !job) { job = m.job; setup().then(() => post({ t: 'ready' }), e => post({ t: 'error', msg: String((e && e.message) || e) })); }
     if (m.t === 'fitted' && onFit) onFit();
     // 区間が撮れなかったときは、その区間だけ飛ばす（動画は拡大せずに見せる）
-    if (m.t === 'zoom' && job) (async () => { for (const z of m.list) { try { await zoomShot(z); } catch (e) { console.warn('[tvc] zoom', z, e); } } post({ t: 'zoomEnd' }); })();
+    if (m.t === 'zoom' && job) (async () => {
+      for (const z of m.list) { try { await (z.res ? hourShot(z) : zoomShot(z)); } catch (e) { console.warn('[tvc] zoom', z, e); } }
+      if (m.list.some(z => z.res)) { try { chart().setResolution('1D'); await sleep(300); } catch (e) {} }   // レイアウトの足を日足に戻しておく
+      post({ t: 'zoomEnd' });
+    })();
     if (m.t === 'shot' && job) shot().catch(e => post({ t: 'error', retry: true, msg: '撮れませんでした（押すともう一度）' }));
   });
 })();

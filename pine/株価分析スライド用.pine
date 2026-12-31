@@ -27,6 +27,7 @@ int    fsP    = input.int(36, "01：株価の文字の大きさ", minval = 12, m
 int    fs     = input.int(16, "文字の大きさ", minval = 8, maxval = 40)
 float  tableW = input.float(27.0, "01：指標の幅（％）", minval = 15, maxval = 50)
 int    volW   = input.int(0, "出来高の棒の太さ（0＝自動）", minval = 0, maxval = 30)
+string hourOk = input.string("", "1時間足の版 1（拡張が見分けに使う。何も入れない）")
 
 color cUp   = #d63a3a
 color cDown = #2b66d9
@@ -85,7 +86,8 @@ int WEEK = 7 * 24 * 60 * 60 * 1000
 var array<string> ad = str.split(f_field(F, 14), "-")
 var int aEnd = array.size(ad) == 3 ? timestamp(syminfo.timezone, int(nz(str.tonumber(array.get(ad, 0)), 1970)), int(nz(str.tonumber(array.get(ad, 1)), 1)), int(nz(str.tonumber(array.get(ad, 2)), 1)), 23, 59) : int(na)
 bool okT   = na(aEnd) or time <= aEnd
-bool isEnd = okT and (barstate.islast or (not na(aEnd) and time + (isE ? WEEK / 7 : WEEK) > aEnd))
+// 1時間足（個別分析まとめの1週間）は、分析した日の最後の足だけで動かす
+bool isEnd = okT and (barstate.islast or (not na(aEnd) and time + (isE ? WEEK / 7 : WEEK) > aEnd and (not timeframe.isintraday or session.islastbar)))
 int  tEnd  = na(aEnd) ? last_bar_time : math.min(aEnd, last_bar_time + WEEK - 1)
 // 分析した日を含む週は、日足から、その日までの分だけで作り直す
 [dT, dO, dH, dL, dC, dV] = request.security_lower_tf(syminfo.tickerid, timeframe.isweekly ? "1D" : timeframe.period, [time, open, high, low, close, volume])
@@ -573,6 +575,6 @@ if isEnd
             label.new(x1, ty, "アナリスト目標 " + f_price(dTgt) + (isUsd ? "ドル" : "円"), style = label.style_label_right, color = color.new(color.white, 100), textcolor = cTgt, size = int(fs * 1.06), text_formatting = text.format_bold)
 
     // 間違ったまま撮らないための注意
-    string msg = isE and not timeframe.isdaily ? "日足にしてください" : not isE and not timeframe.isweekly ? "週足にしてください" : not isCk and dCode == "" ? "データを貼ってください" : not isCk and not codeOk ? "データの銘柄が違います（データ " + dCode + "／チャート " + syminfo.ticker + "）" : not isCk and not na(dPrice) and math.abs(qC / dPrice - 1) > 0.1 ? "チャートの株価 " + f_price(qC) + " とデータの株価 " + f_price(dPrice) + " が違います（分析した日付か、あとの株式分割を確かめてください）" : ""
+    string msg = isE and not timeframe.isdaily and not (mode == MM1 and timeframe.isintraday) ? "日足にしてください" : not isE and not timeframe.isweekly ? "週足にしてください" : not isCk and dCode == "" ? "データを貼ってください" : not isCk and not codeOk ? "データの銘柄が違います（データ " + dCode + "／チャート " + syminfo.ticker + "）" : not isCk and not na(dPrice) and math.abs(qC / dPrice - 1) > 0.1 ? "チャートの株価 " + f_price(qC) + " とデータの株価 " + f_price(dPrice) + " が違います（分析した日付か、あとの株式分割を確かめてください）" : ""
     if msg != ""
         table.cell(wn, 0, 0, msg, text_color = color.white, bgcolor = cBear, text_size = 20)
