@@ -9463,6 +9463,7 @@ function vdBuildTabHtml(P){
     </div>
     <div class="row" style="flex-wrap:nowrap;margin-top:6px;">
       <button class="btn-sm" id="${P}-tts-play-btn" onclick="vdExportAudio('${P}',this,true)" style="flex:1;">▶ 結合して再生</button>
+      <button class="btn-sm" onclick="vdRecut('${P}',this)" style="flex:1;" title="残してある元の音声を、スライドごとに切り直します（読み上げは使いません）">✂ 切り直す</button>
       <button class="btn-sm" id="${P}-tts-export-btn" onclick="vdExportAudio('${P}',this)" style="flex:1;background:#0d9488;color:#fff;">⬇ 音声出力</button>
     </div>
     <div class="row" style="flex-wrap:nowrap;margin-top:6px;">
@@ -10246,11 +10247,34 @@ window._vdTts={vd:{},ev:{}};
 // 保存先は KT_TTS（端末内＋サーバー）
 async function vdDbPut(key,obj){try{await KT_TTS.put(key,obj);}catch(e){console.warn('vdDbPut',e);}}
 async function vdDbDel(key){try{await KT_TTS.del(key);}catch(e){console.warn('vdDbDel',e);}}
+// 縦動画（株価分析・決算分析）：切る前の読み上げを残す（キーは「vd:full:スライド番号」。まとめて読んだものは「1-2-3」）。
+// 生成された音声は必ず残し、動画には切ったものを使う。切る場所を間違えても vdRecut で切り直せる（すみぽん 2027-01-02）
+async function vdKeepFull(P,slots,b64,texts){const k=`${P}:full:${slots.join('-')}`;try{await KT_TTS.put(k,{b64,slots,texts});return k;}catch(e){console.warn('切る前の音声を残せませんでした',e);return null;}}
+const vdIsFull=k=>/^(vd:(full|pv:full|pv:orig)|ev:(full|viz:full)):/.test(k);   // 残してあるだけの音声。画面を開くときは読み込まない
+async function vdRecut(P,btn){
+  const mine=window._vdTts[P],keys=[...new Set(VD_CFG[P].slots().map(i=>mine[i]&&mine[i].full).filter(Boolean))];
+  if(!keys.length){vdTtsStatus(P,'切る前の音声が残っていません（元の音声を残すようにする前に作った音声は、切り直せません）');return;}
+  if(!confirm('残してある元の音声から切り直しますか？\n読み上げは使いません。'))return;
+  const old=btn.textContent;btn.disabled=true;btn.textContent='切り直し中…';let n=0;
+  try{
+    for(const k of keys){
+      const f=await KT_TTS.get(k);if(!f||!f.b64)continue;
+      const sp=await vdSplitByScript(new Blob([vdB64ToBuf(f.b64)],{type:'audio/wav'}),f.texts,m=>vdTtsStatus(P,m));
+      for(let j=0;j<f.slots.length;j++){
+        const i=f.slots[j],a=mine[i];if(!a||a.full!==k)continue;   // あとから1枚だけ作り直したものは上書きしない
+        const obj={...a,b64:vdBufToB64(await sp.segs[j].blob.arrayBuffer()),seconds:sp.segs[j].seconds,text:f.texts[j],method:sp.method};
+        mine[i]=obj;await vdDbPut(`${P}:${i}`,obj);vdRenderPlayer(P,i);n++;
+      }
+    }
+    vdTtsStatus(P,n?`✅ ${n}枚の音声を切り直しました（読み上げは使っていません）`:'切る前の音声を読めませんでした');
+  }catch(e){vdTtsStatus(P,'❌ '+e.message);}
+  finally{btn.disabled=false;btn.textContent=old;}
+}
 async function vdDbLoad(){
   try{
     const out={};
     for(const pre of ['ev:','vd:']){
-      const keys=(await KT_TTS.list(pre)).filter(k=>k.startsWith(pre));
+      const keys=(await KT_TTS.list(pre)).filter(k=>k.startsWith(pre)&&!vdIsFull(k));
       for(const k of keys){const v=await KT_TTS.get(k);if(v)out[k]=v;}
     }
     return out;
@@ -10284,14 +10308,15 @@ async function vdGenTts(P,i,btn){
     const res=await fetch('/api/tts',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:vdSpeedHint(P)+text,voice,model})});
     const data=await res.json();
     if(!data.ok)throw new Error(data.error||'不明なエラー');
-    let b64=data.audioBase64,seconds=Math.round((data.seconds||0)*10)/10;
+    let b64=data.audioBase64,seconds=Math.round((data.seconds||0)*10)/10,full=null;
     // 読まれた速さの指示文（頭）と、読み終えたあとの雑音（最後）を落とす（Gemini 3.8 TTS。文字起こしで読み始め・読み終わりを探す。すみぽん 2026-11-12）
     {
+      full=await vdKeepFull(P,[i],b64,[text]);
       if(p)p.textContent='読み始め・読み終わりの位置を確かめています…';
       const sp=await vdSplitByScript(new Blob([vdB64ToBuf(b64)],{type:'audio/wav'}),[text],null);
       if(sp.method!=='そのまま'){b64=vdBufToB64(await sp.segs[0].blob.arrayBuffer());seconds=sp.segs[0].seconds;}
     }
-    const obj={b64,seconds,voice,model,text,speed:vdSpeed(P)};
+    const obj={b64,seconds,voice,model,text,speed:vdSpeed(P),full};
     window._vdTts[P][i]=obj;await vdDbPut(`${P}:${i}`,obj);
     vdRenderPlayer(P,i);
     return true;
@@ -10492,10 +10517,11 @@ async function vdGenAllTts(P,btn,redo){
           throw new Error(m);
         }
         const blob=new Blob([vdB64ToBuf(data.audioBase64)],{type:'audio/wav'});
+        const full=await vdKeepFull(P,g,data.audioBase64,gtexts);
         const sp=await vdSplitByScript(blob,gtexts,m=>vdTtsStatus(P,`${m} ${label}`));
         methods.push(sp.method);
         for(let k=0;k<g.length;k++){
-          const s=sp.segs[k],obj={b64:vdBufToB64(await s.blob.arrayBuffer()),seconds:s.seconds,voice,model,text:gtexts[k],speed:vdSpeed(P),method:sp.method};
+          const s=sp.segs[k],obj={b64:vdBufToB64(await s.blob.arrayBuffer()),seconds:s.seconds,voice,model,text:gtexts[k],speed:vdSpeed(P),method:sp.method,full};
           window._vdTts[P][g[k]]=obj;await vdDbPut(`${P}:${g[k]}`,obj);vdRenderPlayer(P,g[k]);done++;
         }
       }
@@ -19804,7 +19830,8 @@ async function evVizCutApply(btn,quiet){
       let part=evVizTrim(pcm,rate,qz,bounds[i],bounds[i+1]);
       if(i===c.ids.length-1&&endS<pcm.length)part=vdFadeOut(part,rate);   // 最後の雑音を落としたところは絞って終わらせる
       const sec=Math.round(part.length/rate*10)/10;
-      await KT_TTS.put('ev:viz:nar:'+c.ids[i],{blob:evVizWav(part,rate),text:c.texts[i],seconds:sec,src:at});secs[c.ids[i]]=sec;
+      let prev=null;try{prev=await KT_TTS.get('ev:viz:nar:'+c.ids[i]);}catch(e){}   // 元の1本のキー（full）を残す
+      await KT_TTS.put('ev:viz:nar:'+c.ids[i],{...(prev&&prev.full?{full:prev.full}:{}),blob:evVizWav(part,rate),text:c.texts[i],seconds:sec,src:at});secs[c.ids[i]]=sec;
     }
     c.full.rec={...c.full.rec,at,cuts:c.cuts.slice(),head:c.head||0,end:c.end||c.total};
     await KT_TTS.put('ev:viz:full',c.full.rec);
@@ -23243,6 +23270,7 @@ async function dgLoadItems(force){
       if(!rec||!rec.blob||(rec.edgeChecked&&rec.tightChecked)||!String(rec.text||'').trim())continue;
       let r=rec.edgeChecked?null:await ktEdgeTrim(rec.blob,String(rec.text).trim(),'dg-'+w+':'+rec.blob.size,!rec.leadChecked,true);
       r=(await ktTightBlob(r?r.blob:rec.blob))||r;
+      if(r){try{await KT_TTS.put('dg:orig:'+w,rec);}catch(e){continue;}}   // 切る前の音声を残す。残せなければ上書きしない
       try{await KT_TTS.put('dg:nar:'+w,{...rec,leadChecked:true,edgeChecked:true,tightChecked:true,...(r?{blob:r.blob,seconds:r.seconds}:{})});}catch(e){}
       if(r&&settings[w]&&String(settings[w].text||'').trim()===String(rec.text).trim())settings={...settings,[w]:{...settings[w],seconds:r.seconds}};
     }
